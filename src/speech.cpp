@@ -12,9 +12,11 @@
 extern byte language;
 extern const char *textUI(uint16_t number);
 const char *speechTr(const char *english) {
-  if (language != 2) return english;
+  const SpeechLanguage menuLanguage = menuLanguageIndex(language);
+  if (menuLanguage == SPEECH_LANG_ENGLISH) return english;
   for (const SpeechTranslation &t : speechTranslations)
-    if (!strcmp(english, t.english)) return t.polish;
+    if (!strcmp(english, t.english))
+      return menuLanguage == SPEECH_LANG_LITHUANIAN ? t.lithuanian : t.polish;
   return english;
 }
 #include <Wire.h>
@@ -44,7 +46,9 @@ static const int32_t PEAK = 24000;    // offset peak (owner's choice in the DP-6
 static bool enabled = true;
 static constexpr const char *englishVoices[] = {"en", "en+f2", "en+max", "en+rob", "en+robert"};
 static constexpr const char *polishVoices[] = {"pl", "pl+f2", "pl+max", "pl+rob", "pl+robert", "pl+sandro"};
-static bool wantPolish = true;
+// The previous English ('E') and Polish ('P') settings keep their EEPROM encoding.
+static constexpr byte voiceLanguageCodes[] = {'E', 'P', 'L'};
+static SpeechLanguage selectedLanguage = SPEECH_LANG_POLISH;
 static SpeechVariant englishVariant = SPEECH_VOICE_MAX, polishVariant = SPEECH_VOICE_SANDRO;
 static std::atomic<const char *> wantedVoice{polishVoices[SPEECH_VOICE_SANDRO]};
 static constexpr int MIN_SPEECH_VOLUME = speechVolumes[0];
@@ -393,7 +397,11 @@ void speechLoadSettings() {
   wantedPitch = savedPitch = pitch >= 0x80 && pitch <= 0x8A ? (pitch - 0x80) * 10 : 50;
   wantedRange = savedRange = range >= 0x80 && range <= 0x8A ? (range - 0x80) * 10 : 100;
   speechLoadVariants(EEPROM.readByte(EE_SPEECH_VARIANTS));
-  speechSetPolish(EEPROM.readByte(EE_SPEECH_VOICE) != 0x45);
+  const byte voiceCode = EEPROM.readByte(EE_SPEECH_VOICE);
+  SpeechLanguage voice = SPEECH_LANG_POLISH;
+  for (byte i = 0; i < SPEECH_LANGUAGE_COUNT; ++i)
+    if (voiceCode == voiceLanguageCodes[i]) voice = static_cast<SpeechLanguage>(i);
+  speechSetLanguage(voice);
 }
 void speechSaveSettings() {
   savedRate = wantedRate;
@@ -401,7 +409,7 @@ void speechSaveSettings() {
   EEPROM.writeByte(EE_SPEECH_RATE, savedRate > 510 ? 255 : savedRate / 2);
   EEPROM.writeByte(EE_SPEECH_RATE_IDX, speechRateIndex(savedRate));
   EEPROM.writeByte(EE_SPEECH_VOLUME, volumePct);
-  EEPROM.writeByte(EE_SPEECH_VOICE, wantPolish ? 0x50 : 0x45);
+  EEPROM.writeByte(EE_SPEECH_VOICE, voiceLanguageCodes[selectedLanguage]);
   EEPROM.writeByte(EE_SPEECH_VARIANTS, SPEECH_VARIANT_FORMAT | (storedVoiceId(polishVariant) << 3) | storedVoiceId(englishVariant));
   savedVolume = volumePct;
   EEPROM.writeByte(EE_SPEECH_PITCH, 0x80 + wantedPitch / 10);
@@ -423,17 +431,27 @@ int speechPitch() { return wantedPitch; }
 void speechSetRange(int value) { wantedRange = ((constrain(value, 0, 100) + 5) / 10) * 10; }
 int speechRange() { return wantedRange; }
 void speechRestoreProsody() { wantedPitch = savedPitch; wantedRange = savedRange; }
-void speechSetPolish(bool pl) {
-  wantPolish = pl;
-  wantedVoice.store(pl ? polishVoices[polishVariant] : englishVoices[englishVariant], std::memory_order_relaxed);
+void speechSetLanguage(SpeechLanguage language) {
+  if (language >= SPEECH_LANGUAGE_COUNT) return;
+  selectedLanguage = language;
+  const char *voice = "lt+max";
+  if (language == SPEECH_LANG_ENGLISH) voice = englishVoices[englishVariant];
+  if (language == SPEECH_LANG_POLISH) voice = polishVoices[polishVariant];
+  wantedVoice.store(voice, std::memory_order_relaxed);
 }
-bool speechPolish() { return wantPolish; }
-byte speechVariantCount() { return wantPolish ? POLISH_VARIANT_COUNT : ENGLISH_VARIANT_COUNT; }
-SpeechVariant speechVariant() { return wantPolish ? polishVariant : englishVariant; }
+SpeechLanguage speechLanguage() { return selectedLanguage; }
+byte speechVariantCount() {
+  if (selectedLanguage == SPEECH_LANG_LITHUANIAN) return 1;
+  return selectedLanguage == SPEECH_LANG_POLISH ? POLISH_VARIANT_COUNT : ENGLISH_VARIANT_COUNT;
+}
+SpeechVariant speechVariant() {
+  if (selectedLanguage == SPEECH_LANG_LITHUANIAN) return SPEECH_VOICE_DEFAULT;  // sole menu position
+  return selectedLanguage == SPEECH_LANG_POLISH ? polishVariant : englishVariant;
+}
 void speechSetVariant(SpeechVariant variant) {
-  if (variant >= speechVariantCount()) return;
-  (wantPolish ? polishVariant : englishVariant) = variant;
-  speechSetPolish(wantPolish);
+  if (selectedLanguage == SPEECH_LANG_LITHUANIAN || variant >= speechVariantCount()) return;
+  (selectedLanguage == SPEECH_LANG_POLISH ? polishVariant : englishVariant) = variant;
+  speechSetLanguage(selectedLanguage);
 }
 byte speechVolumeIndex(int p) {
   byte best = 0;

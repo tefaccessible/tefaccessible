@@ -1,7 +1,7 @@
 #ifndef LANGUAGE_H
 #define LANGUAGE_H
-// Compact English / Polish menu data, original EEPROM language codes 0 and 2.
-static const char* const myLanguage[2][387] PROGMEM = {
+// Compact English, Polish and Lithuanian menu data. Lithuanian translation based on Vytska’s DP-666 build.
+static const char* const myLanguage[3][388] PROGMEM = {
   {
     "English", // 0
     "Rotary direction changed", // 1
@@ -390,6 +390,7 @@ static const char* const myLanguage[2][387] PROGMEM = {
     "rob", // 384
     "robert", // 385
     "Sandro", // 386
+    "Lietuvių" // 387
   },
   {
     "Polski", // 0
@@ -779,6 +780,397 @@ static const char* const myLanguage[2][387] PROGMEM = {
     "rob", // 384
     "robert", // 385
     "Sandro", // 386
+    "Lietuvių" // 387
+  },
+  {
+    "Lietuvių", // 0
+    "Rankenėlės kryptis pakeista", // 1
+    "Atleiskite mygtuką", // 2
+    "Ekranas apverstas", // 3
+    "Kalibruoti analoginį indikatorių", // 4
+    "USB režimas", // 5
+    "Optinis enkoderis", // 6
+    "Standartinis enkoderis", // 7
+    "FM ir AM imtuvas", // 8
+    "Imtuvas nerastas", // 9
+    "Garsumas", // 10
+    "Dažnių keitiklis", // 11
+    "Apatinė ruožo riba", // 12
+    "Viršutinė ruožo riba", // 13
+    "FM signalo lygio pataisa", // 14
+    "Stereo slenkstis", // 15
+    "Aukštųjų dažnių ribojimas", // 16
+    "Aukštųjų dažnių ribojimo slenkstis", // 17
+    "Silpno signalo slenkstis", // 18
+    "Ryškumas", // 19
+    "Nustatyti garsumą", // 20
+    "Keitiklio poslinkis", // 21
+    "Apatinė ruožo riba", // 22
+    "Viršutinė ruožo riba", // 23
+    "Signalo lygio pataisa", // 24
+    "Stereo atskyrimo slenkstis", // 25
+    "Aukštųjų dažnių ribojimo dažnis", // 26
+    "Aukštųjų dažnių ribojimo slenkstis", // 27
+    "Silpno signalo slenkstis", // 28
+    "Ekrano ryškumas", // 29
+    "Išjungta", // 30
+    "Įjungta", // 31
+    "MODE – IŠEITI IR IŠSAUGOTI", // 32
+    "BAND – UŽDARYTI", // 33
+    "IEŠKOMA...", // 34
+    "Imtuvas neaptiktas", // 35
+    "AM antenos slopinimas", // 36
+    "FM AGC", // 37
+    "Rodyti RDS klaidas", // 38
+    "Kalba", // 39
+    "Pasirinkti kalbą", // 40
+    "CT sinchronizavimas pagal PI", // 41
+    "Klaida! Nėra RDS signalo", // 42
+    "FM silpno signalo slopinimas", // 43
+    "AM silpno signalo slopinimas", // 44
+    "Garsinis grįžtamasis ryšys", // 45
+    "Regionas", // 46
+    "Europa", // 47
+    "JAV", // 48
+    "Rodyti pabraukimą RDS tekste", // 49
+    "Tik PS", // 50
+    "Wi-Fi įjungtas", // 51
+    "Konfigūruoti Wi-Fi", // 52
+    "Prisijunkite prie: ", // 53
+    "Wi-Fi konfigūravimui", // 54
+    "Jungiamasi prie Wi-Fi", // 55
+    "NEPAVYKO!", // 56
+    "PRISIJUNGTA!", // 57
+    "Stationlist kliento IP", // 58
+    "Rodyti SW bangos ilgį", // 59
+    "RDS filtras", // 60
+    "Rodyti PI klaidas", // 61
+    "Naudoti triukšmo slenkstį", // 62
+    "Garso lygio indikatorius", // 63
+    "AM impulsinių trukdžių slopinimas", // 64
+    "FM impulsinių trukdžių slopinimas", // 65
+    "Atkurti numatytieji nustatymai", // 66
+    "Garso išvestis", // 67
+    "Derinti neišjungiant\nekrano užsklandos", // 68
+    "Invertuoti ekrano spalvas", // 69
+    "Apie programą", // 70
+    "Pagrindinis kodas:", // 71
+    "Bendraautoriai:", // 72
+    "Nežinoma", // 73
+    "Ekrano užsklandos parinktys", // 74
+    "Automatinis išsijungimas", // 75
+    "Ekranas išjungtas", // 76
+    "Tema", // 77
+    "Išvaizda", // 78
+    "Aptiktos programos", // 79
+    "Min.", // 80
+    "Dinaminis SPI greitis", // 81
+    "Paieškos jautrumas", // 82
+    "NĖRA", // 83
+    "Programos versija", // 84
+    "Dažnio šriftas", // 85
+    "Automatinis", // 86
+    "Nėra AF", // 87
+    "Nėra EON", // 88
+    "Nėra RT+", // 89
+    "Numatytasis FM žingsnis", // 90
+    "Ekrano užsklanda", // 91
+    "Sek.", // 92
+    "Laikrodžio režimas", // 93
+    "1% ryškumas", // 94
+    "25% ryškumas", // 95
+    "50% ryškumas", // 96
+    "AM signalo lygio pataisa", // 97
+    "Signalo matavimo vienetas", // 98
+    "Naudoti AF", // 99
+    "Pasirinkti FM ruožą", // 100
+    "Pasirinkti AM ruožą", // 101
+    "LW", // 102
+    "MW", // 103
+    "SW", // 104
+    "FM", // 105
+    "OIRT", // 106
+    "Nežadinti ekrano derinant", // 107
+    "Modelio pasirinkimas", // 108
+    "Bazinis", // 109
+    "Nešiojamasis", // 110
+    "Nešiojamasis su jutikliniu ekranu", // 111
+    "Pavadinimas", // 112
+    "Albumas", // 113
+    "Takelis", // 114
+    "Atlikėjas", // 115
+    "Kūrinys", // 116
+    "Kūrinio dalis", // 117
+    "Dirigentas", // 118
+    "Kompozitorius", // 119
+    "Grupė", // 120
+    "Komentaras", // 121
+    "Žanras", // 122
+    "Žinios", // 123
+    "Vietinės žinios", // 124
+    "Vertybinių popierių rinka", // 125
+    "Sportas", // 126
+    "Loterija", // 127
+    "Horoskopas", // 128
+    "Dienos pramogos", // 129
+    "Sveikata", // 130
+    "Renginys", // 131
+    "Scena", // 132
+    "Kinas", // 133
+    "TV", // 134
+    "Data ir laikas", // 135
+    "Orai", // 136
+    "Eismas", // 137
+    "Pavojaus signalas", // 138
+    "Reklama", // 139
+    "Svetainė", // 140
+    "Kita", // 141
+    "Trumpas PS", // 142
+    "Ilgas PS", // 143
+    "Dabar", // 144
+    "Toliau", // 145
+    "Dalis", // 146
+    "Vedėjas", // 147
+    "Redaktorius", // 148
+    "Dažnis", // 149
+    "Pradinis puslapis", // 150
+    "Papildomas kanalas", // 151
+    "Karštoji linija", // 152
+    "Studijos telefonas", // 153
+    "Telefonas", // 154
+    "Studijos SMS", // 155
+    "SMS", // 156
+    "Karštosios linijos el. paštas", // 157
+    "Studijos el. paštas", // 158
+    "El. paštas", // 159
+    "Pokalbis", // 160
+    "Pokalbių centras", // 161
+    "Balsavimo klausimas", // 162
+    "Balsavimo centras", // 163
+    "Vieta", // 164
+    "Susitikimas", // 165
+    "Identifikatorius", // 166
+    "Pirkimas", // 167
+    "Gauti duomenis", // 168
+    "Numatytasis LW/MW žingsnis", // 169
+    "Mandarinas", // 170
+    "Vandenynas", // 171
+    "Indigo", // 172
+    "Akumuliatoriaus parinktys", // 173
+    "Rodyti įtampą", // 174
+    "Rodyti procentus", // 175
+    "RT buferizavimas", // 176
+    "Pagrindiniai nustatymai", // 177
+    "Garso nustatymai", // 178
+    "Ekrano nustatymai", // 179
+    "RDS nustatymai", // 180
+    "FM nustatymai", // 181
+    "AM nustatymai", // 182
+    "Ryšys ir laikrodis", // 183
+    "MODE – GRĮŽTI", // 184
+    "Bendrakanalių trukdžių detektorius", // 185
+    "Bendrakanalių trukdžių\ndetektoriaus jautris", // 186
+    "Bendrakanalių trukdžių\ndetektoriaus slenkstis", // 187
+    "Bendrakanalių trukdžių\ndetektoriaus skaitiklis", // 188
+    "PAGRINDINIAI", // 189
+    "GARSAS", // 190
+    "EKRANAS", // 191
+    "RDS", // 192
+    "FM", // 193
+    "AM", // 194
+    "RYŠYS", // 195
+    "DX REŽIMAS", // 196
+    "AUTO ATMINTIS", // 197
+    "AM AGC", // 198
+    "FM deemfazė", // 199
+    "Mažas", // 200
+    "Didelis", // 201
+    "Visi", // 202
+    "Greitas PS", // 203
+    "Numatytasis", // 204
+    "Išjungti ekraną\nprisijungus XDRGTK", // 205
+    "FMSI stereo\ngerinimas", // 206
+    "Funkcija tik\nTEF6687 ir 6689!", // 207
+    "Funkcija neprieinama\npasirinktoje išvaizdoje!", // 208
+    "Pradėti atminties\nkanalų paiešką", // 209
+    "Stabdyti atminties\nkanalų paiešką", // 210
+    "Laukimo laikas", // 211
+    "Pradėti DX paiešką", // 212
+    "FM DX parinktys", // 213
+    "Nutraukta! Pradinis kanalas\npažymėtas praleisti.", // 214
+    "Automatiškai rikiuoti AF", // 215
+    "Atminties kanalai", // 216
+    "Neįtraukti", // 217
+    "Tik", // 218
+    "Automatiškai nutraukti paiešką", // 219
+    "Taisyti PI", // 220
+    "Signalas", // 221
+    "Nutildyti garsą\npaieškos metu", // 222
+    "AIR", // 223
+    "BAND laikymas 5 sek.", // 224
+    "Išjungti radiją", // 225
+    "Išjungti ekraną", // 226
+    "Išjungta", // 227
+    "Nėra", // 228
+    "Žinios", // 229
+    "Aktualijos", // 230
+    "Informacija", // 231
+    "Sportas", // 232
+    "Švietimas", // 233
+    "Drama", // 234
+    "Kultūra", // 235
+    "Mokslas", // 236
+    "Įvairenybės", // 237
+    "Popmuzika", // 238
+    "Rokas", // 239
+    "Lengva muzika", // 240
+    "Lengvoji klasika", // 241
+    "Klasikinė muzika", // 242
+    "Kita muzika", // 243
+    "Orai", // 244
+    "Finansai", // 245
+    "Vaikų laidos", // 246
+    "Socialiniai klausimai", // 247
+    "Religija", // 248
+    "Klausytojų skambučiai", // 249
+    "Kelionės", // 250
+    "Laisvalaikis", // 251
+    "Džiazas", // 252
+    "Kantri muzika", // 253
+    "Nacionalinė muzika", // 254
+    "Senos dainos", // 255
+    "Liaudies muzika", // 256
+    "Dokumentika", // 257
+    "Pavojaus signalo testas", // 258
+    "PAVOJUS!", // 259
+    "Pradinis", // 260
+    "Visada", // 261
+    "Rodyti laikrodį", // 262
+    "Rodyti ilgą PS", // 263
+    "Pradinis dažnis", // 264
+    "Galutinis dažnis", // 265
+    "Pradinis atminties kanalas", // 266
+    "Galutinis atminties kanalas", // 267
+    "Išsaugoti tik su RDS", // 268
+    "Pradėti automatinį išsaugojimą", // 269
+    "Automatinė atmintis", // 270
+    "Stationlist ID", // 271
+    "Rasta", // 272
+    "Nutraukta! Nebėra atminties kanalų", // 273
+    "Nutraukta mygtuku", // 274
+    "Paieška baigta be klaidų", // 275
+    "Išvalyti atminties kanalus", // 276
+    "išvalyta", // 277
+    "Vengti pasikartojančio PI", // 278
+    "Intervalas", // 279
+    "Visas", // 280
+    "Laukti tik\nesant signalui", // 281
+    "Paspauskite pažymėtą kampą", // 282
+    "Jutiklinio ekrano kalibravimui", // 283
+    "Laikykite BW, kad\nsustabdytumėte DX paiešką", // 284
+    "Pasirinkti filtro juostos plotį", // 285
+    "Jūsų žurnalas", // 286
+    "Atsisiųsti žurnalą", // 287
+    "Žurnalas tuščias", // 288
+    "Eiti į apačią", // 289
+    "Įrašas pridėtas\nį žurnalą", // 290
+    "Klaida pridedant\nįrašą į žurnalą", // 291
+    "Išvalyti žurnalą", // 292
+    "Žurnalas išvalytas", // 293
+    "Išvalyti nepavyko", // 294
+    "Nepavyko pridėti!\nŽurnalas pilnas!", // 295
+    "Automatinis žurnalas", // 296
+    "Automatinis NTP vasaros laikas", // 297
+    "NTP laiko poslinkis", // 298
+    "Žurnale daugiau nei 130 įrašų. Atsisiųskite CSV failą, kad galėtumėte juos peržiūrėti.", // 299
+    "Kanada", // 300
+    "Prijunkite įrenginį prie Wi-Fi tinklo nuotolinėms funkcijoms naudoti.", // 301
+    "Konfigūruoti Wi-Fi", // 302
+    "Paslėptas tinklas", // 303
+    "Wi-Fi tinklo pavadinimas", // 304
+    "Įveskite SSID arba pasirinkite tinklą", // 305
+    "Slaptažodis", // 306
+    "Įveskite slaptažodį", // 307
+    "Išsaugoti ir prisijungti", // 308
+    "Ieškoti dar kartą", // 309
+    "Jungiamasi prie", // 310
+    "Prisijungta prie", // 311
+    "Galite uždaryti šį puslapį.", // 312
+    "Nepavyko prisijungti prie", // 313
+    "Spustelėkite ir bandykite dar kartą", // 314
+    "Parinktys", // 315
+    "Pasirinkti Wi-Fi", // 316
+    "Tinklų nerasta. Atnaujinkite paiešką.", // 317
+    "Prisijungimo duomenys išsaugoti", // 318
+    "XDRGTK slaptažodis (iki 8 simbolių)", // 319
+    "rabbitears.info paieškos naudotojo ID", // 320
+    "rabbitears.info slaptažodis", // 321
+    "ID", // 322
+    "DHCP", // 323
+    "IP adresas", // 324
+    "Potinklio kaukė", // 325
+    "Tinklo šliuzas", // 326
+    "Tiesioginis derinimas", // 327
+    "Akumuliatorius beveik išsikrovęs", // 328
+    "BET KURIS MYGTUKAS – UŽDARYTI", // 329
+    "Įvesties nustatymai", // 330
+    "Dažnio klaviatūra", // 331
+    "ĮVESTIS", // 332
+    "MODE: ATGAL", // 333
+    "Įrenginio nustatymai", // 334
+    "ĮRENGINYS", // 335
+    "Ekrano nustatymai", // 336
+    "EKRANAS", // 337
+    "Apversti enkoderio kryptį", // 338
+    "Optinis enkoderis", // 339
+    "Pasukti ekraną 180°", // 340
+    "Invertuoti spalvas", // 341
+    "Analoginis indikatorius", // 342
+    "Gamykliniai nustatymai", // 343
+    "Ne", // 344
+    "Taip", // 345
+    "Pradėti kalibravimą?", // 346
+    "Ištrinti nustatymus\nir atminties kanalus?", // 347
+    "Atleiskite visus\nvaldiklius", // 348
+    "Visa skalė", // 349
+    "ARS rodymas", // 350
+    "Įjungta ir Morzė", // 351
+    "Kalbėjimas", // 352
+    "Greitis", // 353
+    "Garsumas", // 354
+    "AM triukšmo mažinimas", // 355
+    "Ekrano skaitytuvas", // 356
+    "Išjungti ekraną", // 357
+    "EKRANO SKAITYTUVAS", // 358
+    "Balsas", // 359
+    "Anglų", // 360
+    "Lenkų", // 361
+    "Kalbėjimo išsamumas", // 362
+    "Išsamiai", // 363
+    "Trumpai", // 364
+    "Signalas po derinimo", // 365
+    "Laikas kas valandą", // 366
+    "Automatinis radijo tekstas", // 367
+    "Skaityti suderinus", // 368
+    "Automatiškai, trumpa delsa", // 369
+    "Automatiškai, vidutinė delsa", // 370
+    "Automatiškai, ilga delsa", // 371
+    "Derinimas klaviatūra", // 372
+    "Dabartinis ruožas", // 373
+    "Paprašius", // 374
+    "Intonacija", // 375
+    "Tono aukštis", // 376
+    "Skaityti naudojimo patarimus", // 377
+    "Skaityti įvestus skaitmenis", // 378
+    "Kalba", // 379
+    "Variantas", // 380
+    "Numatytasis", // 381
+    "f2", // 382
+    "Max", // 383
+    "rob", // 384
+    "robert", // 385
+    "Sandro", // 386
+    "Lietuvių" // 387
   },
 };
 #endif

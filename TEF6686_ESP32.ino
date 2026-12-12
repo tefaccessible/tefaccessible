@@ -15,7 +15,7 @@ using fs::FS;
 #include <SPIFFS.h>
 #include "src/NTPupdate.h"
 #include "src/WiFiConnect.h"
-#ifdef SPEECH_ENGLISH_ONLY             // compact English/Polish menus, Latin/Greek/symbol glyphs only
+#ifdef SPEECH_ENGLISH_ONLY             // compact menus, Latin/Greek/symbol glyphs only
 #include "src/FONT16_EN.h"
 #include "src/FONT28_EN.h"
 #include "src/language_speech.h"
@@ -751,7 +751,11 @@ void setup() {
   softmutefm = EEPROM.readByte(EE_BYTE_SOFTMUTEFM);
   frequency_AM = EEPROM.readUInt(EE_UINT16_FREQUENCY_AM);
   language = EEPROM.readByte(EE_BYTE_LANGUAGE);
-  if (language != 0 && language != 2) language = 2;   // original codes: English 0, Polish 2
+#ifdef SPEECH_ENGLISH_ONLY
+  if (language != menuLanguageCodes[menuLanguageIndex(language)]) language = menuLanguageCodes[SPEECH_LANG_POLISH];
+#else
+  if (language != 0 && language != 2) language = 2;
+#endif
   showrdserrors = EEPROM.readByte(EE_BYTE_SHOWRDSERRORS);
   TEF = EEPROM.readByte(EE_BYTE_TEF);
   displayflip = EEPROM.readByte(EE_BYTE_DISPLAYFLIP);
@@ -7193,7 +7197,12 @@ const char* textUI(uint16_t number) {
   if (number >= language_entrynumber) {
     return "Overflow";
   } else {
-    return (const char*)pgm_read_ptr(&(myLanguage[language == 2 ? 1 : 0][number]));
+#ifdef SPEECH_ENGLISH_ONLY
+    const byte index = menuLanguageIndex(language);
+#else
+    const byte index = language == 2 ? 1 : 0;
+#endif
+    return (const char*)pgm_read_ptr(&(myLanguage[index][number]));
   }
 }
 

@@ -3548,7 +3548,11 @@ static bool CueMenuValue(byte previousAudiofeedback) {
       break;
     case DISPLAYSETTINGS:
       switch (menuoption) {
+#ifdef SPEECH_ENGLISH_ONLY
+        case ITEM1: return CueMenuChoice(menuLanguageIndex(language), SPEECH_LANGUAGE_COUNT);
+#else
         case ITEM1: return CueMenuChoice(language == 2 ? 1 : 0, 2);
+#endif
         case ITEM3: return CueMenuToggle(showmodulation);
         case ITEM4: return CueMenuChoice(screensaverset, sizeof(screensaverOptions) / sizeof(screensaverOptions[0]));
         case ITEM5: return CueMenuChoice(poweroptions, RADIO_POWER_MODE_CNT);
@@ -4037,7 +4041,8 @@ void MenuUpDown(bool dir) {
         switch (menuoption) {
           case ITEM1:
 #ifdef SPEECH_ENGLISH_ONLY
-            language = language == 2 ? 0 : 2;   // retain the standard firmware's EEPROM codes
+            language = menuLanguageCodes[(menuLanguageIndex(language) +
+                         (dir ? 1 : SPEECH_LANGUAGE_COUNT - 1)) % SPEECH_LANGUAGE_COUNT];
 #else
             if (dir) {
               language ++;
@@ -6332,7 +6337,7 @@ static byte SetupCurrentValue(byte page, byte item) {
   }
   if (page == VOICESETTINGS) {
     switch (item) {
-      case 0: return speechPolish();
+      case 0: return speechLanguage();
       case 1: return speechVariant();
       case 2: return speechRateIndex(speechRate());
       case 3: return speechPitch() / 10;
@@ -6376,8 +6381,12 @@ static String SetupValueText(byte page, byte item, byte value) {
   if (SetupIsAction(page, item)) return textUI(value ? 345 : 344);
   if (page == DEVICESETTINGS && item == 5) return textUI(349);
   if (page == DEVICESETTINGS && item == 6) return textUI(value ? 373 : 86);
-  if (page == VOICESETTINGS && item == 0) return textUI(value ? 361 : 360);
-  if (page == VOICESETTINGS && item == 1) return textUI(381 + value);
+  if (page == VOICESETTINGS && item == 0) {
+    constexpr uint16_t languageLabels[] = {360, 361, 387};
+    return textUI(languageLabels[value]);
+  }
+  if (page == VOICESETTINGS && item == 1)
+    return textUI(speechLanguage() == SPEECH_LANG_LITHUANIAN ? 383 : 381 + value);
   if (page == VOICESETTINGS && item == 2) return String(speechRates[value]) + " WPM";
   if (page == VOICESETTINGS && item == 5) return String(speechVolumes[value]) + "%";
   if (page == SPEECHDETAILSETTINGS && item == 0) return textUI(value ? 364 : 363);
@@ -6454,6 +6463,7 @@ static byte SetupValueCount() {
   byte count = 2;
   if (menupage == SCREENSETTINGS && menuitem == 0) count = sizeof(FreqFont) / sizeof(FreqFont[0]);
   if (menupage == DEVICESETTINGS && menuitem == 0) count = RADIO_HARDWARE_CNT;
+  if (menupage == VOICESETTINGS && menuitem == 0) count = SPEECH_LANGUAGE_COUNT;
   if (menupage == VOICESETTINGS && menuitem == 1) count = speechVariantCount();
   if (menupage == VOICESETTINGS && menuitem == 2) count = SPEECH_RATE_COUNT;
   if (menupage == VOICESETTINGS && (menuitem == 3 || menuitem == 4)) count = 11;
@@ -6537,7 +6547,7 @@ void AcceptSetupMenu() {
     speechExtraSave();
   } else if (menupage == VOICESETTINGS) {
     switch (menuitem) {
-      case 0: speechSetPolish(setupValue); break;
+      case 0: speechSetLanguage(static_cast<SpeechLanguage>(setupValue)); break;
       case 1: speechSetVariant(static_cast<SpeechVariant>(setupValue)); break;
       case 2: speechSetRate(speechRates[setupValue]); break;
       case 3: speechSetPitch(setupValue * 10); break;

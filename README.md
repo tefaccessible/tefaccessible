@@ -16,7 +16,8 @@ original generator mode. Both play speech at 11,025 samples per second.
 
 The `tefaccessible` branch adds Polish speech and menus to the DP-666 screen reader developed in
 [vytska69/TEF6686_ESP32](https://github.com/vytska69/TEF6686_ESP32/tree/dp666-speech).
-It starts from commit `996c4d3` of that branch.
+It starts from commit `996c4d3` of that branch. The Lithuanian menu and
+screen reader translations are based on Vytska's later DP-666 build.
 
 ## Flash a packaged build
 
@@ -61,7 +62,7 @@ script source has the same partition layout.
 
 ## Accessibility features
 
-- **Voice**: eSpeak NG, with separate speech language and voice variant settings. Polish has Default, f2, Max, rob, robert and Sandro. English has Default, f2, Max, rob and robert. Each language remembers its variant. Menus are available in Polish and English.
+- **Voice**: eSpeak NG, with separate speech language and voice variant settings. Polish has Default, f2, Max, rob, robert and Sandro. English has Default, f2, Max, rob and robert. Lithuanian uses Max. English and Polish remember their selected variants. Menus are available in Polish, English and Lithuanian. Set the menu language under **Display settings → Language** and the synthesizer language under **Speech → Voice → Language**.
 - **Everything is spoken**: frequency, band, mode, bandwidth, step, stereo, signal, menus with
   "N of M" position and current value, buttons, the frequency keypad, the band picker and warnings.
 - **RDS**: station name (PS) and programme type after tuning, radio text (manual or automatic),
@@ -110,7 +111,7 @@ The DP-666 keypad works with the screen off.
 
 ## Building
 
-PlatformIO: `pio run -e esp32`. The flags in `platformio.ini` make a Polish and English build without the games and
+PlatformIO: `pio run -e esp32`. The flags in `platformio.ini` enable Polish, English and Lithuanian and omit the games and
 splash screen so that eSpeak fits in flash. To upload directly from PlatformIO, use
 `pio run -e esp32 -t upload --upload-port COM5`, with your own port.
 
