@@ -404,8 +404,9 @@ static const char* const Theme[] = {"Essence", "Cyan", "Crimson", "Monochrome", 
 #endif
 static const char* const Skin[] = {"Essential"};
 static const char* BWButtonLabelsFM[] = {"56 kHz", "64 kHz", "72 kHz", "84 kHz", "97 kHz", "114 kHz", "133 kHz", "151 kHz", "168 kHz", "184 kHz", "200 kHz", "217 kHz", "236 kHz", "254 kHz", "287 kHz", "311 kHz", "Auto", "iMS", "EQ"};
-static const char* BWButtonLabelsAM[] = {"3 kHz", "4 kHz", "6 kHz", "8 kHz", "LSB", "USB", "AM", "Wide"};   // width, mode, wide audio
-#define AM_BW_BUTTONS 8
+static const char* const BWButtonLabelsAM[] = {"3 kHz", "4 kHz", "6 kHz", "8 kHz", "Wide"};
+static constexpr byte AM_BW_BUTTONS = sizeof(BWButtonLabelsAM) / sizeof(BWButtonLabelsAM[0]);
+static constexpr byte AM_BW_WIDE = AM_BW_BUTTONS;  // 1-based selector position
 
 // Memory channel database
 typedef struct {

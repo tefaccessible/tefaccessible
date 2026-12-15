@@ -1,6 +1,5 @@
 #include "gui.h"
 #include "speech.h"
-extern byte ssbMode;
 extern bool amWide;
 extern bool amCar;
 extern bool screenDarkSet;
@@ -3028,7 +3027,6 @@ void ShowOneButton(byte position, byte item, bool selected) {
 
 void BuildBWSelector() {
   BWsettemp = (band < BAND_GAP && BWset == 0) ? 17 : BWset;  // Auto has cursor position 17
-  if (band > BAND_GAP && ssbMode) BWsettemp = 4 + ssbMode;     // experimental LSB / USB
   switch (CurrentTheme) {
     case 7: tft.pushImage (0, 0, 320, 240, configurationbackground_wo); break;
     default: tft.pushImage (0, 0, 320, 240, configurationbackground); break;
@@ -3045,7 +3043,7 @@ void showBWSelector() {
     drawButton("OK", 19, false, false);
   } else {
     for (int x = 0; x < AM_BW_BUTTONS; x++) {
-      drawButton(BWButtonLabelsAM[x], x, (x == 7 ? amWide : x == 6 ? ssbMode == 0 : x >= 4 ? ssbMode == x - 3 : BWsetOpen == x + 1), false);
+      drawButton(BWButtonLabelsAM[x], x, x + 1 == AM_BW_WIDE ? amWide : BWsetOpen == x + 1, false);
     }
     drawButton("OK", 19, false, false);
   }

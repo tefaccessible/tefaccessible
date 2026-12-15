@@ -75,9 +75,6 @@ int speechSavedRate();
 
 // Called while speaking, about every 10 ms: true stops the voice (knob turned, button pressed).
 extern bool (*speechAbortCheck)();
-// Called just before / after the voice plays (e.g. to take back an SSB volume boost so the voice keeps its level).
-extern void (*speechBeforePlay)();
-extern void (*speechAfterPlay)();
 // Called about every 40 ms while the voice plays, with the I2C driver usable (1 MHz): keeps RDS coming in.
 extern void (*speechMidPlay)();
 void speechBusRelease();   // inside speechAbortCheck: lets Wire talk to another chip

@@ -46,11 +46,6 @@ byte speechTuneDelayIdx = 3;            // 0/1/2 automatic delays; 3 on request 
 bool screenDarkSet = true;              // screen reader: screen curtain (on by default)
 static const byte SPEECH_DIGITS_OFF = 0xD6;  // any other value leaves digit echo on
 
-byte ssbMode = 0, ssbOpen = 0;          // experimental: 1 = LSB, 2 = USB (AM receiver, 3 kHz filter, tuned 1 kHz beside)
-extern int16_t amTuneOffset;
-int16_t ssbFineHz = 0;                  // SSB fine tuning beside the 1 kHz grid, -500 .. +499 Hz
-void bfoStart(uint32_t hz);
-void bfoStop();
 #ifdef SPEECH_NO_CJK_FONTS            // speech build: room for the voice; Chinese menus use the regular fonts
 #define FONT16_CHS FONT16
 #define FONT28_CHS FONT28
@@ -575,7 +570,6 @@ static void TunerBootTask(void *) {
 // down to 1.8 kHz below ~40 dBuV, caps it at 6 kHz, cuts bass dynamically and softmutes weak stations. Wide: none of
 // it, and the widest IF filter the chip will take; the level is left alone.
 void applyAMAudio() {
-  if (ssbMode) return;                          // SSB has its own audio profile
   if (amWide) {
     devTEF_Set_Cmd(TEF_AM, 55, 7, 0, 7000);     // Set_Highcut_Max: dynamic treble cut off
     devTEF_Set_Cmd(TEF_AM, 56, 7, 0, 15000);    // Set_Highcut_Min: no fixed treble limit
@@ -1207,8 +1201,6 @@ void setup() {
   tottimer = millis();
 
   DBG("[speech] setup done: knob button=%d rotary=%d USBmode=%d\n", digitalRead(ROTARY_BUTTON), rotary, USBmode);
-  speechBeforePlay = [] { if (ssbMode) radio.setVolume(VolSet); };       // the voice keeps its level in SSB
-  speechAfterPlay = [] { if (ssbMode) radio.setVolume(ssbVolume()); };
   speechMidPlay = [] {                                                     // RDS keeps coming in while the voice speaks
     if (band >= BAND_GAP) return;
     const bool fast = Data_Accelerator;
@@ -1243,20 +1235,13 @@ static String speechFrequencyText() {
     if (dec.endsWith("0")) dec.remove(1);
     return String(f / 100) + (dec == "0" ? "" : "." + dec) + speechTr(" megahertz");
   }
-  if (ssbMode && band > BAND_GAP) {      // SSB: to the tens of hertz
-    int32_t hz = (int32_t)frequency_AM * 1000 + ssbFineHz;
-    String f = String(hz / 1000000) + "." + String(hz % 1000000 / 10 + 100000).substring(1);
-    while (f.endsWith("0")) f.remove(f.length() - 1);
-    if (f.endsWith(".")) f.remove(f.length() - 1);
-    return f + speechTr(" megahertz") + (ssbMode == 1 ? ", L S B" : ", U S B");
-  }
   if (frequency_AM >= 2000) {
     String m = String(frequency_AM / 1000) + "." + String(frequency_AM % 1000 + 1000).substring(1);
     while (m.endsWith("0")) m.remove(m.length() - 1);
     if (m.endsWith(".")) m.remove(m.length() - 1);
-    return m + speechTr(" megahertz") + (ssbMode == 1 ? ", L S B" : ssbMode == 2 ? ", U S B" : "");
+    return m + speechTr(" megahertz");
   }
-  return String(frequency_AM) + speechTr(" kilohertz") + (ssbMode == 1 ? ", L S B" : ssbMode == 2 ? ", U S B" : "");
+  return String(frequency_AM) + speechTr(" kilohertz");
 }
 
 static const char *speechBandName(byte b) {
@@ -1281,8 +1266,7 @@ static void speechWatchFrequency() {
   if (away) { wasAway = true; return; }
   if (wasAway) { wasAway = false; pending = true; changedAt = millis() - speechTuneDelay(); }   // back on the main screen
   const uint32_t key = (uint32_t)tunemode << 28 ^ (uint32_t)memorypos << 20 ^ band * 1000000UL +
-                       (band == BAND_OIRT ? frequency_OIRT : band == BAND_FM ? frequency : frequency_AM) ^ ((uint32_t)(ssbFineHz + 1000) << 10)
-                       ;
+                       (band == BAND_OIRT ? frequency_OIRT : band == BAND_FM ? frequency : frequency_AM);
   if (key != lastKey) { lastKey = key; changedAt = millis(); pending = true; psPending = band < BAND_GAP; psSeen = ""; return; }
   if (pending && millis() - changedAt >= speechTuneDelay() && !seek) {
     pending = false;
@@ -1504,7 +1488,7 @@ static String speechStateText() {
     String ps = radio.rds.stationName; ps.trim();
     if (ps.length()) t += ", " + ps;
     t += Stereostatus ? ", stereo" : ", mono";
-  } else if (ssbMode) t += ssbMode == 1 ? ", L S B" : ", U S B";
+  }
   t += speechTr(", signal ") + speechSignalText();
   return t;
 }
@@ -1621,7 +1605,7 @@ static String speechModeText() {
   return t + ", " + speechStepText();
 }
 static String speechFiltersText() {
-  if (band > BAND_GAP) return String(BW) + speechTr(" kilohertz") + (ssbMode == 1 ? ", L S B" : ssbMode == 2 ? ", U S B" : "") + (amWide ? speechTr(", wide audio") : "");
+  if (band > BAND_GAP) return String(BW) + speechTr(" kilohertz") + (amWide ? speechTr(", wide audio") : "");
   return String(BWset == 0 ? speechTr("auto bandwidth") : speechTr("fixed bandwidth")) + ", i M S " + (!iMSset ? speechTr("on") : speechTr("off")) + ", E Q " + (!EQset ? speechTr("on") : speechTr("off"));
 }
 static String speechRdsQualityText() {
@@ -1656,7 +1640,7 @@ static const SpeechItem speechMainItems[] = {
   {"Modulation", []() -> String { return String(MStatus) + speechTr(" percent"); }, true},
   {"Multipath and noise", []() -> String { return band < BAND_GAP ? speechTr("multipath ") + String(constrain(map(MP, 0, 1000, 0, 99), 0, 99)) + speechTr(", noise ") + String(constrain(map(US, 0, 1000, 0, 99), 0, 99)) : String(speechTr("not on A M")); }, false},
   {"Offset", []() -> String { return String(OStatus < 0 ? speechTr("minus ") : "") + String(abs(OStatus) / 10) + "." + String(abs(OStatus) % 10) + speechTr(" kilohertz"); }, false},
-  {"Bandwidth", []() -> String { return String(BW) + speechTr(" kilohertz") + (ssbMode == 1 ? ", L S B" : ssbMode == 2 ? ", U S B" : BWset == 0 ? speechTr(", auto") : ""); }, false},
+  {"Bandwidth", []() -> String { return String(BW) + speechTr(" kilohertz") + (BWset == 0 ? speechTr(", auto") : ""); }, false},
   {"Squelch", []() -> String { return usesquelch ? String(SquelchShow) : String(speechTr("off")); }, false},
   {"Filters", []() -> String { return speechFiltersText(); }, false},
   {"Mode", []() -> String { return speechModeText(); }, false},
@@ -1821,8 +1805,6 @@ static bool waitForMenuModeBandShortcut(byte firstButton) {
 }
 
 void loop() {
-  if (ssbMode && band < BAND_GAP) { ssbMode = 0; amTuneOffset = 0; bfoStop(); radio.setVolume(VolSet); applyAMAudio(); }
-  if (ssbMode) bfoStart((uint32_t)frequency_AM * 1000UL + ssbFineHz);   // the carrier on the dial frequency
   {
     static uint32_t heapLogAt = 0;   // speech build diagnostics
     if (millis() - heapLogAt > 3000) { heapLogAt = millis(); DBG("[heap] %u free, largest %u, min ever %u, wifi=%d\n", ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), ESP.getMinFreeHeap(), wifi); }
@@ -3801,12 +3783,8 @@ void ButtonPress() {
         if (band < BAND_GAP && (BWsettemp == 18 || BWsettemp == 19)) {
           BWSelectorToggle(BWsettemp == 18);
           drawBWButton(BWsettemp, true);
-        } else if (band > BAND_GAP && BWsettemp == 8) {     // AM wide audio on / off
-          amWide = !amWide;
-          applyAMAudio();
-          EEPROM.writeByte(EE_AM_WIDE, amWide ? 0xA5 : 0);
-          EEPROM.commit();
-          cueOnOff(amWide);
+        } else if (band > BAND_GAP && BWsettemp == AM_BW_WIDE) {
+          BWSelectorToggleWide();
           drawBWButton(BWsettemp, true);
         } else {
           BWSelectorClose(true);  // the filter under the cursor, or OK, confirms
@@ -3822,10 +3800,6 @@ void KeyUp() {
   rotary = 0;
   if ((afscreen || rdsstatscreen) && speechEnabled() && !menu) {   // speech build: the knob reads the list here
     speechListStep(1);
-    return;
-  }
-  if (ssbMode && band > BAND_GAP && tunemode == TUNE_MAN && !scandxmode && !BWtune && !freqkeypadtune && !freqBandPicker && !menu) {
-    ssbFine(1);
     return;
   }
   if (scandxmode) {
@@ -3904,10 +3878,6 @@ void KeyDown() {
   rotary = 0;
   if ((afscreen || rdsstatscreen) && speechEnabled() && !menu) {   // speech build: the knob reads the list here
     speechListStep(-1);
-    return;
-  }
-  if (ssbMode && band > BAND_GAP && tunemode == TUNE_MAN && !scandxmode && !BWtune && !freqkeypadtune && !freqBandPicker && !menu) {
-    ssbFine(-1);
     return;
   }
   if (scandxmode) {
@@ -4984,12 +4954,11 @@ void doBW() {
 }
 
 // Bandwidth selector. Cursor positions: FM 1 - 16 filters, 17 auto, 18 iMS, 19 EQ, 20 OK;
-// AM 1 - 4 filters, 20 OK. The filter under the cursor and an iMS or EQ toggle are applied
+// AM 1 - 4 filters, 5 Wide, 20 OK. Filters are previewed under the cursor, and iMS or EQ is applied
 // straight away, so the result can be heard. A push on a filter or on OK confirms: only
 // then is anything written to the EEPROM. MODE closes the selector and restores the
 // settings it was opened with. The underline marks the saved filter meanwhile.
 void BWSelectorOpen() {
-  ssbOpen = ssbMode;
   SpeechCapture speechBW(true);       // "Select Bandwidth", then the current filter
   BWsetOpen = BWset;
   iMSsetOpen = iMSset;
@@ -4999,9 +4968,9 @@ void BWSelectorOpen() {
   BWtune = true;
   cueOpen();
   {
-    if (band > BAND_GAP) {                // AM bands: the width and the mode
+    if (band > BAND_GAP) {
       byte w = BWset >= 1 && BWset <= 4 ? BWset : 1;
-      speechCaptureAdd(String(BWButtonLabelsAM[w - 1]) + ", " + (ssbMode == 1 ? "LSB" : ssbMode == 2 ? "USB" : "AM") + (amWide ? speechTr(", wide") : ""));
+      speechCaptureAdd(String(BWButtonLabelsAM[w - 1]) + (amWide ? speechTr(", wide") : ""));
     } else {
       const char *cur = BWsettemp == 20 ? "OK" : BWButtonLabelsFM[BWsettemp - 1];
       speechCaptureAdd(String(cur) + speechTr(", on"));
@@ -5013,68 +4982,14 @@ void BWSelectorOpen() {
 void drawBWButton(byte sel, bool selected) {
   const char *label = sel == 20 ? "OK" : (band < BAND_GAP ? BWButtonLabelsFM : BWButtonLabelsAM)[sel - 1];
   bool active = BWsetOpen == sel || (band < BAND_GAP && ((sel == 17 && BWsetOpen == 0) || (sel == 18 && !iMSset) || (sel == 19 && !EQset)));
-  if (band > BAND_GAP && sel >= 5 && sel <= AM_BW_BUTTONS) active = sel == 8 ? amWide : sel == 7 ? ssbMode == 0 : ssbMode == sel - 4;
+  if (band > BAND_GAP && sel == AM_BW_WIDE) active = amWide;
   drawButton(label, sel - 1, active, selected);
 }
 
-static void ssbFine(int dir) {            // SSB: the knob moves 50 Hz; the TEF follows in whole kHz
-  ssbFineHz += dir * 50;
-  int carry = ssbFineHz >= 500 ? 1 : ssbFineHz < -500 ? -1 : 0;
-  if (carry) {
-    ssbFineHz -= carry * 1000;
-    frequency_AM += carry;
-    switch (band) {
-      case BAND_LW: frequency_LW = frequency_AM; break;
-      case BAND_MW: frequency_MW = frequency_AM; break;
-      case BAND_SW: frequency_SW = frequency_AM; break;
-    }
-    radio.SetFreqAM(frequency_AM);
-    ShowFreq(0);
-  }
-  bfoStart((uint32_t)frequency_AM * 1000UL + ssbFineHz);
-}
-
-// SSB: the TEF is tuned beside the carrier so that the carrier (BFO) and the sideband both fall inside the
-// filter: 3 and 4 kHz -> 1 kHz, 6 kHz -> 2 kHz, 8 kHz -> 3 kHz beside.
-static int8_t ssbOffsetKHz() {
-  const int8_t byWidth[5] = {1, 1, 1, 2, 3};      // index = BWset (1..4); 0 = auto, treated as narrow
-  return byWidth[BWset <= 4 ? BWset : 1];
-}
-// SSB audio: the TEF's AM weak-signal handling (softmute, dynamic treble cut) takes the BFO-carried SSB for a weak
-// station and turns it down and dulls it. In SSB it is off, the audio is limited to the SSB speech band (150 Hz -
-// 3 kHz) and lifted. Only the audio after the detector changes; RF, filter and AGC stay as they are.
-static void applySSBAudio() {
-  devTEF_Set_Cmd(TEF_AM, 45, 7, 0, 250);        // Set_Softmute_Max: off
-  devTEF_Set_Cmd(TEF_AM, 55, 7, 0, 7000);       // Set_Highcut_Max: dynamic treble cut off
-  devTEF_Set_Cmd(TEF_AM, 56, 7, 1, 3000);       // Set_Highcut_Min: fixed 3 kHz (the SSB speech band, less hiss)
-  devTEF_Set_Cmd(TEF_AM, 57, 7, 0, 30);         // Set_Lowcut_Max: dynamic bass cut off
-  devTEF_Set_Cmd(TEF_AM, 58, 7, 1, 150);        // Set_Lowcut_Min: fixed 150 Hz
-  devTEF_Set_Cmd(TEF_AM, 80, 5, 60);            // Set_Scaler: +6 dB
-}
-static int8_t ssbVolume() { return VolSet + 12 > 24 ? 24 : VolSet + 12; }
-
-static void ssbApply(byte mode) {
-  if (mode != ssbMode) ssbFineHz = 0;
-  const bool was = ssbMode != 0;
-  ssbMode = mode;
-  radio.setVolume(mode ? ssbVolume() : VolSet);   // the detector gives little audio in SSB
-  if (mode && !was) applySSBAudio();
-  if (!mode && was) applyAMAudio();               // back to the AM profile (normal or wide)
-  amTuneOffset = mode == 1 ? -ssbOffsetKHz() : mode == 2 ? ssbOffsetKHz() : 0;
-  if (!mode || band < BAND_GAP) bfoStop();
-  if (band > BAND_GAP) radio.SetFreqAM(frequency_AM);
-}
-
 void BWSelectorPreview() {
-  if (band > BAND_GAP && BWsettemp == 8) return;                           // Wide: toggled with the knob button
-  if (band > BAND_GAP && BWsettemp >= 5 && BWsettemp <= 7) {               // LSB / USB / AM: the mode only
-    ssbApply(BWsettemp == 7 ? 0 : BWsettemp - 4);
-    return;
-  }
   if (band < BAND_GAP ? BWsettemp > 17 : BWsettemp > 4) return;  // iMS, EQ or OK
   BWset = BWsettemp == 17 ? 0 : BWsettemp;
   doBW();
-  if (band > BAND_GAP && ssbMode) ssbApply(ssbMode);   // keep SSB; the offset follows the new width
 }
 
 static void BWSelectorApplyiMSEQ() {
@@ -5093,6 +5008,14 @@ void BWSelectorToggle(bool ims) {
   cueOnOff(ims ? !iMSset : !EQset);
 }
 
+void BWSelectorToggleWide() {
+  amWide = !amWide;
+  applyAMAudio();
+  EEPROM.writeByte(EE_AM_WIDE, amWide ? 0xA5 : 0);
+  EEPROM.commit();
+  cueOnOff(amWide);
+}
+
 void BWSelectorClose(bool save) {
   if (save) {
     EEPROM.writeByte(EE_BYTE_IMSSET, iMSset);
@@ -5101,7 +5024,6 @@ void BWSelectorClose(bool save) {
   } else {
     BWset = BWsetOpen;
     doBW();  // the selector is still open, so this only brings the tuner back
-    if (ssbMode != ssbOpen) ssbApply(ssbOpen);
     if (iMSset != iMSsetOpen || EQset != EQsetOpen) {
       iMSset = iMSsetOpen;
       EQset = EQsetOpen;

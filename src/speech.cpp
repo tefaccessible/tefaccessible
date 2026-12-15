@@ -36,8 +36,6 @@ const char *speechTr(const char *english) {
 extern TEF6686 radio;
 
 bool (*speechAbortCheck)() = nullptr;
-void (*speechBeforePlay)() = nullptr;
-void (*speechAfterPlay)() = nullptr;
 void (*speechMidPlay)() = nullptr;
 
 static const uint32_t RATE = 11025;   // samples per second to the TEF
@@ -502,7 +500,6 @@ void speechService() {
 
   const bool wasMuted = radio.mute;
   uint8_t b[15];
-  if (speechBeforePlay) speechBeforePlay();
   Wire.setClock(1000000);
   fillCmd(b, 0, speechWaveGen->playback);
   wireWrite(b, 15);                        // programs the 1 MHz timing
@@ -546,7 +543,6 @@ void speechService() {
   setInput(0);                             // back to the radio
   if (wasMuted) devTEF_Audio_Set_Mute(1);
   Wire.setClock(400000);
-  if (speechAfterPlay) speechAfterPlay();
   DBG("[speech] played %lu samples, muted=%d\n", (unsigned long)n, wasMuted);
 }
 

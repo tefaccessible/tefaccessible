@@ -52,6 +52,7 @@ extern void BuildDisplay();
 extern void BWSelectorOpen();
 extern void BWSelectorPreview();
 extern void BWSelectorToggle(bool ims);
+extern void BWSelectorToggleWide();
 extern void BWSelectorClose(bool save);
 extern void SelectBand();
 extern void BuildAdvancedRDS();

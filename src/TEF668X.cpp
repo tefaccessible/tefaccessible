@@ -360,11 +360,8 @@ void TEF6686::SetFreq(uint16_t frequency) {
   currentfreq2 = frequency;
 }
 
-int16_t amTuneOffset = 0;   // kHz; LSB/USB in the speech build tunes beside the carrier
-
 void TEF6686::SetFreqAM(uint16_t frequency) {
-  uint32_t f = frequency + amTuneOffset;
-  devTEF_Radio_Tune_AM (f);
+  devTEF_Radio_Tune_AM(frequency);
 }
 
 void TEF6686::SetFreqAIR(uint16_t frequency) {

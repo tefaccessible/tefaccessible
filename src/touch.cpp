@@ -118,13 +118,15 @@ void doTouchEvent(uint16_t x, uint16_t y) {
       for (byte i = 0; i < 5; i++) if (y > 35 + i * 40 && y < 65 + i * 40) row = i;
       if (col < 0 || row < 0) return;
       byte sel = row * 4 + col + 1;                                       // same numbering as the rotary cursor
-      if (sel != 20 && (band < BAND_GAP ? sel > 19 : sel > 4)) return;
+      if (sel != 20 && (band < BAND_GAP ? sel > 19 : sel > AM_BW_BUTTONS)) return;
       BWsettemp = sel;
       if (sel == 20) {
         leave = true;
         BWSelectorClose(true);
       } else {
-        if (sel == 18 || sel == 19) BWSelectorToggle(sel == 18); else BWSelectorPreview();
+        if (band > BAND_GAP && sel == AM_BW_WIDE) BWSelectorToggleWide();
+        else if (sel == 18 || sel == 19) BWSelectorToggle(sel == 18);
+        else BWSelectorPreview();
         showBWSelector();
       }
       return;

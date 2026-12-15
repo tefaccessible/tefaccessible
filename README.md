@@ -105,7 +105,6 @@ The DP-666 keypad works with the screen off.
 
 ### Other additions
 
-- **LSB / USB** reception with the ESP32 as beat-frequency oscillator, with selectable bandwidth.
 - **AM Wide** audio and an **AM noise reduction** option (AM settings).
 - The AM antenna option is renamed **AM antenna attenuation**, because that is what the TEF does.
 
