@@ -2166,7 +2166,7 @@ void loop() {
         }
         findMemoryAF = false;
       } else {
-        frequency = radio.TestAF();
+        { unsigned int afFrom = frequency; frequency = radio.TestAF(); if (frequency != afFrom) speechAFJumped = true; }
       }
       if (freqold != frequency) {
         ShowFreq(0);
@@ -2188,7 +2188,7 @@ void loop() {
       if ((aftest && millis() >= aftimer + 3000) || ((USN > 250 || WAM > 250) && millis() >= aftimer + 1000)) {
         aftimer = millis();
         aftest = false;
-        frequency = radio.TestAF();
+        { unsigned int afFrom = frequency; frequency = radio.TestAF(); if (frequency != afFrom) speechAFJumped = true; }
         if (freqold != frequency) {
           ShowFreq(0);
           dropout = true;
@@ -2208,7 +2208,7 @@ void loop() {
       if (millis() - aftimer >= 10000) {
         aftimer = millis();
         if (USN > 150 || WAM > 150) {
-          frequency = radio.TestAF();
+          { unsigned int afFrom = frequency; frequency = radio.TestAF(); if (frequency != afFrom) speechAFJumped = true; }
           if (freqold != frequency) {
             ShowFreq(0);
             dropout = true;
