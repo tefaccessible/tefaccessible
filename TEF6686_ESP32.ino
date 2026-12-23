@@ -7643,6 +7643,7 @@ void FreqInputNumber(int num) {
     if (freq_in < (AirBandAvailable() ? 100000 : 10000)) freq_in = freq_in * 10 + num;
     showFreqInputStatus();
     cueDigit(num);
+    if (speechEnabled() && speechReadDigits) speak(speechDigits(freq_in));
   } else if (num == 13) {
     FreqKeypadConfirm();
   }
@@ -7652,6 +7653,7 @@ void FreqInputBackspace() {
   freq_in /= 10;
   showFreqInputStatus();
   cueBack();
+  if (speechEnabled() && speechReadDigits) speak(freq_in ? speechDigits(freq_in) : speechTr("empty"));
 }
 
 // Activates a control: the band buttons, then the keypad cells (7 and 11 are empty).
