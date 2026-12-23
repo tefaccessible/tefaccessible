@@ -15,6 +15,7 @@ using fs::FS;
 #include <SPIFFS.h>
 #include "src/NTPupdate.h"
 #include "src/WiFiConnect.h"
+#define SPRITE_BPP 8   // speech build (as tefaccessible): 8-bit screen buffers, no 56 KB sprite arena: RAM for the voice and Wi-Fi
 #include "src/FONT16_EN.h"                                                // the one font (497 glyphs): every sprite keeps its own glyph table in RAM
 // Blind build (screen curtain always on): every display font aliases to the one small font, so the
 // large frequency / CJK / 28 px fonts are never linked in. Saves ~1 MB of flash on the 4 MB DP-666.
@@ -569,7 +570,7 @@ void setup() {
   speechReserve();
   Serial.begin(115200);
   Serial.printf("\n[boot] reset reason %d, heap free %u\n", (int)esp_reset_reason(), ESP.getFreeHeap());
-  FontSprite::ArenaInit(56320);                                                                 // The main screen sprites live in this one block, first of all while the heap is whole
+  if (SPRITE_BPP == 16) FontSprite::ArenaInit(56320);                                                                 // The main screen sprites live in this one block, first of all while the heap is whole
   WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
 #ifndef ATTAKY                                                                                  // Drive strength of the SPI lines on the reference board
   gpio_set_drive_capability((gpio_num_t) 5, GPIO_DRIVE_CAP_0);
@@ -883,6 +884,7 @@ void setup() {
 
   RestoreMainSprites();
 
+  OneBigLineSprite.setColorDepth(SPRITE_BPP);
   OneBigLineSprite.createSprite(270, 30);
   OneBigLineSprite.setSwapBytes(true);
   OneBigLineSprite.setTextWrap(false);
@@ -6703,29 +6705,35 @@ void OpenDXModeMenu() {                                                         
 }
 
 void RestoreMainSprites() {
+  FrequencySprite.setColorDepth(SPRITE_BPP);
   FrequencySprite.createSpriteArena(200, 50);
   FrequencySprite.setTextDatum(TR_DATUM);
   FrequencySprite.setSwapBytes(true);
   FrequencySprite.setTextWrap(false);
 
+  RDSSprite.setColorDepth(SPRITE_BPP);
   RDSSprite.createSpriteArena(165, 19);
   RDSSprite.setTextDatum(TL_DATUM);
   RDSSprite.setTextWrap(false);
 
+  PSSprite.setColorDepth(SPRITE_BPP);
   PSSprite.createSpriteArena(150, 32);
   PSSprite.setTextDatum(TL_DATUM);
   PSSprite.setSwapBytes(true);
   PSSprite.setTextWrap(false);
 
+  SquelchSprite.setColorDepth(SPRITE_BPP);
   SquelchSprite.createSpriteArena(27, 19);
   SquelchSprite.setTextDatum(TL_DATUM);
   SquelchSprite.setSwapBytes(true);
   SquelchSprite.setTextWrap(false);
 
+  FullLineSprite.setColorDepth(SPRITE_BPP);
   FullLineSprite.createSpriteArena(308, 19);
   FullLineSprite.setSwapBytes(true);
   FullLineSprite.setTextWrap(false);
 
+  SignalSprite.setColorDepth(SPRITE_BPP);
   SignalSprite.createSpriteArena(80, 48);
   SignalSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
   SignalSprite.setTextDatum(TR_DATUM);
