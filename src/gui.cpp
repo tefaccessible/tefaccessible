@@ -1,4 +1,5 @@
 #include "gui.h"
+#include "speech.h"
 #include "menugraphics.h"
 #include "spectrum.h"
 #include "theme_editor.h"
@@ -811,6 +812,7 @@ static const char* LongPSLabel() {
 }
 
 void ShowOneLine(byte position, byte item, bool selected) {
+  SpeechCapture speechLine(selected);
   MenuLineBackground(position, selected);
 
   int setupLabel = SetupMenuLabel(menupage, item);
@@ -1898,6 +1900,7 @@ void MenuButtonPlace(byte item, int &x, int &y) {
 }
 
 void ShowOneButton(byte item, bool selected) {
+  SpeechCapture speechButton(selected);
   MenuButtonBackground();
 
   int setupLabel = SetupMenuLabel(menupage, item);
@@ -3152,6 +3155,7 @@ static byte AMBandChoices() {
 }
 
 void BuildMenu() {
+  SpeechCapture speechMenu(true);
   items[DEVICESETTINGS] = DeviceItemCount();                                                   // Touch rows only on a touch model, SPI speed only where supported
   advancedRDS = false;
   BWtune = false;
@@ -3624,6 +3628,7 @@ static void StepEdge(unsigned int &edge, bool up, unsigned int low, unsigned int
 }
 
 void MenuUpDown(bool dir) {
+  SpeechCapture speechMenu(true);
   if (menuopen && IsSetupPage(menupage)) { AdjustSetupMenu(dir); return; }
   if (!menuopen) {
     if (hardwaremodel == PORTABLE_TOUCH_ILI9341) ShowOneButton(menuitem, false); else ShowOneLine(menuoption, menuitem, false);
@@ -4857,6 +4862,7 @@ void showMenuOpenTouchButtons() {
 }
 
 void DoMenu() {
+  SpeechCapture speechMenu(true);
   if (!menuopen && menupage == MAINSETTINGS && menuitem == 0) {
     cueOpen();
     menupage = DEVICESETTINGS;

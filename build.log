@@ -40,19 +40,20 @@ Dependency Graph
 |-- SD @ 3.3.12
 Building in release mode
 Compiling .pio/build/esp32/src/TEF6686_ESP32.ino.cpp.o
+Compiling .pio/build/esp32/src/src/gui.cpp.o
 Linking .pio/build/esp32/firmware.elf
                              Memory Type Usage Summary                              
 ┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
 ┃ Memory Type/Section   ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
 ┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
-│ Flash Data            │      1793484 │          │                │               │
-│    .rodata            │      1752744 │          │                │               │
-│    .eh_frame          │        40484 │          │                │               │
+│ Flash Data            │      1794144 │          │                │               │
+│    .rodata            │      1753320 │          │                │               │
+│    .eh_frame          │        40568 │          │                │               │
 │    .appdesc           │          256 │          │                │               │
-│ Flash Code            │      1513208 │          │                │               │
-│    .text              │      1513208 │          │                │               │
-│ DRAM                  │       124264 │    99.75 │            316 │        124580 │
-│    .bss               │        97192 │    78.02 │                │               │
+│ Flash Code            │      1504460 │          │                │               │
+│    .text              │      1504460 │          │                │               │
+│ DRAM                  │       124272 │    99.75 │            308 │        124580 │
+│    .bss               │        97200 │    78.02 │                │               │
 │    .data              │        27072 │    21.73 │                │               │
 │ IRAM                  │        97947 │    74.73 │          33125 │        131072 │
 │    .text              │        96919 │    73.94 │                │               │
@@ -64,13 +65,13 @@ Linking .pio/build/esp32/firmware.elf
 │ RTC FAST              │           16 │      0.2 │           8176 │          8192 │
 │    .rtc_fast_reserved │           16 │      0.2 │                │               │
 └───────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
-Total image size: 3431844 bytes (.bin may be padded larger)
+Total image size: 3423756 bytes (.bin may be padded larger)
 Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size. The total external RAM size is not included either, because the amount of RAM connected to the chip is detected at boot and is not known during the build.
 Retrieving maximum program size .pio/build/esp32/firmware.elf
 Checking size .pio/build/esp32/firmware.elf
 Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
-RAM:   [====      ]  37.9% (used 124264 bytes from 327680 bytes)
-Flash: [========= ]  87.7% (used 3390971 bytes from 3865600 bytes)
+RAM:   [====      ]  37.9% (used 124272 bytes from 327680 bytes)
+Flash: [========= ]  87.5% (used 3382799 bytes from 3865600 bytes)
 Building .pio/build/esp32/firmware.bin
 esptool v5.4.0
 Creating ESP32 image...
@@ -83,4 +84,4 @@ Creating binary "firmware.factory.bin" with:
  -  0xe000   | boot_app0.bin
  -  0x10000  | firmware.bin
 Successfully created combined binary image.
-========================= [SUCCESS] Took 8.00 seconds =========================
+========================= [SUCCESS] Took 8.22 seconds =========================
