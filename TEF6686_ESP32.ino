@@ -16,11 +16,17 @@ using fs::FS;
 #include "src/NTPupdate.h"
 #include "src/WiFiConnect.h"
 #include "src/FONT16.h"
-#include "src/FONT16_CHS.h"
-#include "src/FONT28.h"
-#include "src/FONT28_CHS.h"
-#include "src/FONT48DEC.h"
-#include "src/FREQFONT.h"
+// Blind build (screen curtain always on): every display font aliases to the one small font, so the
+// large frequency / CJK / 28 px fonts are never linked in. Saves ~1 MB of flash on the 4 MB DP-666.
+#define FONT28     FONT16
+#define FONT28_CHS FONT16
+#define FONT16_CHS FONT16
+#define FONT48     FONT16
+#define FREQFONT0  FONT16
+#define FREQFONT1  FONT16
+#define FREQFONT2  FONT16
+#define FREQFONT3  FONT16
+#define FREQFONT4  FONT16
 #include "src/config.h"
 #include "src/TEF668X.h"
 #include "src/constants.h"
@@ -37,6 +43,7 @@ using fs::FS;
 #include "src/audiocues.h"
 #include "src/speech.h"
 #include "src/settings_storage.h"
+#include "src/dp666_keypad.h"
 #include "src/games.h"
 #include "src/spectrum.h"
 #include "src/slideshow.h"
@@ -555,9 +562,12 @@ bool amCar = false;
 bool screenDarkSet = true;
 static const byte SPEECH_DIGITS_OFF = 0xD6;
 static bool squelchSampled = false;
+static bool speechToggledAtBoot = false;
+static DP666Keypad keypad;
 #define speechTuneDelay() ((uint32_t)(speechTuneDelayIdx == 0 ? 250 : speechTuneDelayIdx == 2 ? 900 : 450))
 
 void setup() {
+  speechReserve();
   FontSprite::ArenaInit(56320);                                                                 // The main screen sprites live in this one block, first of all while the heap is whole
   WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
 #ifndef ATTAKY                                                                                  // Drive strength of the SPI lines on the reference board
@@ -573,6 +583,11 @@ void setup() {
 
   setupmode = true;
   EEPROM.begin(EE_TOTAL_CNT);
+  speechLoadSettings();
+  amWide = EEPROM.readByte(EE_AM_WIDE) == 0xA5;
+  amCar = EEPROM.readByte(EE_AM_CAR) == 0xA5;
+  speechExtraLoad();
+  screenDarkSet = EEPROM.readByte(EE_SCREEN_DARK) != 0x5A;
   if (EEPROM.readByte(EE_BYTE_CHECKBYTE) != EE_CHECKBYTE_VALUE) DefaultSettings();
 
   // An erased or new byte reads 0xFF and means enabled; existing settings are kept.
@@ -839,6 +854,13 @@ void setup() {
 #else
   pinMode(BANDBUTTON, INPUT);
   pinMode(MODEBUTTON, INPUT);
+  // Speech build: MODE + BAND held at power-on switch the voice on or off.
+  if (digitalRead(BWBUTTON) == HIGH && digitalRead(ROTARY_BUTTON) == HIGH && digitalRead(MODEBUTTON) == LOW && digitalRead(BANDBUTTON) == LOW) {
+    speechSetEnabled(!speechEnabled());
+    speechSaveSettings();
+    speechToggledAtBoot = true;
+    Infoboxprint(speechEnabled() ? speechTr("Speech on") : speechTr("Speech off"));
+  }
   pinMode(BWBUTTON, INPUT);
   pinMode(ROTARY_BUTTON, INPUT);
   pinMode(ROTARY_PIN_A, INPUT);
@@ -987,6 +1009,7 @@ void setup() {
   Wire.write(0xFF);
   Wire.write(0xFF);
   keypadpresent = (Wire.endTransmission() == 0);
+  if (keypadpresent) { uint16_t kraw; if (readKeypadInputs(kraw)) keypad.learnIdle(kraw); }
   if (keypadpresent) {
     // Let the inputs settle, then discard one sample. The read also clears a pending INT.
     delay(50);
@@ -1038,6 +1061,29 @@ void setup() {
   if (audiofeedback) radio.tone(50, -5, 2000);
   if (!usesquelch) radio.setUnMute();
 
+  speechMidPlay = [] {
+    if (band >= BAND_GAP) return;
+    const bool fast = Data_Accelerator;
+    Data_Accelerator = true;
+    radio.readRDS(showrdserrors);
+    Data_Accelerator = fast;
+  };
+  speechBegin(chipmodel == 1);
+  applyScreenDark();
+  speechAbortCheck = [] {
+    if (frontPanelLocked) return digitalRead(MODEBUTTON) == LOW && digitalRead(BANDBUTTON) == LOW;
+    if (rotary != 0 || digitalRead(ROTARY_BUTTON) == LOW || digitalRead(MODEBUTTON) == LOW ||
+        digitalRead(BANDBUTTON) == LOW || digitalRead(BWBUTTON) == LOW) return true;
+    if (!keypadpresent || digitalRead(EXT_IRQ) == HIGH) return false;
+    speechBusRelease();
+    uint16_t raw;
+    const bool rd = readKeypadInputs(raw);
+    speechBusResume();
+    return rd && keypad.anyPressed(raw);
+  };
+  if (speechToggledAtBoot && !speechEnabled()) cueOnOff(false);
+  String earlySpeech = speechTakeEarly();
+  if (earlySpeech.length()) speak(earlySpeech);
   screensavertimer = millis();
   tottimer = millis();
 }
@@ -1180,6 +1226,18 @@ void AttakyKeyEvents() {
 #endif
 
 
+static bool readKeypadInputs(uint16_t &raw) {
+  Wire.beginTransmission(0x20);
+  Wire.write(0x00);
+  if (Wire.endTransmission() != 0) return false;
+  if (Wire.requestFrom(0x20, 2) != 2 || Wire.available() != 2) {
+    while (Wire.available()) Wire.read();
+    return false;
+  }
+  raw = static_cast<uint16_t>(Wire.read());
+  raw |= static_cast<uint16_t>(Wire.read()) << 8;
+  return true;
+}
 // ===== TEFAccessible screen curtain =====
 
 // Screen reader "screen curtain": the panel sleeps (ILI9341 SLEEP IN: its oscillator and charge pumps stop), the
