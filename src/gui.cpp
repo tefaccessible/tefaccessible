@@ -3154,6 +3154,7 @@ void showFreqBandPicker() {
       case BAND_AIR:  label = "VHF " + AirFrequencyText(f) + " MHz"; break;
     }
     bool selected = (i == freqPickerSel);
+    SpeechCapture pickerspeak(selected && speechEnabled());
     tftPrint(ACENTER, label, 160, y + 8, selected ? PrimaryColor : ActiveColor, selected ? PrimaryColorSmooth : ActiveColorSmooth, 16);
   }
 

@@ -5228,6 +5228,7 @@ void BWSelectorOpen() {
   BuildBWSelector();
   freq_in = 0;
   BWtune = true;
+  if (speechEnabled()) speak(speechTr("Bandwidth"));
   cueOpen();
 }
 
