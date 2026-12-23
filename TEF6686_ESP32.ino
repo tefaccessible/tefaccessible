@@ -15,7 +15,7 @@ using fs::FS;
 #include <SPIFFS.h>
 #include "src/NTPupdate.h"
 #include "src/WiFiConnect.h"
-#include "src/FONT16.h"
+#include "src/FONT16_EN.h"                                                // the one font (497 glyphs): every sprite keeps its own glyph table in RAM
 // Blind build (screen curtain always on): every display font aliases to the one small font, so the
 // large frequency / CJK / 28 px fonts are never linked in. Saves ~1 MB of flash on the 4 MB DP-666.
 #define FONT28     FONT16
@@ -567,6 +567,8 @@ static DP666Keypad keypad;
 
 void setup() {
   speechReserve();
+  Serial.begin(115200);
+  Serial.printf("\n[boot] reset reason %d, heap free %u\n", (int)esp_reset_reason(), ESP.getFreeHeap());
   FontSprite::ArenaInit(56320);                                                                 // The main screen sprites live in this one block, first of all while the heap is whole
   WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
 #ifndef ATTAKY                                                                                  // Drive strength of the SPI lines on the reference board
@@ -1912,6 +1914,14 @@ static String speechFreqInputControl(byte focus) {
 // ===== end screen reader =====
 
 void loop() {
+  {                                                    // diagnostics on the serial port only
+    static uint32_t heapLogAt = 0;
+    if (millis() - heapLogAt > 5000) {
+      heapLogAt = millis();
+      Serial.printf("[heap] free %u, largest %u, lowest ever %u\n", ESP.getFreeHeap(),
+                    heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), ESP.getMinFreeHeap());
+    }
+  }
   // --- screen reader services (run every loop) ---
   speechWatchFrequency();
   speechWatchEvents();
@@ -3515,10 +3525,13 @@ void ButtonPress() {
           BWSelectorClose(true);
         } else if (BWOption(BWsettemp)) {
           BWOptionChange(BWsettemp);
-          if (BWtune) drawBWButton(BWsettemp, true);                                           // Search closes the selector
+          if (BWtune) {                                                                        // Search closes the selector
+            SpeechCapture optionspeak(speechEnabled());                                        // the new state is read: "Noise reduction, off"
+            drawBWButton(BWsettemp, true);
+          }
         } else if (band < BAND_GAP && (BWsettemp == BW_FM_IMS || BWsettemp == BW_FM_EQ)) {
           BWSelectorToggle(BWsettemp == BW_FM_IMS);
-          drawBWButton(BWsettemp, true);
+          { SpeechCapture togglespeak(speechEnabled()); drawBWButton(BWsettemp, true); }   // "iMS, off"
         } else {
           BWSelectorPreview();
           BWSelectorClose(true);  // the filter under the cursor, or OK, confirms

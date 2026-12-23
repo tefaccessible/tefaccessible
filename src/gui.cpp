@@ -6031,7 +6031,16 @@ String removeNewline(String inputString) {
 // A button of the bandwidth selector. The picture is 70 x 30; a smaller button takes its four corners
 void drawButton(const char* text, int x, int y, int w, int h, bool active, bool selected, bool showUnderline) {
   SpeechCapture speechButton(selected);   // the focused button is read: label, and "on" when it is the current one
-  if (selected) speechCaptureAdd(active ? String(text) + speechTr(", on") : String(text));
+  if (selected) {
+    String said = text;
+    const bool toggle = said == "NR" || said == "REV" || said == "iMS" || said == "EQ";   // on / off switches: both states said
+    if (said == "NR") said = speechTr("Noise reduction");
+    else if (said == "REV") said = speechTr("Reverse");
+    else if (said == "Upper SB") said = speechTr("Upper sideband");
+    else if (said == "Lower SB") said = speechTr("Lower sideband");
+    else if (said == "Both SB") said = speechTr("Both sidebands");
+    speechCaptureAdd(active ? said + speechTr(", on") : toggle ? said + speechTr(", off") : said);
+  }
   SpeechCapture speechButtonRest(false);   // the label drawn below is already said
   const uint16_t outline = selected ? PrimaryColor : BackgroundColor;
   tft.drawRect(x - 2, y - 2, w + 4, h + 4, outline);
