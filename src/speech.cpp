@@ -46,9 +46,9 @@ static constexpr const char *englishVoices[] = {"en", "en+f2", "en+max", "en+rob
 static constexpr const char *polishVoices[] = {"pl", "pl+f2", "pl+max", "pl+rob", "pl+robert", "pl+sandro"};
 // The previous English ('E') and Polish ('P') settings keep their EEPROM encoding.
 static constexpr byte voiceLanguageCodes[] = {'E', 'P', 'L'};
-static SpeechLanguage selectedLanguage = SPEECH_LANG_POLISH;
+static SpeechLanguage selectedLanguage = SPEECH_LANG_ENGLISH;
 static SpeechVariant englishVariant = SPEECH_VOICE_MAX, polishVariant = SPEECH_VOICE_SANDRO;
-static std::atomic<const char *> wantedVoice{polishVoices[SPEECH_VOICE_SANDRO]};
+static std::atomic<const char *> wantedVoice{englishVoices[SPEECH_VOICE_MAX]};
 static constexpr int MIN_SPEECH_VOLUME = speechVolumes[0];
 static constexpr int MAX_SPEECH_VOLUME = speechVolumes[SPEECH_VOLUME_COUNT - 1];
 static volatile int volumePct = MAX_SPEECH_VOLUME;  // speech level, applied to the samples
@@ -396,7 +396,7 @@ void speechLoadSettings() {
   wantedRange = savedRange = range >= 0x80 && range <= 0x8A ? (range - 0x80) * 10 : 100;
   speechLoadVariants(EEPROM.readByte(EE_SPEECH_VARIANTS));
   const byte voiceCode = EEPROM.readByte(EE_SPEECH_VOICE);
-  SpeechLanguage voice = SPEECH_LANG_POLISH;
+  SpeechLanguage voice = SPEECH_LANG_ENGLISH;
   for (byte i = 0; i < SPEECH_LANGUAGE_COUNT; ++i)
     if (voiceCode == voiceLanguageCodes[i]) voice = static_cast<SpeechLanguage>(i);
   speechSetLanguage(voice);

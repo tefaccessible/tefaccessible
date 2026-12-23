@@ -1503,7 +1503,7 @@ void speechExtraLoad() {
   speechHourly = EEPROM.readByte(EE_SPEECH_HOURLY) == 0xA5;
   speechAutoRT = EEPROM.readByte(EE_SPEECH_AUTO_RT) == 0xA5;
   byte d = EEPROM.readByte(EE_SPEECH_TUNE_DELAY);
-  speechTuneDelayIdx = d >= 0x80 && d <= 0x83 ? d - 0x80 : 3;
+  speechTuneDelayIdx = d >= 0x80 && d <= 0x83 ? d - 0x80 : 1;   // fresh EEPROM: auto-announce frequency
 }
 void speechExtraSave() {
   EEPROM.writeByte(EE_SPEECH_BRIEF, speechBrief ? 0xA5 : 0);
@@ -1706,18 +1706,17 @@ String SpeechSettingValue(byte item) {
   return "";
 }
 void SpeechSettingAdjust(byte item) {
+  // One EEPROM commit per change (two were causing noticeable menu lag).
   switch (item) {
     case 0: speechSetEnabled(!speechEnabled()); speechSaveEnabled(); break;
-    case 1: { byte i = (speechRateIndex(speechRate()) + 1) % SPEECH_RATE_COUNT; speechSetRate(speechRates[i]); break; }
-    case 2: { byte i = (speechVolumeIndex(speechVolume()) + 1) % SPEECH_VOLUME_COUNT; speechSetVolume(speechVolumes[i]); break; }
-    case 3: { byte n = speechVariantCount(); if (n) speechSetVariant((SpeechVariant)((speechVariant() + 1) % n)); break; }
-    case 4: speechSignalAfterTune = !speechSignalAfterTune; break;
-    case 5: speechHourly = !speechHourly; break;
-    case 6: speechBrief = !speechBrief; break;
+    case 1: { byte i = (speechRateIndex(speechRate()) + 1) % SPEECH_RATE_COUNT; speechSetRate(speechRates[i]); speechSaveSettings(); break; }
+    case 2: { byte i = (speechVolumeIndex(speechVolume()) + 1) % SPEECH_VOLUME_COUNT; speechSetVolume(speechVolumes[i]); speechSaveSettings(); break; }
+    case 3: { byte n = speechVariantCount(); if (n) speechSetVariant((SpeechVariant)((speechVariant() + 1) % n)); speechSaveSettings(); break; }
+    case 4: speechSignalAfterTune = !speechSignalAfterTune; speechExtraSave(); break;
+    case 5: speechHourly = !speechHourly; speechExtraSave(); break;
+    case 6: speechBrief = !speechBrief; speechExtraSave(); break;
     case 7: screenDarkSet = !screenDarkSet; saveScreenDark(); applyScreenDark(); break;
   }
-  speechSaveSettings();
-  speechExtraSave();
 }
 
 static String speechDemodText() {
