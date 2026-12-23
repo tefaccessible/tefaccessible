@@ -5547,7 +5547,7 @@ static void BWSelectorStep(bool up) {
   }
   if (band < BAND_GAP) BWSelectorPreview();
   drawBWButton(old, false);
-  drawBWButton(BWsettemp, true);
+  { SpeechCapture bwspeak(speechEnabled()); drawBWButton(BWsettemp, true); }
   cuePosition(index, count);
 }
 
