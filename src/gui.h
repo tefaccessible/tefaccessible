@@ -2,19 +2,24 @@
 #define GUI_H
 
 #include <Arduino.h>
+#include "pins.h"
 #include "frequency_input.h"
 #include <TFT_eSPI.h>
 #include "tft_panel.h"
 #include "TEF668X.h"
 #include "WiFiConnect.h"
-#include "menugraphics.h"
 
-#define SMETERPIN       27
-#define CONTRASTPIN     2
 
 extern bool advancedRDS;
 extern bool afmethodBold;
 extern bool afpage;
+extern byte afcursor;
+extern int afhome;
+extern bool afhomeclear;
+extern bool eonmapshown;
+void AFCursorReset();
+void EONRowsReset();
+void ShowAFHome();
 extern bool afscreen;
 extern bool artheadold;
 extern bool autoDST;
@@ -26,9 +31,8 @@ extern bool freqkeypadtune;
 extern bool freqBandPicker;
 extern byte freqPickerCount;
 extern byte freqPickerSel;
-extern byte freqPickerBands[5];
-extern int freqPickerFreqs[5];
-extern bool change;
+extern byte freqPickerBands[];
+extern int freqPickerFreqs[];
 extern bool clockampm;
 extern bool compressedold;
 extern bool dropout;
@@ -37,6 +41,7 @@ extern bool dynamicspi;
 extern byte audiofeedback;
 extern bool fmsi;
 extern bool fullsearchrds;
+extern bool hasFMSI;
 extern bool hasafold;
 extern bool haseonold;
 extern bool hasrtplusold;
@@ -51,13 +56,19 @@ extern bool RDSstatusold;
 extern bool rdsstatscreen;
 extern bool rdsstereoold;
 extern bool usesquelch;
+extern bool pisquelch;
+extern bool fixedsquelch;
+extern byte squelchlevel;
+extern bool eontaswitch;
+extern bool eontaactive;
+extern bool pisquelchblock;
 extern bool scandxmode;
 extern bool scanholdonsignal;
 extern bool scanmem;
 extern bool scanmute;
 extern bool setupmode;
 extern bool showclock;
-extern bool showlongps;
+extern byte showlongps;
 extern bool softmuteam;
 extern bool softmutefm;
 extern bool Stereostatusold;
@@ -81,14 +92,12 @@ extern byte audiomode;
 extern byte band;
 extern byte bandAM;
 extern byte bandFM;
-extern byte bandforbidden;
 extern byte batteryold;
 extern byte batteryoptions;
 extern byte BWset;
 extern byte BWsettemp;
 extern byte BWsetOpen;
 extern byte ContrastSet;
-extern byte CurrentSkin;
 extern byte CurrentTheme;
 extern byte ECCold;
 extern byte fmagc;
@@ -115,6 +124,8 @@ extern byte mempionly;
 extern byte memstartpos;
 extern byte memstoppos;
 extern byte menuitem;
+extern void OpenGames();
+extern void AboutTick();
 extern byte menupage;
 extern byte MSold;
 extern byte poweroptions;
@@ -124,7 +135,6 @@ extern byte scancancel;
 extern byte scanstart;
 extern byte scanstop;
 extern byte scanhold;
-extern byte scanmodeold;
 extern byte screensaverOptions[5];
 extern byte screensaverset;
 extern byte showmodulation;
@@ -150,13 +160,10 @@ extern int freq_in;
 extern int ActiveColorSmooth;
 extern int AMLevelOffset;
 extern int BackgroundColor;
-extern int BackgroundColor1;
-extern int BackgroundColor2;
-extern int BackgroundColor3;
-extern int BackgroundColor4;
-extern int BackgroundColor5;
 extern int BarInsignificantColor;
 extern int BarSignificantColor;
+extern int RDSBarSignificantColor;
+extern int RDSBarInsignificantColor;
 extern int BatteryValueColor;
 extern int BatteryValueColorSmooth;
 extern int berPercentold;
@@ -185,7 +192,6 @@ extern int SignificantColorSmooth;
 extern int Squelchold;
 extern int SStatusold;
 extern int StereoColor;
-extern int StereoColorSmooth;
 extern int WifiColorHigh;
 extern int WifiColorLow;
 extern int xPos;
@@ -224,43 +230,60 @@ extern unsigned int memstartfreq;
 extern unsigned int memstopfreq;
 extern unsigned long blockcounterold[33];
 extern unsigned long processed_rdsblocksold[33];
-extern unsigned long scantimer;
 extern const size_t language_totalnumber;
 
 extern TFTPanel tft;
 extern TEF6686 radio;
 extern WiFiConnect wc;
-extern TFT_eSprite MenuInfobox;
-extern TFT_eSprite FullLineSprite;
-extern TFT_eSprite OneBigLineSprite;
-extern TFT_eSprite PSSprite;
-extern TFT_eSprite FrequencySprite;
+extern FontSprite FullLineSprite;
+extern FontSprite OneBigLineSprite;
+extern FontSprite PSSprite;
+extern FontSprite FrequencySprite;
 
 void BuildAFScreen();
 void BuildRDSStatScreen();
 void BuildMenu();
+void MenuPageBackground();                                                                       // The background picture of a menu page
+void MenuLineBackground(byte position, bool selected);                                           // FullLineSprite: the background of a menu row, with the selector bar
+void MenuButtonBackground();                                                                     // PSSprite: the background of a menu button of the touch model
 void BuildAdvancedRDS();
 extern bool modLevelForceRedraw;
 void BuildDisplay();
+void DrawModScale(bool active);
 void BuildBWSelector();
 void MenuUpDown(bool dir);
 void DoMenu();
 void Infoboxprint(const char* input);
-void drawButton(const char* text, byte button_number, bool active, bool selected, int yOffset = 0, bool showUnderline = true, int spacingY = 10);
+#define SQUELCH_MODE_COUNT 104                                                                // Off, On, Auto, Fixed -10..89, Fixed ST
+byte SquelchMode();
+void SetSquelchMode(byte mode);
+int SquelchLevelValue();
+void DrawSquelchMode(TFT_eSprite &spr, int x, int y, uint8_t datum);
+void drawButton(const char* text, int x, int y, int w, int h, bool active, bool selected, bool showUnderline);
 String removeNewline(String inputString);
 String shortLine(String text);
 void showMenuOpenTouchButtons();
 void showBWSelector();
+byte BWSelectorOK();
+byte BWPosition(byte filter);
+bool BWSlotUsed(byte sel);
+byte BWSelectorModeAt(byte sel);
+void BWButtonRect(byte sel, int &x, int &y, int &w, int &h);
+const char *BWLabelAM(byte button);
+byte SelectorMode(byte index);
+byte BWOption(byte sel);
+void drawBWButton(byte sel, bool selected);
+byte &Demod();
+extern const uint16_t popupbackground[], popupbackground_wo[];                                  // menugraphics.h, only once in the flash
 void BuildFreqKeypad();
+String AirFrequencyText(unsigned int freq);
+bool AMBandEnabled(byte b);
 void showFreqKeypad();
 void BuildFreqBandPicker();
 void showFreqBandPicker();
 void FreqBandPickerLayout(int &startY, int &pitch);
 
 extern void ShowFreq(int mode);
-extern void ShowBandSelectionFM(bool notglanceview, bool normaldisplay);
-extern void ShowBandSelectionAM(bool notglanceview, bool normaldisplay);
-extern void ScreensaverTimerSet(byte value);
 extern void ShowMemoryPos();
 extern void ShowTuneMode();
 extern void updateBW();
@@ -274,6 +297,9 @@ extern void endMenu();
 extern void startFMDXScan();
 extern void DoMemoryPosTune();
 extern void UpdateFonts(byte mode);
+extern void ReleaseMainSprites();
+extern void RestoreMainSprites();
+extern void drawIcon(int x, int y, const uint8_t *mask, int w, int h, int color);
 extern void tftPrint(int8_t offset, const String & text, int16_t x, int16_t y, int color, int smoothcolor, uint8_t fontsize);
 extern uint16_t tftTextWidth(const String & text, uint8_t fontsize);
 extern void setAutoSpeedSPI();
@@ -282,7 +308,7 @@ extern uint8_t doAutoMemory(uint16_t startfreq, uint16_t stopfreq, uint8_t start
 extern void ClearMemoryRange(uint8_t start, uint8_t stop);
 extern bool handleCreateNewLogbook();
 extern const char* textUI(uint16_t number);
-// Screen and Device settings pages (gui.cpp), startup functions reachable from the menu.
+// Device settings page: the startup functions, reachable from the menu
 extern byte displayflip;
 extern byte rotarymode;
 extern bool invertdisplay;

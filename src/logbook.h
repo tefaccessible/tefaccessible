@@ -17,7 +17,6 @@ extern bool rtcset;
 extern bool scandxmode;
 extern byte band;
 extern byte chipmodel;
-extern byte language;
 extern byte scanhold;
 extern byte unit;
 extern int16_t SStatus;
@@ -27,6 +26,8 @@ extern unsigned int ConverterSet;
 extern unsigned int frequency;
 extern unsigned int frequency_OIRT;
 extern unsigned int logcounter;
+extern unsigned int wifiDisconnects;
+extern const char* resetReasonText;
 extern IPAddress remoteip;
 
 extern TEF6686 radio;

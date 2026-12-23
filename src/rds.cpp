@@ -1,6 +1,11 @@
 #include "rds.h"
+#include "spectrum.h"
+#include "Tuner_Interface.h"
+#include "audiocues.h"
 #include "constants.h"
 #include "rtc_rx8010.h"
+#include "icons.h"
+extern void drawIcon(int x, int y, const uint8_t *mask, int w, int h, int color);
 #include <TimeLib.h>
 
 String HexStringold;
@@ -10,6 +15,8 @@ int RadiotextWidth, PSLongWidth, AIDWidth, afstringWidth, eonstringWidth, rtplus
 String afstringold, eonstringold, rtplusstringold, stationNameLongOld, AIDStringold;
 bool rtABold;
 bool psCharErrorOld[8];
+bool pisquelchblockold;
+bool eontaactiveold;
 
 void ShowAdvancedRDS() {
   if (!dropout) {
@@ -118,11 +125,13 @@ void ShowAdvancedRDS() {
 
   String eonstring;
   if (radio.eon_counter > 0) for (byte i = 0; i < radio.eon_counter; i++) eonstring += String(radio.eon[i].picode) + (radio.eon[i].ps.length() > 0 ? String(": " + String(radio.eon[i].ps)) : "") + (radio.eon[i].mappedfreq > 0 ? String(" " + String(radio.eon[i].mappedfreq / 100) + "." + String((radio.eon[i].mappedfreq % 100) / 10))  : "") + (radio.eon[i].mappedfreq2 > 0 ? String(" / " + String(radio.eon[i].mappedfreq2 / 100) + "." + String((radio.eon[i].mappedfreq2 % 100) / 10))  : "") + (radio.eon[i].mappedfreq3 > 0 ? String(" /  " + String(radio.eon[i].mappedfreq3 / 100) + "." + String((radio.eon[i].mappedfreq3 % 100) / 10))  : "") + (i == radio.eon_counter - 1 ? "        " : " | "); else eonstring = textUI(88);
-  if (haseonold != radio.rds.hasEON) {
+  if (haseonold != radio.rds.hasEON || eontaactiveold != eontaactive) {
     if (!screenmute)  {
-      if (radio.eon_counter > 0) tftPrint(ALEFT, "EON", 153, 51, RDSColor, RDSColorSmooth, 16); else tftPrint(ALEFT, "EON", 153, 51, GreyoutColor, BackgroundColor, 16);
+      if (eontaactive) tftPrint(ALEFT, "EON", 153, 51, ActiveColor, ActiveColorSmooth, 16);     // Tuned to another network for its announcement
+      else if (radio.eon_counter > 0) tftPrint(ALEFT, "EON", 153, 51, RDSColor, RDSColorSmooth, 16); else tftPrint(ALEFT, "EON", 153, 51, GreyoutColor, BackgroundColor, 16);
     }
     haseonold = radio.rds.hasEON;
+    eontaactiveold = eontaactive;
   }
 
   if (eonstring != eonstringold) {
@@ -259,8 +268,7 @@ void ShowAdvancedRDS() {
 
 void doAF() {
   if (radio.af_counter != af_counterold && radio.rds.hasAF) {
-    if (wifi && remoteip != IPAddress(0, 0, 0, 0)) {
-      Udp.beginPacket(remoteip, 9030);
+    if (wifi && remoteip != IPAddress(0, 0, 0, 0) && Udp.beginPacket(remoteip, 9030)) {
       Udp.print("from=TEF_tuner_" + String(stationlistid, DEC) + ";AF=");
 
       byte afsent = 0;
@@ -293,8 +301,7 @@ void showECC() {
       ECColdString = ECCString;
     }
 
-    if (wifi && remoteip != IPAddress(0, 0, 0, 0)) {
-      Udp.beginPacket(remoteip, 9030);
+    if (wifi && remoteip != IPAddress(0, 0, 0, 0) && Udp.beginPacket(remoteip, 9030)) {
       Udp.print("from=TEF_tuner_" + String(stationlistid, DEC) + ";ECC=");
       if (radio.rds.ECC < 0x10) Udp.print("0");
       Udp.print(String(radio.rds.ECC, HEX));
@@ -304,20 +311,22 @@ void showECC() {
   }
 }
 
+// PI or PTY was drawn in the dropout colour while no RDS came in, but not in a dropout. That happens after a band
+// change, when the screen starts without one; the recovery below must then draw them again in the normal colour
+static bool dimmedOutsideDropout = false;
+
 void readRds() {
-  // Only process RDS on FM bands
   if (band >= BAND_GAP) return;
 
-  // Read RDS data from tuner
   radio.readRDS(showrdserrors);
   RDSstatus = radio.rds.hasRDS;
   ShowRDSLogo(RDSstatus);
 
-  // Handle RDS dropout / recovery only when screen is active
   if (!screenmute && !afscreen) {
     if (!RDSstatus) {
-      // --- RDS dropout (lost signal) ---
-      if (radio.rds.piLocked && !dropout) {
+      // A memory channel carries its stored PI in correctPI before anything is received; the
+      // dropout must start for it as well, or the memory search by PI never runs (issue #990).
+      if ((radio.rds.piLocked || radio.rds.correctPI != 0) && !dropout) {
         if (!rdsstatscreen) {
           if (radio.rds.region == 0) {
             tftPrint(ACENTER, PIold, 275, advancedRDS ? 77 : 189,
@@ -338,7 +347,7 @@ void readRds() {
             PSSprite.pushSprite(36, advancedRDS ? 72 : 185);
           }
 
-          tftPrint(ALEFT, PTYold, 34, advancedRDS ? 109 : 163,
+          if (!SpectrumCovers()) tftPrint(ALEFT, PTYold, 34, advancedRDS ? 109 : 163,
                    RDSDropoutColor, RDSDropoutColorSmooth, 16);
 
         }
@@ -358,8 +367,7 @@ void readRds() {
         dropout = true;
       }
     } else {
-      // --- RDS recovery or memory reset ---
-      if (dropout || memreset) {
+      if (dropout || memreset || dimmedOutsideDropout) {
         if (!rdsstatscreen) {
           if (radio.rds.region == 0) {
             tftPrint(ACENTER, PIold, 275, advancedRDS ? 77 : 189,
@@ -374,7 +382,6 @@ void readRds() {
                       advancedRDS ? RDSColorSmooth : RDSDropoutColorSmooth, 16);
           }
 
-          // PS handling
           if (!radio.rds.hasLongPS) {
             PSSprite.fillSprite(BackgroundColor);
             bool psHasCharError = false;
@@ -387,14 +394,13 @@ void readRds() {
                                     i == 0 ? 0 : lengths[i - 1], 4);
               }
             } else {
-              // Print clean PS
               PSSprite.setTextColor(RDSColor, RDSColorSmooth, false);
               PSSprite.drawString(PSold, 0, 4);
             }
             PSSprite.pushSprite(36, advancedRDS ? 72 : 185);
           }
 
-          tftPrint(ALEFT, PTYold, 34, advancedRDS ? 109 : 163,
+          if (!SpectrumCovers()) tftPrint(ALEFT, PTYold, 34, advancedRDS ? 109 : 163,
                    RDSColor, RDSColorSmooth, 16);
 
           if (!advancedRDS) {
@@ -407,15 +413,14 @@ void readRds() {
         }
         dropout = false;
         memreset = false;
+        dimmedOutsideDropout = false;
       }
     }
   }
 
-  // --- Data output for RDS Spy / XDRGTK ---
   if (radio.rds.hasCompleteGroup && (!radio.rds.rdsAerror || !radio.rds.rdsBerror || !radio.rds.rdsCerror || !radio.rds.rdsDerror)) {
-    char hexbuf[5];  // buffer for 4-digit HEX
+    char hexbuf[5];
 
-    // RDS Spy output
     if (RDSSPYUSB || RDSSPYTCP) {
       RDSSPYRDS = F("G:\r\n");
       uint16_t blocks[4] = {radio.rds.rdsA, radio.rds.rdsB,
@@ -429,7 +434,7 @@ void readRds() {
         if (errors[i]) {
           RDSSPYRDS += F("----");
         } else {
-          sprintf(hexbuf, "%04X", blocks[i]); // format word into HEX
+          sprintf(hexbuf, "%04X", blocks[i]);
           RDSSPYRDS += hexbuf;
         }
       }
@@ -439,15 +444,13 @@ void readRds() {
       if (RDSSPYTCP) TcpPrint(RDSSPYRDS);
     }
 
-    // XDRGTK output
     if (XDRGTKUSB || XDRGTKTCP) {
       XDRGTKRDS = F("R");
       sprintf(hexbuf, "%04X", radio.rds.rdsB); XDRGTKRDS += hexbuf;
       sprintf(hexbuf, "%04X", radio.rds.rdsC); XDRGTKRDS += hexbuf;
       sprintf(hexbuf, "%04X", radio.rds.rdsD); XDRGTKRDS += hexbuf;
 
-      // Pack error bits
-      uint8_t erroutput = 0;
+      uint8_t erroutput = 0;                                                  // Error levels of blocks B, C and D in the order XDR-GTK expects
       erroutput |= ((radio.rds.rdsErr >> 8) & 0b00110000) >> 4;
       erroutput |= ((radio.rds.rdsErr >> 8) & 0b00001100);
       erroutput |= ((radio.rds.rdsErr >> 8) & 0b00000011) << 4;
@@ -493,19 +496,19 @@ void ShowErrors() {
   if (calc != rdsqualityold || BWreset) {
     switch (calc) {
       case 0:
-        tft.fillRoundRect(205, (advancedRDS ? 74 : 186), 4, 26, 2, PrimaryColor);
-        tft.fillRoundRect(199, (advancedRDS ? 80 : 192), 4, 20, 2, PrimaryColor);
-        tft.fillRoundRect(193, (advancedRDS ? 86 : 198), 4, 14, 2, PrimaryColor);
-        tft.fillRoundRect(187, (advancedRDS ? 92 : 204), 4, 8, 2, PrimaryColor);
+        tft.fillRoundRect(205, (advancedRDS ? 74 : 186), 4, 26, 2, RDSBarInsignificantColor);
+        tft.fillRoundRect(199, (advancedRDS ? 80 : 192), 4, 20, 2, RDSBarInsignificantColor);
+        tft.fillRoundRect(193, (advancedRDS ? 86 : 198), 4, 14, 2, RDSBarInsignificantColor);
+        tft.fillRoundRect(187, (advancedRDS ? 92 : 204), 4, 8, 2, RDSBarInsignificantColor);
         break;
 
       case 1:
         tft.fillRoundRect(205, (advancedRDS ? 74 : 186), 4, 26, 2, BackgroundColor);
         tft.drawRoundRect(205, (advancedRDS ? 74 : 186), 4, 26, 2, GreyoutColor);
 
-        tft.fillRoundRect(199, (advancedRDS ? 80 : 192), 4, 20, 2, PrimaryColor);
-        tft.fillRoundRect(193, (advancedRDS ? 86 : 198), 4, 14, 2, PrimaryColor);
-        tft.fillRoundRect(187, (advancedRDS ? 92 : 204), 4, 8, 2, PrimaryColor);
+        tft.fillRoundRect(199, (advancedRDS ? 80 : 192), 4, 20, 2, RDSBarInsignificantColor);
+        tft.fillRoundRect(193, (advancedRDS ? 86 : 198), 4, 14, 2, RDSBarInsignificantColor);
+        tft.fillRoundRect(187, (advancedRDS ? 92 : 204), 4, 8, 2, RDSBarInsignificantColor);
         break;
 
       case 2:
@@ -515,8 +518,8 @@ void ShowErrors() {
         tft.fillRoundRect(199, (advancedRDS ? 80 : 192), 4, 20, 2, BackgroundColor);
         tft.drawRoundRect(199, (advancedRDS ? 80 : 192), 4, 20, 2, GreyoutColor);
 
-        tft.fillRoundRect(193, (advancedRDS ? 86 : 198), 4, 14, 2, SecondaryColor);
-        tft.fillRoundRect(187, (advancedRDS ? 92 : 204), 4, 8, 2, SecondaryColor);
+        tft.fillRoundRect(193, (advancedRDS ? 86 : 198), 4, 14, 2, RDSBarSignificantColor);
+        tft.fillRoundRect(187, (advancedRDS ? 92 : 204), 4, 8, 2, RDSBarSignificantColor);
         break;
 
       case 3:
@@ -529,7 +532,7 @@ void ShowErrors() {
         tft.fillRoundRect(193, (advancedRDS ? 86 : 198), 4, 14, 2, BackgroundColor);
         tft.drawRoundRect(193, (advancedRDS ? 86 : 198), 4, 14, 2, GreyoutColor);
 
-        tft.fillRoundRect(187, (advancedRDS ? 92 : 204), 4, 8, 2, SecondaryColor);
+        tft.fillRoundRect(187, (advancedRDS ? 92 : 204), 4, 8, 2, RDSBarSignificantColor);
         break;
 
       case 4:
@@ -551,27 +554,27 @@ void ShowErrors() {
 }
 
 void showPI() {
-  if ((radio.rds.region != 0 && (String(radio.rds.picode) != PIold || radio.rds.stationIDtext != stationIDold || radio.rds.stationStatetext != stationStateold)) || (radio.rds.region == 0 && String(radio.rds.picode) != PIold)) {
+  if (pisquelchblock != pisquelchblockold || (radio.rds.region != 0 && (String(radio.rds.picode) != PIold || radio.rds.stationIDtext != stationIDold || radio.rds.stationStatetext != stationStateold)) || (radio.rds.region == 0 && String(radio.rds.picode) != PIold)) {
     if (!rdsstatscreen && !afscreen && !radio.rds.rdsAerror && !radio.rds.rdsBerror && !radio.rds.rdsCerror && !radio.rds.rdsDerror && radio.rds.piLocked && radio.rds.rdsA != radio.rds.correctPI && PIold.length() > 1) {
       radio.clearRDS(fullsearchrds);
-      if (RDSSPYUSB) Serial.print("G:\r\nRESET-------\r\n\r\n");
-      if (RDSSPYTCP) TcpPrint("G:\r\nRESET-------\r\n\r\n");
+      RDSSpyReset();
     }
 
     if (!screenmute) {
+      if (!RDSstatus && !dropout) dimmedOutsideDropout = true;
       if (advancedRDS) {
         if (radio.rds.region == 0) {
-          if (!RDSstatus) {
+          if (!RDSstatus || pisquelchblock) {
             tftReplace(ACENTER, PIold, radio.rds.picode, 275, 77, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 28);
           } else {
             tftReplace(ACENTER, PIold, radio.rds.picode, 275, 77, RDSColor, RDSColorSmooth, BackgroundColor, 28);
           }
         } else {
-          if (!RDSstatus) {
-            if (String(radio.rds.picode) != PIold) tftReplace(ALEFT, PIold, radio.rds.picode, 240, 72, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
+          if (!RDSstatus || pisquelchblock) {
+            if (pisquelchblock != pisquelchblockold || String(radio.rds.picode) != PIold) tftReplace(ALEFT, PIold, radio.rds.picode, 240, 72, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
             tftReplace(ALEFT, stationIDold, radio.rds.stationIDtext, 240, 89, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
           } else {
-            if (String(radio.rds.picode) != PIold) tftReplace(ALEFT, PIold, radio.rds.picode, 240, 72, RDSColor, RDSColorSmooth, BackgroundColor, 16);
+            if (pisquelchblock != pisquelchblockold || String(radio.rds.picode) != PIold) tftReplace(ALEFT, PIold, radio.rds.picode, 240, 72, RDSColor, RDSColorSmooth, BackgroundColor, 16);
             tftReplace(ALEFT, stationIDold, radio.rds.stationIDtext, 240, 89, RDSColor, RDSColorSmooth, BackgroundColor, 16);
           }
           tftReplace(ARIGHT, stationStateold, radio.rds.stationStatetext, 318, 89, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
@@ -580,20 +583,20 @@ void showPI() {
         tftReplace(ALEFT, PIold, radio.rds.picode, 30, 201, BWAutoColor, BWAutoColorSmooth, BackgroundColor, 16);
       } else if (!rdsstatscreen) {
         if (radio.rds.region == 0) {
-          if (!RDSstatus) {
+          if (!RDSstatus || pisquelchblock) {
             tftReplace(ACENTER, PIold, radio.rds.picode, 275, 189, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 28);
           } else {
             tftReplace(ACENTER, PIold, radio.rds.picode, 275, 189, RDSColor, RDSColorSmooth, BackgroundColor, 28);
           }
         } else {
-          if (!RDSstatus) {
-            if (String(radio.rds.picode) != PIold || radio.rds.stationIDtext != stationIDold || radio.rds.stationStatetext != stationStateold) {
+          if (!RDSstatus || pisquelchblock) {
+            if (pisquelchblock != pisquelchblockold || String(radio.rds.picode) != PIold || radio.rds.stationIDtext != stationIDold || radio.rds.stationStatetext != stationStateold) {
               tftReplace(ALEFT, PIold, radio.rds.picode, 240, 184, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
               tftReplace(ALEFT, stationIDold, radio.rds.stationIDtext, 240, 201, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
               tftReplace(ARIGHT, stationStateold, radio.rds.stationStatetext, 318, 201, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
             }
           } else {
-            if (String(radio.rds.picode) != PIold || radio.rds.stationIDtext != stationIDold) {
+            if (pisquelchblock != pisquelchblockold || String(radio.rds.picode) != PIold || radio.rds.stationIDtext != stationIDold) {
               tftReplace(ALEFT, PIold, radio.rds.picode, 240, 184, RDSColor, RDSColorSmooth, BackgroundColor, 16);
               tftReplace(ALEFT, stationIDold, radio.rds.stationIDtext, 240, 201, RDSColor, RDSColorSmooth, BackgroundColor, 16);
               tftReplace(ARIGHT, stationStateold, radio.rds.stationStatetext, 318, 201, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
@@ -602,12 +605,12 @@ void showPI() {
         }
       }
       PIold = radio.rds.picode;
+      pisquelchblockold = pisquelchblock;
       stationIDold = radio.rds.stationIDtext;
       stationStateold = radio.rds.stationStatetext;
     }
 
-    if (wifi && remoteip != IPAddress(0, 0, 0, 0)) {
-      Udp.beginPacket(remoteip, 9030);
+    if (wifi && remoteip != IPAddress(0, 0, 0, 0) && Udp.beginPacket(remoteip, 9030)) {
       Udp.print("from=TEF_tuner_" + String(stationlistid, DEC) + ";PI=" + String(radio.rds.picode, 4));
       Udp.endPacket();
     }
@@ -621,6 +624,7 @@ void showPTY() {
     if (radio.rds.stationTypeCode == 32) PTYString = "";
 
     if (!screenmute) {
+      if (!RDSstatus && !dropout) dimmedOutsideDropout = true;
       if (advancedRDS) {
         if (!RDSstatus) {
           tftReplace(ALEFT, PTYold, PTYString, 34, 109, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
@@ -629,16 +633,15 @@ void showPTY() {
         }
       } else {
         if (!RDSstatus) {
-          tftReplace(ALEFT, PTYold, PTYString, 34, 163, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
+          if (!SpectrumCovers()) tftReplace(ALEFT, PTYold, PTYString, 34, 163, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
         } else {
-          tftReplace(ALEFT, PTYold, PTYString, 34, 163, RDSColor, RDSColorSmooth, BackgroundColor, 16);
+          if (!SpectrumCovers()) tftReplace(ALEFT, PTYold, PTYString, 34, 163, RDSColor, RDSColorSmooth, BackgroundColor, 16);
         }
       }
     }
     PTYold = PTYString;
 
-    if (wifi && remoteip != IPAddress(0, 0, 0, 0)) {
-      Udp.beginPacket(remoteip, 9030);
+    if (wifi && remoteip != IPAddress(0, 0, 0, 0) && Udp.beginPacket(remoteip, 9030)) {
       Udp.print("from=TEF_tuner_" + String(stationlistid, DEC) + ";PTY=");
       Udp.print(String(radio.rds.stationTypeCode, HEX));
       Udp.endPacket();
@@ -647,8 +650,9 @@ void showPTY() {
   }
 }
 
+static void drawRTString(TFT_eSprite &spr, const String &text, int x, int y, int color, int smooth);
+
 void showPS() {
-  // Check if station name or errors have changed, or long PS should be displayed
   bool psCharErrorChanged = false;
   for (uint8_t i = 0; i < 8; i++) {
     if (psCharErrorOld[i] && !radio.rds.psCharError[i]) { psCharErrorChanged = true; break; }
@@ -658,29 +662,34 @@ void showPS() {
       (RDSstatus && psCharErrorChanged) ||
       (radio.rds.hasLongPS && showlongps)) {
 
-    // Handle AF screen update
     if (afscreen) {
-      if (!screenmute) {
+      if (!screenmute && radio.rds.stationName != PSold) {                                      // Long PS and error flags would redraw it every pass otherwise
         tftReplace(ACENTER, PSold, radio.rds.stationName, 160, 201, BWAutoColor, BWAutoColorSmooth, BackgroundColor, 16);
       }
+      for (uint8_t i = 0; i < 8; i++) {
+        if (psCharErrorOld[i]) psCharErrorOld[i] = radio.rds.psCharError[i];
+      }
+      if (PSold != radio.rds.stationName) {
+        for (uint8_t i = 0; i < 8; i++) psCharErrorOld[i] = true;
+      }
     } else if (!rdsstatscreen) {
-      // Handle long PS display
       if (radio.rds.hasLongPS && showlongps) {
-        String stationNameLongString = String(radio.rds.stationNameLong) + "     "; // Add trailing spaces for scrolling
+        // With RT buffering off the long PS is shown raw, control codes included (discussion #993)
+        String longPS = radio.rds.rtbuffer ? radio.rds.stationNameLong : radio.rds.stationNameLongCodes;
+        if (showlongps == 2 && radio.rds.stationName.length() > 0) longPS = radio.trimTrailingSpaces(radio.rds.stationName) + " | " + longPS;   // PS and long PS together
+        String stationNameLongString = longPS + "     ";                // Gap between the end and the start while scrolling
         if (stationNameLongString != stationNameLongOld) {
-          PSLongWidth = PSSprite.textWidth(stationNameLongString); // Measure new width
+          PSLongWidth = PSSprite.textWidth(stationNameLongString);
           stationNameLongOld = stationNameLongString;
         }
 
-        // Handle scrolling logic for long PS
-        if (PSSprite.textWidth(radio.trimTrailingSpaces(radio.rds.stationNameLong)) < 150) {
+        if (PSSprite.textWidth(radio.trimTrailingSpaces(longPS)) < 150) {
           xPos5 = 0;
           PSSprite.fillSprite(BackgroundColor);
-          PSSprite.setTextColor(RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth, false);
-          PSSprite.drawString(stationNameLongString, xPos5, 4);
+          drawRTString(PSSprite, stationNameLongString, xPos5, 4, RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth);
         } else {
           if (millis() - pslongticker >= 5) {
-            if (xPos5 < -PSLongWidth) xPos5 = 0; // Reset position if fully scrolled
+            if (xPos5 < -PSLongWidth) xPos5 = 0;
             if (xPos5 == 0) {
               if (millis() - pslongtickerhold >= 2000) {
                 xPos5--;
@@ -692,19 +701,16 @@ void showPS() {
             }
             pslongticker = millis();
 
-            // Draw scrolling PS
             PSSprite.fillSprite(BackgroundColor);
-            PSSprite.setTextColor(RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth, false);
-            PSSprite.drawString(stationNameLongString, xPos5, 4);
-            PSSprite.drawString(stationNameLongString, xPos5 + PSLongWidth, 4);
+            drawRTString(PSSprite, stationNameLongString, xPos5, 4, RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth);
+            drawRTString(PSSprite, stationNameLongString, xPos5 + PSLongWidth, 4, RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth);
           }
         }
       } else {
-        // Handle normal PS display
         xPos5 = 0;
         PSSprite.fillSprite(BackgroundColor);
 
-        // Calculate widths for individual characters (ensures proper spacing)
+        // Position of every character, so each can be drawn in its own colour with the normal spacing
         int trailerWidth = PSSprite.textWidth(" ");
         for (int i = 0; i < 7; i++) {
           lengths[i] = PSSprite.textWidth(radio.rds.stationName.substring(0, i + 1) + " ") - trailerWidth;
@@ -717,7 +723,6 @@ void showPS() {
         bool psHasCharError = false;
         for (uint8_t i = 0; i < 8; i++) if (psCharErrorOld[i]) { psHasCharError = true; break; }
 
-        // Set text color based on RDS status and error state
         if (!RDSstatus || band >= BAND_GAP) {
           PSSprite.setTextColor(RDSDropoutColor, RDSDropoutColorSmooth, false);
           PSSprite.drawString(radio.rds.stationName, 0, 4);
@@ -732,20 +737,16 @@ void showPS() {
           PSSprite.drawString(radio.rds.stationName, 0, 4);
         }
 
-        // Reset PS error flags if the station name changes
         if (PSold != radio.rds.stationName) {
           for (uint8_t i = 0; i < 8; i++) psCharErrorOld[i] = true;
         }
       }
 
-      // Push updated sprite to screen
       if (!screenmute) {
         PSSprite.pushSprite(36, advancedRDS ? 72 : 185);
       }
 
-      // Handle WiFi update if PS has changed
-      if (wifi && remoteip != IPAddress(0, 0, 0, 0) && radio.rds.stationName.length() > 0 && PSold != radio.rds.stationName) {
-        Udp.beginPacket(remoteip, 9030);
+      if (wifi && remoteip != IPAddress(0, 0, 0, 0) && radio.rds.stationName.length() > 0 && PSold != radio.rds.stationName && Udp.beginPacket(remoteip, 9030)) {
         Udp.print("from=TEF_tuner_" + String(stationlistid, DEC) + ";PS=");
         char PShex[9];
         radio.rds.stationName.toCharArray(PShex, 9);
@@ -760,32 +761,53 @@ void showPS() {
       }
     }
 
-    // Save the updated station name
     PSold = radio.rds.stationName;
   }
 }
 
+// 24 hour clock: the time ends where the date below it ends, with a small clock at the left end of the date that is grey while there is no time. With the AM/PM
+// clock the time is as wide as the date and stays centred, without the icon. rds_clockold is emptied whenever a page is built, so this is drawn again then
+static int clockRight, clockIconX;
+
+static void ShowClock24(bool known, int color, int smooth) {
+  const int ICON = 11;
+  const String date = known ? rds_date : String("00-00-00");                     // Where they would be, for the icon
+  const String clock = known ? rds_clock : String("00:00");
+  const int dateWidth = tftTextWidth(date, 16);
+  const int right = 134 - dateWidth / 2 + dateWidth;                             // The date is centred on 134
+  if (clockRight) {                                                              // What was drawn last time
+    tftPrint(ARIGHT, rds_clockold, clockRight, 1, BackgroundColor, BackgroundColor, 16);
+    tft.fillRect(clockIconX, 3, ICON, ICON, BackgroundColor);
+  }
+  if (known) {
+    tftReplace(ACENTER, rds_dateold, rds_date, 134, 15, color, smooth, BackgroundColor, 16);
+    tftPrint(ARIGHT, clock, right, 1, color, smooth, 16);
+  } else {
+    tftPrint(ACENTER, rds_dateold, 134, 15, BackgroundColor, BackgroundColor, 16);
+    tftPrint(ACENTER, rds_date, 134, 15, BackgroundColor, BackgroundColor, 16);
+  }
+  clockRight = right;
+  clockIconX = right - dateWidth;                                                // In line with the start of the date
+  drawIcon(clockIconX, 3, ClockIcon, ICON, ICON, known ? color : GreyoutColor);
+}
+
 void showCT() {
-  // Temporary string buffers for time and date formatting
   char timeStr[24];   // Room for the worst-case %d expansion in the AM/PM format
   char dateStr[9];    // DD-MM-YY
   time_t t;
 
-  // Determine the current time source
   if (radio.rds.hasCT && !dropout && !NTPupdated) {
-    // RDS CT active: use RDS time + RDS local offset
     t = radio.rds.time + radio.rds.offset;
   } else {
-    // Use RTC epoch; only apply rds.offset during dropout (hasCT still valid)
+    // The RDS offset only applies while its CT is still valid (a dropout)
     t = rtc.getEpoch() + ((!NTPupdated && radio.rds.hasCT) ? radio.rds.offset : 0);
 
-    // Update RDS time during dropout
     if (dropout) {
       radio.rds.time = static_cast<time_t>(rtc.getEpoch());
     }
   }
 
-  // Apply NTPoffset when no valid RDS CT offset is available
+  // No valid RDS CT offset: use the time zone of the menu
   if (NTPupdated || (!radio.rds.hasCT && rtcset)) {
     t += NTPoffsetSeconds();
 
@@ -794,36 +816,21 @@ void showCT() {
     }
   }
 
-  // Format the time based on region
-  if (clockampm) { // USA region: 12-hour AM/PM format
-    int hour = localtime(&t)->tm_hour;
-
-    // Ensure the hour is valid (between 1-12)
-    if (hour < 1 || hour > 12) {
-      if (hour == 0) {
-        hour = 12;  // Midnight case
-      } else if (hour > 12) {
-        hour -= 12;  // Convert PM hours
-      }
+  int hour = localtime(&t)->tm_hour;
+  if (clockampm) {
+    const char *ampm = hour >= 12 ? "PM" : "AM";
+    if (hour == 0) {
+      hour = 12;
+    } else if (hour > 12) {
+      hour -= 12;
     }
-
-    String ampm = (localtime(&t)->tm_hour >= 12) ? "PM" : "AM";
-    snprintf(timeStr, sizeof(timeStr), "%d:%02d %s", hour, localtime(&t)->tm_min, ampm.c_str());
-  } else { // Other regions: 24-hour format
-    int hour = localtime(&t)->tm_hour;
-
-    // Ensure the hour is valid (between 0-23)
-    if (hour < 0 || hour > 23) {
-      hour = 0; // Invalid hour, reset to 0
-    }
-
+    snprintf(timeStr, sizeof(timeStr), "%d:%02d %.2s", hour, localtime(&t)->tm_min, ampm);
+  } else {
     snprintf(timeStr, sizeof(timeStr), "%02d:%02d", hour, localtime(&t)->tm_min);
   }
 
-  // Store formatted time in rds_clock
   rds_clock = String(timeStr);
 
-  // Format the date as DD-MM-YY
   if (clockampm) {
     strftime(dateStr, sizeof(dateStr), "%m-%d-%y", localtime(&t));
   } else {
@@ -831,85 +838,105 @@ void showCT() {
   }
   rds_date = String(dateStr);
 
-  // Check if the clock or RDS CT status has changed
   if (!screenmute && showclock && (rds_clock != rds_clockold || rds_date != rds_dateold || hasCTold != radio.rds.hasCT)) {
+    bool known = true;
+    int color = RDSColor, smooth = RDSColorSmooth;
 
-    // Update RTC if RDS CT is available or NTP was updated
     if ((radio.rds.hasCT && RDSstatus) || NTPupdated) {
       rtcset = true;
       if (!NTPupdated) {
         rtc.setTime(radio.rds.time);
         time_t ct = radio.rds.time;
-        struct tm *t = localtime(&ct);
-        rx8010_setTime(t);
+        struct tm *tmnow = localtime(&ct);
+        rx8010_setTime(tmnow);
       }
+    } else if (rtcset) {
+      color = RDSDropoutColor;
+      smooth = RDSDropoutColorSmooth;
+    } else {
+      known = false;                                                          // No time known: wipe the clock
+    }
 
-      // Display the updated time and date
-      tftReplace(ACENTER, rds_clockold, rds_clock, 134, 1, RDSColor, RDSColorSmooth, BackgroundColor, 16);
-      tftReplace(ACENTER, rds_dateold, rds_date, 134, 15, RDSColor, RDSColorSmooth, BackgroundColor, 16);
-    } else { // Handle dropout scenarios
-      if (rtcset) { // Display dropout message if RTC was set
-        tftReplace(ACENTER, rds_clockold, rds_clock, 134, 1, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
-        tftReplace(ACENTER, rds_dateold, rds_date, 134, 15, RDSDropoutColor, RDSDropoutColorSmooth, BackgroundColor, 16);
-      } else { // Clear and reprint the clock and date
-        tftPrint(ACENTER, rds_clockold, 134, 1, BackgroundColor, BackgroundColor, 16);
-        tftPrint(ACENTER, rds_clock, 134, 1, BackgroundColor, BackgroundColor, 16);
-        tftPrint(ACENTER, rds_dateold, 134, 15, BackgroundColor, BackgroundColor, 16);
-        tftPrint(ACENTER, rds_date, 134, 15, BackgroundColor, BackgroundColor, 16);
-      }
+    if (!clockampm) {
+      ShowClock24(known, color, smooth);
+    } else if (known) {
+      tftReplace(ACENTER, rds_clockold, rds_clock, 134, 1, color, smooth, BackgroundColor, 16);
+      tftReplace(ACENTER, rds_dateold, rds_date, 134, 15, color, smooth, BackgroundColor, 16);
+    } else {
+      tftPrint(ACENTER, rds_clockold, 134, 1, BackgroundColor, BackgroundColor, 16);
+      tftPrint(ACENTER, rds_clock, 134, 1, BackgroundColor, BackgroundColor, 16);
+      tftPrint(ACENTER, rds_dateold, 134, 15, BackgroundColor, BackgroundColor, 16);
+      tftPrint(ACENTER, rds_date, 134, 15, BackgroundColor, BackgroundColor, 16);
     }
   }
-
-  // Update previous clock, date, and RDS CT status
   rds_clockold = rds_clock;
   rds_dateold = rds_date;
   hasCTold = radio.rds.hasCT;
 }
 
+// Draw the radio text or the long PS, with the control codes (<0D>, <00>, ...) of the raw
+// text in ActiveColor as long as RDS is received.
+static void drawRTString(TFT_eSprite &spr, const String &text, int x, int y, int color, int smooth) {
+  spr.setTextDatum(TL_DATUM);
+  if (radio.rds.rtbuffer) {
+    spr.setTextColor(color, smooth, false);
+    spr.drawString(text, x, y);
+    return;
+  }
+
+  int start = 0;
+  int len = text.length();
+  while (start < len) {
+    int pos = start;
+    while (pos < len && !(pos + 3 < len && text[pos] == '<' && isxdigit(text[pos + 1]) && isxdigit(text[pos + 2]) && text[pos + 3] == '>')) pos++;
+    if (pos > start) {
+      String part = text.substring(start, pos);
+      spr.setTextColor(color, smooth, false);
+      spr.drawString(part, x, y);
+      x += spr.textWidth(part);
+    }
+    if (pos < len) {
+      String code = text.substring(pos, pos + 4);
+      if (RDSstatus) spr.setTextColor(ActiveColor, ActiveColorSmooth, false); else spr.setTextColor(color, smooth, false);  // On RDS loss the codes grey out with the rest
+      spr.drawString(code, x, y);
+      x += spr.textWidth(code);
+      pos += 4;
+    }
+    start = pos;
+  }
+}
+
 void showRadioText() {
-  // Build the radio text string
+  // With RT buffering off the control codes are shown as well (discussion #840)
+  String rt64 = radio.rds.rtbuffer ? radio.rds.stationText : radio.rds.stationTextCodes;
+  String rt32 = radio.rds.rtbuffer ? radio.rds.stationText32 : radio.rds.stationText32Codes;
+
   String RTString = String(
-                      radio.rds.stationText +
-                      (radio.rds.stationText.length() > 0 ? " " : "") +
-                      radio.rds.stationText32 +
+                      rt64 +
+                      (rt64.length() > 0 ? " " : "") +
+                      rt32 +
                       (radio.rds.hasEnhancedRT ? " eRT: " + String(radio.rds.enhancedRTtext) : "") +
                       "      "
                     );
 
-  // Check if RT has changed
-  if (radio.rds.hasRT && radio.rds.rtAB != rtABold) {
-    xPos = 0; // Reset ticker position
-    rttickerhold = millis(); // Hold the ticker momentarily
-    rtABold = radio.rds.rtAB; // Update old AB status
+  if (radio.rds.hasRT && radio.rds.rtAB != rtABold) {                         // New text: start the ticker again
+    xPos = 0;
+    rttickerhold = millis();
+    rtABold = radio.rds.rtAB;
   }
 
   if (!screenmute) {
-    // Display RDS information if RT is available
-    if (radio.rds.hasRT &&
-        (radio.rds.stationText.length() > 0 || radio.rds.stationText32.length() > 0)) {
+    if (radio.rds.hasRT && (rt64.length() > 0 || rt32.length() > 0)) {
 
-      // Determine whether to use advanced RDS mode
       if (advancedRDS && RDSSprite.textWidth(radio.trimTrailingSpaces(RTString)) < 165) {
         xPos = 0;
         RDSSprite.fillSprite(BackgroundColor);
-        RDSSprite.setTextDatum(TL_DATUM);
-        RDSSprite.setTextColor(
-          RDSstatus ? RDSColor : RDSDropoutColor,
-          RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth,
-          false
-        );
-        RDSSprite.drawString(RTString, xPos, 2);
+        drawRTString(RDSSprite, RTString, xPos, 2, RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth);
         RDSSprite.pushSprite(36, 220);
       } else if (!advancedRDS && RDSSprite.textWidth(radio.trimTrailingSpaces(RTString)) < 270) {
         xPos = 0;
         FullLineSprite.fillSprite(BackgroundColor);
-        FullLineSprite.setTextDatum(TL_DATUM);
-        FullLineSprite.setTextColor(
-          RDSstatus ? RDSColor : RDSDropoutColor,
-          RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth,
-          false
-        );
-        FullLineSprite.drawString(RTString, xPos, 2);
+        drawRTString(FullLineSprite, RTString, xPos, 2, RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth);
         FullLineSprite.fillRect(275, 0, 8, 19, BackgroundColor);
         FullLineSprite.drawLine(283, 0, 283, 19, FrameColor);
 
@@ -920,38 +947,25 @@ void showRadioText() {
 
         FullLineSprite.pushSprite(36, 220);
       } else {
-        // Handle scrolling text
-        if (millis() - rtticker >= (advancedRDS ? 5 : 15)) {
-          if (xPos == 0 && millis() - rttickerhold < 1000) {
-            // Wait for a moment before scrolling
-          } else {
-            xPos--;
-            rttickerhold = millis(); // Update hold time only when xPos changes
+        const unsigned long tick = advancedRDS ? 5 : 15;
+        if (millis() - rtticker >= tick) {
+          if (xPos != 0 || millis() - rttickerhold >= 1000) {                 // The text waits a second at its start
+            // As many pixels as the time asks for, so a slow loop (the MPX view) does not slow the text down
+            xPos -= spectrumvisible || Tuner_Rds2_Active() ? constrain((millis() - rtticker) / tick, 1UL, 10UL) : 1UL;   // Catch up only when the spectrum or RDS2 holds the loop up
+            rttickerhold = millis();
           }
 
-          if (xPos < -RadiotextWidth) xPos = 0; // Reset position if scrolled off
+          if (xPos < -RadiotextWidth) xPos = 0;
 
           if (advancedRDS) {
             RDSSprite.fillSprite(BackgroundColor);
-            RDSSprite.setTextDatum(TL_DATUM);
-            RDSSprite.setTextColor(
-              RDSstatus ? RDSColor : RDSDropoutColor,
-              RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth,
-              false
-            );
-            RDSSprite.drawString(RTString, xPos, 2);
-            RDSSprite.drawString(RTString, xPos + RadiotextWidth, 2);
+            drawRTString(RDSSprite, RTString, xPos, 2, RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth);
+            drawRTString(RDSSprite, RTString, xPos + RadiotextWidth, 2, RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth);
             RDSSprite.pushSprite(36, 220);
           } else {
             FullLineSprite.fillSprite(BackgroundColor);
-            FullLineSprite.setTextDatum(TL_DATUM);
-            FullLineSprite.setTextColor(
-              RDSstatus ? RDSColor : RDSDropoutColor,
-              RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth,
-              false
-            );
-            FullLineSprite.drawString(RTString, xPos, 2);
-            FullLineSprite.drawString(RTString, xPos + RadiotextWidth, 2);
+            drawRTString(FullLineSprite, RTString, xPos, 2, RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth);
+            drawRTString(FullLineSprite, RTString, xPos + RadiotextWidth, 2, RDSstatus ? RDSColor : RDSDropoutColor, RDSstatus ? RDSColorSmooth : RDSDropoutColorSmooth);
             FullLineSprite.fillRect(275, 0, 8, 19, BackgroundColor);
             FullLineSprite.drawLine(283, 0, 283, 19, FrameColor);
 
@@ -967,19 +981,16 @@ void showRadioText() {
       }
     }
 
-    // Update small indicators for RT AB status
     if (radio.rds.hasRT && advancedRDS) {
       tft.fillCircle(203, 223, 2, radio.rds.rtAB ? GreyoutColor : InsignificantColor);
       tft.fillCircle(203, 234, 2, radio.rds.rtAB ? InsignificantColor : GreyoutColor);
     }
   }
 
-  // Update RTold and RadiotextWidth if the string has changed
   if (RTold != RTString) {
     RadiotextWidth = (advancedRDS ? RDSSprite.textWidth(RTString) : FullLineSprite.textWidth(RTString));
 
-    if (wifi && remoteip != IPAddress(0, 0, 0, 0)) {
-      Udp.beginPacket(remoteip, 9030);
+    if (wifi && remoteip != IPAddress(0, 0, 0, 0) && Udp.beginPacket(remoteip, 9030)) {
       Udp.print("from=TEF_tuner_" + String(stationlistid, DEC) + ";RT1=");
 
       char RThex[65];
@@ -998,7 +1009,312 @@ void showRadioText() {
   }
 }
 
+// AF/EON screen cursor (discussion #425): the encoder walks through the AF list on page 1 or
+// through the mapped frequencies of the EON networks on pages 2 and 3; a short press on the
+// encoder tunes to the selection. The cursor is a frame around the frequency.
+static byte afcursordrawn = 255;                                                                // Index of the frame on screen, 255 = none
+static int8_t eontaold[20];                                                                     // TA and TP as drawn on the EON pages, -1 = not drawn
+static int8_t eontpold[20];
+static String aflabelold;                                                                       // Label and number of lists as drawn on the AF page
+static String aflistsold;
+static int aflabelwidth = 42;
+
+void EONRowsReset() {
+  for (byte i = 0; i < 20; i++) {
+    eontaold[i] = -1;
+    eontpold[i] = -1;
+  }
+}
+
+// On the EON pages every row starts with the PI cell (freq 0), which opens the full mapping of
+// that network; the mapped frequency cells follow and tune.
+static bool AFCursorCell(byte index, int &x, int &y, int &w, uint16_t &freq, int &net) {
+  net = -1;
+  if (afpagenr == 1) {
+    if (!radio.rds.hasAF) return false;
+    if (radio.afmethodB) {                                                                      // The AF: label opens the full method B lists (discussion #987)
+      if (index == 0) {
+        x = 2;
+        y = 31;
+        w = aflabelwidth;
+        freq = 0;
+        net = -2;
+        return true;
+      }
+      index--;
+    }
+    if (index >= radio.af_counter) return false;
+    x = 6 + 54 * (index / 10);
+    y = 47 + 15 * (index % 10);
+    w = 52;
+    freq = radio.af[index].frequency;
+    return true;
+  }
+  byte first = (afpagenr == 3) ? 10 : 0;
+  byte n = 0;
+  for (byte i = 0; i < 10 && first + i < radio.eon_counter; i++) {
+    if (n == index) {
+      x = 2;
+      y = 47 + 15 * i;
+      w = 42;
+      freq = 0;
+      net = first + i;
+      return true;
+    }
+    n++;
+    uint16_t mf[3] = {radio.eon[first + i].mappedfreq, radio.eon[first + i].mappedfreq2, radio.eon[first + i].mappedfreq3};
+    for (byte k = 0; k < 3; k++) {
+      if (mf[k] == 0) continue;
+      if (n == index) {
+        x = 119 + 45 * k;
+        y = 47 + 15 * i;
+        w = 44;
+        freq = mf[k];
+        net = first + i;
+        return true;
+      }
+      n++;
+    }
+  }
+  return false;
+}
+
+byte AFCursorCount() {
+  int x, y, w, net;
+  uint16_t freq;
+  byte n = 0;
+  while (n < 60 && AFCursorCell(n, x, y, w, freq, net)) n++;
+  return n;
+}
+
+bool AFCursorTarget(uint16_t &freq) {
+  int x, y, w, net;
+  return AFCursorCell(afcursor, x, y, w, freq, net);
+}
+
+int AFCursorNetwork() {
+  int x, y, w, net;
+  uint16_t freq;
+  if (!AFCursorCell(afcursor, x, y, w, freq, net)) return -1;
+  return net;
+}
+
+void AFCursorReset() {
+  afcursordrawn = 255;
+}
+
+void AFCursorErase() {
+  int x, y, w, net;
+  uint16_t freq;
+  if (afcursordrawn != 255 && AFCursorCell(afcursordrawn, x, y, w, freq, net)) tft.drawRect(x, y, w, 16, BackgroundColor);
+  afcursordrawn = 255;
+}
+
+void AFCursorDraw() {
+  if (screenmute) return;
+  byte count = AFCursorCount();
+  if (count == 0) {
+    AFCursorErase();
+    return;
+  }
+  if (afcursor >= count) afcursor = count - 1;
+  if (afcursordrawn != afcursor) AFCursorErase();
+  int x, y, w, net;
+  uint16_t freq;
+  if (AFCursorCell(afcursor, x, y, w, freq, net)) {
+    tft.drawRect(x, y, w, 16, ActiveColor);
+    afcursordrawn = afcursor;
+  }
+}
+
+static bool afblistmode;                                                                        // The popup shows the AF lists instead of an EON mapping
+static byte afbscroll;
+static byte eonmapscroll;
+static uint8_t afbupdateold;
+static void AFBListDraw();
+static void EONMapDraw();
+
+void AFCursorMove(bool up) {
+  if (eonmapshown) {
+    if (afblistmode) {                                                                          // The encoder scrolls the AF lists
+      if (up) afbscroll++; else if (afbscroll > 0) afbscroll--;
+      AFBListDraw();
+    } else {                                                                                    // and the EON mapping
+      if (up) eonmapscroll++; else if (eonmapscroll > 0) eonmapscroll--;
+      EONMapDraw();
+    }
+    return;
+  }
+  byte count = AFCursorCount();
+  if (count == 0) return;
+  if (afcursor >= count) afcursor = count - 1;
+  afcursor = (afcursor + (up ? 1 : count - 1)) % count;
+  AFCursorDraw();
+}
+
+// Full EON mapping of one network (discussion #779): every HF > MF pair received in group 14A
+// variants 5 to 8, not only the pairs of the tuned transmitter, followed by the AF method A
+// list of variant 4 when the network sends one. Opened with a press on the PI cell, closed
+// with any press on the encoder or by leaving the page. The pairs of the tuned transmitter
+// are drawn in the active colour.
+bool eonmapshown;
+static uint16_t eonmappi;
+static uint8_t eonmapcountold;
+static uint16_t eonafaold;
+
+static int EONMapIndex() {
+  for (byte i = 0; i < radio.eon_counter; i++) if (radio.eon[i].pi == eonmappi) return i;
+  return -1;
+}
+
+static String EONMapFreq(uint16_t f) {
+  return String(f / 100) + "." + String((f % 100) / 10);
+}
+
+// Full AF method B lists (discussion #987): one row per transmitter frequency with its AFs,
+// five per row, continued on the next row when longer. Regional variants in the dropout
+// colour, the list of the tuned transmitter in the active colour. The encoder scrolls.
+static void AFBListDraw() {
+  if (screenmute) return;
+  unsigned int tuned = ((frequency + 5) / 10) * 10;
+  const byte perrow = 5, visible = 6;
+  byte rows = 0;
+  for (byte i = 0; i < radio.afb_counter; i++) rows += (radio.afb[i].count + perrow - 1) / perrow > 0 ? (radio.afb[i].count + perrow - 1) / perrow : 1;
+  if (rows > visible && afbscroll > rows - visible) afbscroll = rows - visible;
+  if (rows <= visible) afbscroll = 0;
+  tft.fillRoundRect(10, 44, 300, 152, 5, BackgroundColor);
+  tft.drawRoundRect(10, 44, 300, 152, 5, ActiveColor);
+  tftPrint(ALEFT, "AF (" + String(textUI(384)) + " B)", 18, 50, RDSColor, RDSColorSmooth, 16);
+  tftPrint(ARIGHT, String(radio.afb_counter) + " " + textUI(385), 302, 50, ActiveColor, ActiveColorSmooth, 16);
+  byte row = 0, drawn = 0;
+  for (byte i = 0; i < radio.afb_counter && drawn < visible; i++) {
+    bool own = radio.afb[i].hf == tuned;
+    byte listrows = (radio.afb[i].count + perrow - 1) / perrow;
+    if (listrows == 0) listrows = 1;
+    for (byte r = 0; r < listrows && drawn < visible; r++, row++) {
+      if (row < afbscroll) continue;
+      int y = 72 + 18 * drawn;
+      if (r == 0) tftPrint(ALEFT, EONMapFreq(radio.afb[i].hf) + ":", 18, y, own ? ActiveColor : RDSColor, own ? ActiveColorSmooth : RDSColorSmooth, 16);
+      for (byte k = r * perrow; k < radio.afb[i].count && k < (r + 1) * perrow; k++) {
+        bool reg = radio.afb[i].regional & (1 << k);
+        tftPrint(ALEFT, EONMapFreq(radio.afb[i].af[k]), 66 + 46 * (k % perrow), y, reg ? RDSDropoutColor : RDSColor, reg ? RDSDropoutColorSmooth : RDSColorSmooth, 16);
+      }
+      drawn++;
+    }
+  }
+  afbupdateold = radio.afb_update;
+}
+
+void AFBListOpen() {
+  afblistmode = true;
+  afbscroll = 0;
+  eonmapshown = true;
+  AFBListDraw();
+}
+
+// Two pairs per row in HF order, then the AF method A list five per row with the announced
+// count in front; six rows visible, the encoder scrolls when there are more.
+static void EONMapDraw() {
+  int i = EONMapIndex();
+  if (i < 0 || screenmute) return;
+  unsigned int tuned = ((frequency + 5) / 10) * 10;
+  const byte perrow = 2, perrowaf = 5, visible = 6;
+  byte pairrows = (radio.eon[i].mapcount + perrow - 1) / perrow;
+  byte afrows = (radio.eon[i].afan + perrowaf - 1) / perrowaf;
+  if (afrows == 0 && radio.eon[i].afacount) afrows = 1;                                         // Count code received, frequencies still to come
+  byte rows = pairrows + afrows;
+  if (rows > visible && eonmapscroll > rows - visible) eonmapscroll = rows - visible;
+  if (rows <= visible) eonmapscroll = 0;
+  tft.fillRoundRect(10, 44, 300, 152, 5, BackgroundColor);
+  tft.drawRoundRect(10, 44, 300, 152, 5, ActiveColor);
+  tftPrint(ALEFT, String(radio.eon[i].picode) + " " + radio.eon[i].ps, 18, 50, RDSColor, RDSColorSmooth, 16);
+  tftPrint(ARIGHT, String(radio.eon[i].mapcount) + "x HF > MF", 302, 50, ActiveColor, ActiveColorSmooth, 16);
+  for (byte row = eonmapscroll, drawn = 0; row < rows && drawn < visible; row++, drawn++) {
+    int y = 72 + 18 * drawn;
+    if (row < pairrows) {
+      for (byte k = row * perrow; k < radio.eon[i].mapcount && k < (row + 1) * perrow; k++) {
+        bool own = radio.eon[i].maphf[k] == tuned;
+        tftPrint(ALEFT, EONMapFreq(radio.eon[i].maphf[k]) + " > " + EONMapFreq(radio.eon[i].mapmf[k]), 18 + 150 * (k % perrow), y, own ? ActiveColor : RDSColor, own ? ActiveColorSmooth : RDSColorSmooth, 16);
+      }
+    } else {
+      byte r = row - pairrows;
+      if (r == 0) tftPrint(ALEFT, String(radio.eon[i].afacount) + " AF:", 18, y, ActiveColor, ActiveColorSmooth, 16);
+      for (byte k = r * perrowaf; k < radio.eon[i].afan && k < (r + 1) * perrowaf; k++) {
+        tftPrint(ALEFT, EONMapFreq(radio.eon[i].afa[k]), 72 + 46 * (k % perrowaf), y, RDSColor, RDSColorSmooth, 16);
+      }
+    }
+  }
+  eonmapcountold = radio.eon[i].mapcount;
+  eonafaold = radio.eon[i].afan * 32 + radio.eon[i].afacount;
+}
+
+void EONMapOpen() {
+  int net = AFCursorNetwork();
+  if (net < 0) return;
+  eonmappi = radio.eon[net].pi;
+  afblistmode = false;
+  eonmapscroll = 0;
+  eonmapshown = true;
+  EONMapDraw();
+}
+
+void EONMapClose() {
+  eonmapshown = false;
+  BuildAFScreen();
+}
+
+static void EONMapRefresh() {
+  if (afblistmode) {
+    if (radio.afb_update != afbupdateold) AFBListDraw();
+    return;
+  }
+  int i = EONMapIndex();
+  if (i < 0) {                                                                                  // The table was cleared under us
+    EONMapClose();
+    return;
+  }
+  if (radio.eon[i].mapcount != eonmapcountold || radio.eon[i].afan * 32 + radio.eon[i].afacount != eonafaold) EONMapDraw();
+}
+
+// "7 AF (method A)" with the announced count, or "AF (method B)" with the number of lists on
+// the right (discussion #987). Only "AF" as long as no count code has been received.
+static void AFLabelDraw() {
+  static bool methodbold;
+  String label = "AF";
+  String lists;
+  if (radio.afmethodB) {
+    label += " (" + String(textUI(384)) + " B)";
+    lists = String(radio.afb_counter) + " " + textUI(385);
+  } else if (radio.af_count != 0) {
+    label = String(radio.af_count) + " AF (" + textUI(384) + " A)";
+  }
+
+  if (label != aflabelold) {
+    if (aflabelold.length() == 0) methodbold = radio.afmethodB;
+    if (radio.afmethodB && !methodbold) {                                                       // The label became a cell: stay on the same AF
+      afcursor++;
+      if (afcursordrawn != 255) afcursordrawn++;
+    }
+    AFCursorErase();
+    methodbold = radio.afmethodB;
+    tftPrint(ALEFT, aflabelold, 4, 32, BackgroundColor, BackgroundColor, 16);
+    tftPrint(ALEFT, label, 4, 32, ActiveColor, ActiveColorSmooth, 16);
+    aflabelwidth = tftTextWidth(label, 16) + 5;
+    aflabelold = label;
+    AFCursorDraw();
+  }
+  if (lists != aflistsold) {
+    tftPrint(ARIGHT, aflistsold, 315, 32, BackgroundColor, BackgroundColor, 16);
+    tftPrint(ARIGHT, lists, 315, 32, ActiveColor, ActiveColorSmooth, 16);
+    aflistsold = lists;
+  }
+}
+
 void ShowAFEON() {
+  if (eonmapshown) {
+    EONMapRefresh();
+    return;
+  }
   if (!screenmute) {
     if (radio.eon_counter > 9) {
       if (!afpage) {
@@ -1012,11 +1328,14 @@ void ShowAFEON() {
     if (radio.rds.hasAF && afpagenr == 1) {
       if (!hasafold) {
         tftPrint(ALEFT, textUI(87), 6, 48, BackgroundColor, BackgroundColor, 16);
-        tftPrint(ALEFT, "AF:", 4, 32, ActiveColor, ActiveColorSmooth, 16);
+        aflabelold = "";
+        aflistsold = "";
         hasafold = true;
       }
+      AFLabelDraw();
 
       if (af_counterold != radio.af_updatecounter) {
+        AFCursorErase();
         tft.fillRect(2, 48, 316, 150, BackgroundColor);
         for (byte i = 0; i < radio.af_counter; i++) {
           tftPrint(ALEFT, (radio.afmethodB && !radio.af[i].regional && radio.af[i].same) ? "S " : (radio.afmethodB && radio.af[i].regional && radio.af[i].same) ? "M " : (radio.afmethodB && radio.af[i].regional && !radio.af[i].same) ? "R " : "", 10 + (i > 9 ? 54 : 0) + (i > 19 ? 54 : 0) + (i > 29 ? 54 : 0) + (i > 39 ? 54 : 0), 48 + (15 * i) - (i > 9 ? 150 : 0) - (i > 19 ? 150 : 0) - (i > 29 ? 150 : 0) - (i > 39 ? 150 : 0), ActiveColor, ActiveColorSmooth, 16);
@@ -1033,6 +1352,7 @@ void ShowAFEON() {
         if (radio.af_counter > 30) tft.drawLine(167, 54, 167, 191, SecondaryColor);
         if (radio.af_counter > 40) tft.drawLine(221, 54, 221, 191, SecondaryColor);
         af_counterold = radio.af_updatecounter;
+        AFCursorDraw();
       }
     }
 
@@ -1062,89 +1382,59 @@ void ShowAFEON() {
 
         for (byte i = 0; i < eon_numbers; i++) {
 
+          // Every cell is redrawn only when its value changed; a redraw every two seconds flickers.
           if (strcmp(eonpicodeold[i + y], radio.eon[i + y].picode) != 0) {
             tftPrint(ALEFT, eonpicodeold[i + y], 4, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
+            tftPrint(ALEFT, radio.eon[i + y].picode, 4, 48 + (15 * i), RDSColor, RDSColorSmooth, 16);
+            strcpy(eonpicodeold[i + y], radio.eon[i + y].picode);
           }
-          tftPrint(ALEFT, radio.eon[i + y].picode, 4, 48 + (15 * i), RDSColor, RDSColorSmooth, 16);
-          strcpy(eonpicodeold[i + y], radio.eon[i + y].picode);
 
-          if (radio.eon[i + y].ps.length() > 0) {
-            tftPrint(ALEFT, "PS", 46, 32, ActiveColor, ActiveColorSmooth, 16);
-
-            if (strcmp(radio.eon[i + y].ps.c_str(), eonpsold[i + y].c_str()) != 0) {
-              tftPrint(ALEFT, eonpsold[i + y].c_str(), 46, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
-            }
-            tftPrint(ALEFT, radio.eon[i + y].ps.c_str(), 46, 48 + (15 * i), RDSDropoutColor, RDSDropoutColorSmooth, 16);
-            eonpsold[i + y] = radio.eon[i + y].ps;
-          } else {
+          if (radio.eon[i + y].ps != eonpsold[i + y]) {
             tftPrint(ALEFT, eonpsold[i + y].c_str(), 46, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
-          }
-
-          if (radio.eon[i + y].mappedfreq > 0) {
-            tftPrint(ALEFT, "MF", 125, 32, ActiveColor, ActiveColorSmooth, 16);
-
-            if (radio.eon[i + y].mappedfreq != mappedfreqold[i + y]) {
-              char oldFreq[10];
-              dtostrf(mappedfreqold[i + y] / 100.0, 5, 1, oldFreq);
-              tftPrint(ALEFT, oldFreq, 121, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
+            if (radio.eon[i + y].ps.length() > 0) {
+              tftPrint(ALEFT, "PS", 46, 32, ActiveColor, ActiveColorSmooth, 16);
+              tftPrint(ALEFT, radio.eon[i + y].ps.c_str(), 46, 48 + (15 * i), RDSDropoutColor, RDSDropoutColorSmooth, 16);
             }
-            char newFreq[10];
-            dtostrf(radio.eon[i + y].mappedfreq / 100.0, 5, 1, newFreq);
-            tftPrint(ALEFT, newFreq, 121, 48 + (15 * i), RDSDropoutColor, RDSDropoutColorSmooth, 16);
-            mappedfreqold[i + y] = radio.eon[i + y].mappedfreq;
-          } else {
-            char oldFreq[10];
-            dtostrf(mappedfreqold[i + y] / 100.0, 5, 1, oldFreq);
-            tftPrint(ALEFT, oldFreq, 121, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
+            eonpsold[i + y] = radio.eon[i + y].ps;
           }
 
-          if (radio.eon[i + y].mappedfreq2 > 0) {
-            tftPrint(ALEFT, "MF2", 168, 32, ActiveColor, ActiveColorSmooth, 16);
-
-            if (radio.eon[i + y].mappedfreq2 != mappedfreqold2[i + y]) {
-              char oldFreq2[10];
-              dtostrf(mappedfreqold2[i + y] / 100.0, 5, 1, oldFreq2);
-              tftPrint(ALEFT, oldFreq2, 166, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
+          const uint16_t mapped[3] = {radio.eon[i + y].mappedfreq, radio.eon[i + y].mappedfreq2, radio.eon[i + y].mappedfreq3};
+          unsigned int *mappedold[3] = {&mappedfreqold[i + y], &mappedfreqold2[i + y], &mappedfreqold3[i + y]};
+          const char *mappedlabel[3] = {"MF", "MF2", "MF3"};
+          const int mappedlabelx[3] = {125, 168, 213};
+          const int mappedx[3] = {121, 166, 211};
+          for (byte k = 0; k < 3; k++) {
+            if (mapped[k] == *mappedold[k]) continue;
+            char freqtext[10];
+            if (*mappedold[k] > 0) {
+              dtostrf(*mappedold[k] / 100.0, 5, 1, freqtext);
+              tftPrint(ALEFT, freqtext, mappedx[k], 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
             }
-            char newFreq2[10];
-            dtostrf(radio.eon[i + y].mappedfreq2 / 100.0, 5, 1, newFreq2);
-            tftPrint(ALEFT, newFreq2, 166, 48 + (15 * i), RDSDropoutColor, RDSDropoutColorSmooth, 16);
-            mappedfreqold2[i + y] = radio.eon[i + y].mappedfreq2;
-          } else {
-            char oldFreq2[10];
-            dtostrf(mappedfreqold2[i + y] / 100.0, 5, 1, oldFreq2);
-            tftPrint(ALEFT, oldFreq2, 166, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
-          }
-
-          if (radio.eon[i + y].mappedfreq3 > 0) {
-            tftPrint(ALEFT, "MF3", 213, 32, ActiveColor, ActiveColorSmooth, 16);
-
-            if (radio.eon[i + y].mappedfreq3 != mappedfreqold3[i + y]) {
-              char oldFreq3[10];
-              dtostrf(mappedfreqold3[i + y] / 100.0, 5, 1, oldFreq3);
-              tftPrint(ALEFT, oldFreq3, 211, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
+            if (mapped[k] > 0) {
+              tftPrint(ALEFT, mappedlabel[k], mappedlabelx[k], 32, ActiveColor, ActiveColorSmooth, 16);
+              dtostrf(mapped[k] / 100.0, 5, 1, freqtext);
+              tftPrint(ALEFT, freqtext, mappedx[k], 48 + (15 * i), RDSDropoutColor, RDSDropoutColorSmooth, 16);
             }
-            char newFreq3[10];
-            dtostrf(radio.eon[i + y].mappedfreq3 / 100.0, 5, 1, newFreq3);
-            tftPrint(ALEFT, newFreq3, 211, 48 + (15 * i), RDSDropoutColor, RDSDropoutColorSmooth, 16);
-            mappedfreqold3[i + y] = radio.eon[i + y].mappedfreq3;
-          } else {
-            char oldFreq3[10];
-            dtostrf(mappedfreqold3[i + y] / 100.0, 5, 1, oldFreq3);
-            tftPrint(ALEFT, oldFreq3, 211, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
+            *mappedold[k] = mapped[k];
           }
 
-          if (radio.eon[i + y].ptyset) {
-            if (eonptyold[i + y] != radio.eon[i + y].pty) tft.fillRect(291, 48 + (15 * i), 24, 16, BackgroundColor);
-            if (radio.eon[i + y].pty != 254) tftPrint(ARIGHT, String(radio.eon[i + y].pty), 311, 48 + (15 * i), RDSColor, RDSColorSmooth, 16);
-            eonptyold[i + y] = radio.eon[i + y].pty;
-          } else {
+          uint8_t pty = radio.eon[i + y].ptyset ? radio.eon[i + y].pty : 254;
+          if (eonptyold[i + y] != pty) {
             tft.fillRect(291, 48 + (15 * i), 24, 16, BackgroundColor);
+            if (pty != 254) tftPrint(ARIGHT, String(pty), 311, 48 + (15 * i), RDSColor, RDSColorSmooth, 16);
+            eonptyold[i + y] = pty;
           }
 
-          if (radio.eon[i + y].ta) tftPrint(ACENTER, "O", 253, 48 + (15 * i), RDSColor, RDSColorSmooth, 16); else tftPrint(ACENTER, "O", 253, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
-          if (radio.eon[i + y].tp) tftPrint(ACENTER, "O", 278, 48 + (15 * i), RDSColor, RDSColorSmooth, 16); else tftPrint(ACENTER, "O", 278, 48 + (15 * i), BackgroundColor, BackgroundColor, 16);
+          if (eontaold[i + y] != (int8_t)radio.eon[i + y].ta) {
+            tftPrint(ACENTER, "O", 253, 48 + (15 * i), radio.eon[i + y].ta ? RDSColor : BackgroundColor, radio.eon[i + y].ta ? RDSColorSmooth : BackgroundColor, 16);
+            eontaold[i + y] = radio.eon[i + y].ta;
+          }
+          if (eontpold[i + y] != (int8_t)radio.eon[i + y].tp) {
+            tftPrint(ACENTER, "O", 278, 48 + (15 * i), radio.eon[i + y].tp ? RDSColor : BackgroundColor, radio.eon[i + y].tp ? RDSColorSmooth : BackgroundColor, 16);
+            eontpold[i + y] = radio.eon[i + y].tp;
+          }
         }
+        AFCursorDraw();                                                                          // The text sprites above may have clipped the frame
       }
     }
   }
@@ -1197,7 +1487,6 @@ void ShowAFEON() {
       FullLineSprite.fillSprite(BackgroundColor);
       FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
       FullLineSprite.drawString(AIDString, xPos, 2);
-      FullLineSprite.drawLine(283, 0, 283, 19, FrameColor);
       FullLineSprite.pushSprite(5, 220);
     } else {
       if (millis() - rtticker >= 5) {
@@ -1215,7 +1504,6 @@ void ShowAFEON() {
         FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
         FullLineSprite.drawString(AIDString, xPos, 2);
         FullLineSprite.drawString(AIDString, xPos + AIDWidth, 2);
-        FullLineSprite.drawLine(314, 0, 314, 19, FrameColor);
         FullLineSprite.pushSprite(5, 220);
         rtticker = millis();
       }
@@ -1223,25 +1511,162 @@ void ShowAFEON() {
   }
 }
 
+// Group decoder on the RDS statistics screen (discussion #992). The encoder moves a cursor over
+// the 32 group labels; with a group selected the raw data row at the bottom shows only that
+// group, and a press on the encoder opens a popup with the last group of that type in hex,
+// binary, decimal and ASCII. Block A is just the PI and the first five bits of block B are the
+// group type, so the binary and decimal rows leave those out. Blocks C and D are split into
+// their two bytes, as RDS Spy does, and the ASCII row uses the RDS character table.
+byte statgroup = STAT_NONE;
+bool statpopup;
+static uint16_t statA, statB, statC, statD;
+static unsigned long statcountold;
+static String statrowold[7];
+
+static String StatName(byte g) {
+  return String(g / 2) + (g & 1 ? "B" : "A");
+}
+
+static void StatLabel(byte g, bool selected) {
+  const uint16_t x = 10 + 80 * (g / 8), y = 56 + 20 * (g % 8);
+  tft.fillRoundRect(x - 2, y - 1, 32, 18, 2, selected ? ActiveColor : BackgroundColor);
+  tftPrint(ALEFT, StatName(g), x, y, selected ? BackgroundColor : ActiveColor, selected ? ActiveColor : ActiveColorSmooth, 16);
+}
+
+void StatCursorDraw() {
+  statpopup = false;
+  if (statgroup != STAT_NONE) StatLabel(statgroup, true);
+}
+
+static String StatHex(uint16_t v) {
+  String s = String(v, HEX);
+  s.toUpperCase();
+  while (s.length() < 4) s = "0" + s;
+  return s;
+}
+
+static String StatBits(uint16_t v, byte bits) {
+  String s;
+  for (int i = bits - 1; i >= 0; i--) s += (v >> i) & 1 ? '1' : '0';
+  return s;
+}
+
+// The live rows of the popup: count, hex, the three blocks in binary, decimal and ASCII.
+static void StatPopupRows() {
+  String row[7];
+  row[0] = String(radio.rds.blockcounter[statgroup]) + "x";
+  if (statcountold) {
+    row[1] = StatHex(statA) + " " + StatHex(statB) + " " + StatHex(statC) + " " + StatHex(statD);
+    row[2] = "TP " + String((statB >> 10) & 1) + "  PTY " + StatBits((statB >> 5) & 31, 5) + "  " + StatBits(statB & 31, 5);
+    row[3] = StatBits(statC >> 8, 8) + " " + StatBits(statC & 0xFF, 8);
+    row[4] = StatBits(statD >> 8, 8) + " " + StatBits(statD & 0xFF, 8);
+    row[5] = String(statB & 31) + "  " + String(statC >> 8) + " " + String(statC & 0xFF) + "  " + String(statD >> 8) + " " + String(statD & 0xFF);
+    char raw[4] = {char(statC >> 8), char(statC & 0xFF), char(statD >> 8), char(statD & 0xFF)};
+    row[6] = radio.rdsBytesToUTF8(raw, 4);
+  }
+  tftReplace(ARIGHT, statrowold[0], row[0], 302, 50, ActiveColor, ActiveColorSmooth, BackgroundColor, 16);
+  for (byte i = 1; i < 7; i++) tftReplace(ALEFT, statrowold[i], row[i], 70, 54 + 18 * i, PrimaryColor, PrimaryColorSmooth, BackgroundColor, 16);
+  for (byte i = 0; i < 7; i++) statrowold[i] = row[i];
+}
+
+static void StatPopupDraw() {
+  tft.fillRoundRect(10, 44, 300, 152, 5, BackgroundColor);
+  tft.drawRoundRect(10, 44, 300, 152, 5, ActiveColor);
+  tftPrint(ALEFT, StatName(statgroup), 18, 50, RDSColor, RDSColorSmooth, 16);
+  const char* const names[] = {"HEX", "B", "C", "D", "DEC", "ASCII"};
+  for (byte i = 0; i < 6; i++) tftPrint(ALEFT, names[i], 18, 72 + 18 * i, ActiveColor, ActiveColorSmooth, 16);
+  for (byte i = 0; i < 7; i++) statrowold[i] = "";
+  StatPopupRows();
+}
+
+static void StatCapture() {
+  statA = radio.rds.rdsA;
+  statB = radio.rds.rdsB;
+  statC = radio.rds.rdsC;
+  statD = radio.rds.rdsD;
+  statcountold = radio.rds.blockcounter[statgroup];
+  if (statpopup) StatPopupRows();
+}
+
+static void StatSelect(byte g) {
+  if (statgroup != STAT_NONE && !statpopup) StatLabel(statgroup, false);
+  statgroup = g;
+  statcountold = 0;
+  if (g != STAT_NONE && !statpopup) StatLabel(g, true);
+}
+
+void StatCursorMove(bool up) {
+  if (statpopup) return;
+  StatSelect((statgroup + (up ? 1 : STAT_NONE)) % (STAT_NONE + 1));
+}
+
+// The grid under the popup, drawn again from the counters.
+static void StatGridDraw() {
+  tft.fillRect(10, 44, 300, 152, BackgroundColor);
+  tft.drawLine(0, 50, 320, 50, FrameColor);
+  for (uint16_t x = 80; x <= 240; x += 80) tft.drawLine(x, 50, x, 218, FrameColor);
+  for (byte g = 0; g < 32; g++) {
+    StatLabel(g, g == statgroup);
+    const uint16_t xpos = 60 + 80 * (g / 8), ypos = 56 + 20 * (g % 8);
+    bool seen = radio.rds.blockcounter[g] > 0;
+    float perc = radio.processed_rdsblocks ? (radio.rds.blockcounter[g] * 100.0f) / radio.processed_rdsblocks : 0;
+    char buf[6];
+    dtostrf(perc, 0, 1, buf);
+    tftPrint(ARIGHT, buf, xpos, ypos, seen ? PrimaryColor : GreyoutColor, seen ? PrimaryColorSmooth : BackgroundColor, 16);
+    tftPrint(ACENTER, "%", xpos + 10, ypos, seen ? ActiveColor : GreyoutColor, seen ? ActiveColorSmooth : BackgroundColor, 16);
+    blockcounterold[g] = radio.rds.blockcounter[g];
+    processed_rdsblocksold[g] = radio.processed_rdsblocks;
+  }
+}
+
+void StatGroupClose() {
+  if (!statpopup) return;
+  statpopup = false;
+  cueBack();
+  StatGridDraw();
+}
+
+void StatGroupToggle() {
+  if (statpopup) {
+    StatGroupClose();
+  } else if (statgroup != STAT_NONE) {
+    statpopup = true;
+    cueOpen();
+    StatPopupDraw();
+  }
+}
+
+// Touch: a tap on a group label selects it and opens the popup, a tap closes the popup.
+void StatTouch(uint16_t x, uint16_t y) {
+  if (statpopup) {
+    StatGroupClose();
+    return;
+  }
+  if (x < 8 || y < 54 || y >= 214) return;
+  byte col = (x - 8) / 80;
+  if (col > 3) col = 3;
+  StatSelect(col * 8 + (y - 54) / 20);
+  StatGroupToggle();
+}
+
 void ShowRDSStatistics() {
-  // --- Only update if RDS is active, blocks processed, and no block A-D errors ---
   if (RDSstatus && radio.processed_rdsblocks > 0 &&
       !radio.rds.rdsAerror && !radio.rds.rdsBerror &&
       !radio.rds.rdsCerror && !radio.rds.rdsDerror) {
 
-    // --- Update total processed RDS blocks if changed ---
     if (processed_rdsblocksold[32] != radio.processed_rdsblocks) {
       tftReplace(ARIGHT, String(processed_rdsblocksold[32]), String(radio.processed_rdsblocks),
                  318, 222, PrimaryColor, PrimaryColorSmooth, BackgroundColor, 16);
       processed_rdsblocksold[32] = radio.processed_rdsblocks;
     }
 
-    // --- Row Y positions (repeats every 8 groups) ---
-    const uint8_t rdsYpos[] PROGMEM = {56, 76, 96, 116, 136, 156, 176, 196};
+    const uint8_t rdsYpos[] PROGMEM = {56, 76, 96, 116, 136, 156, 176, 196};    // Rows, the same for every column of 8 groups
 
-    uint8_t rb = radio.rdsblock; // current RDS block index
+    uint8_t rb = radio.rdsblock;                                              // Group type of the last group, 0 (0A) to 31 (15B)
 
-    // --- Determine X column positions based on group range ---
+    if (rb == statgroup && statcountold != radio.rds.blockcounter[rb]) StatCapture();           // The selected group: keep its last data
+
+    if (!statpopup) {
     uint16_t xpos, xposPct;
     if      (rb <= RDS_GROUP_3B )  {
       xpos =  60;
@@ -1260,47 +1685,37 @@ void ShowRDSStatistics() {
       xposPct = 310;
     }
 
-    // --- Determine Y row position (wraps every 8 groups) ---
-    uint8_t row  = rb & 0x07;                     // modulo 8
-    uint8_t ypos = pgm_read_byte(&rdsYpos[row]);  // Y position
+    uint8_t ypos = pgm_read_byte(&rdsYpos[rb & 0x07]);
 
-    // --- Persist last drawn dot between calls ---
-    static int16_t lastX = -1, lastY = -1; // -1 = "none yet"
+    static int16_t lastX = -1, lastY = -1;                                    // Dot of the group drawn last, -1 = none yet
 
-    // --- Update only if block counter has changed ---
     if (blockcounterold[rb] != radio.rds.blockcounter[rb]) {
-      // Calculate old and new percentages
       float oldPerc = processed_rdsblocksold[rb] ? (blockcounterold[rb] * 100.0f) / processed_rdsblocksold[rb] : 0;
       float newPerc = radio.processed_rdsblocks ? (radio.rds.blockcounter[rb] * 100.0f) / radio.processed_rdsblocks : 0;
 
-      char oldBuf[6], newBuf[6];  // buffers for dtostrf
+      char oldBuf[6], newBuf[6];
       dtostrf(oldPerc, 0, 1, oldBuf);
       dtostrf(newPerc, 0, 1, newBuf);
 
-      // Draw previous position as "Significant" if different
       if (lastX >= 0 && (lastX != xpos || lastY != ypos)) {
         tft.fillCircle(lastX - 55, lastY + 7, 2, SignificantColor);
       }
 
-      // Update percentage display
       tftReplace(ARIGHT, oldBuf, newBuf, xpos, ypos,
                  PrimaryColor, PrimaryColorSmooth, BackgroundColor, 16);
       tftPrint(ACENTER, "%", xposPct, ypos,
                ActiveColor, ActiveColorSmooth, 16);
 
-      // Draw current dot as "Insignificant"
       tft.fillCircle(xpos - 55, ypos + 7, 2, InsignificantColor);
 
-      // Save current dot for next update
       lastX = xpos;
       lastY = ypos;
 
-      // Store updated block counters
       blockcounterold[rb]        = radio.rds.blockcounter[rb];
       processed_rdsblocksold[rb] = radio.processed_rdsblocks;
     }
+    }
 
-    // --- Build HEX string from 16-bit RDS blocks A..D ---
     String HexString;
     HexString = String(((radio.rds.rdsA >> 12) & 0xF), HEX) +
                 String(((radio.rds.rdsA >> 8)  & 0xF), HEX) +
@@ -1322,20 +1737,17 @@ void ShowRDSStatistics() {
                  String(((radio.rds.rdsD >> 4)  & 0xF), HEX) +
                  String(( radio.rds.rdsD        & 0xF), HEX);
 
-    // Uppercase HEX string
     HexString.toUpperCase();
 
-    // Update display if string changed
-    if (HexString != HexStringold) {
+    // With a group selected only that group is shown
+    if (HexString != HexStringold && (statgroup == STAT_NONE || rb == statgroup)) {
       tftReplace(ACENTER, HexStringold, HexString,
                  160, 222, ActiveColor, ActiveColorSmooth, BackgroundColor, 16);
       HexStringold = HexString;
     }
   }
 
-  // --- Always draw error indicators & BER meter if blocks processed ---
   if (radio.processed_rdsblocks > 0 && !dropout) {
-    // Draw A-D error circles (simple error flags)
     const uint8_t xErr[4] = {86, 124, 162, 200};
     const bool errors[4] = {radio.rds.rdsAerror, radio.rds.rdsBerror,
                             radio.rds.rdsCerror, radio.rds.rdsDerror
@@ -1346,33 +1758,25 @@ void ShowRDSStatistics() {
                      errors[i] ? SignificantColor : InsignificantColor);
     }
 
-    // --- Advanced error levels (0=clean, 1=small, 2=medium, 3=big) ---
+    // Error level per block: 0 = clean, 1 = small, 2 = medium, 3 = big
     int errA = (radio.rds.rdsErr >> 14) & 0x03;
     int errB = ((radio.rds.rdsErr >> 8) & 0b00110000) >> 4;
     int errC = ((radio.rds.rdsErr >> 8) & 0b00001100) >> 2;
     int errD = ((radio.rds.rdsErr >> 8) & 0b00000011);
 
-    // Aggressive weights per error level
-    const int weights[4] = {0, 2, 6, 12};
-
-    // Total estimated error bits in this group
+    const int weights[4] = {0, 2, 6, 12};                                     // Estimated error bits per level
     int errorBits = weights[errA] + weights[errB] + weights[errC] + weights[errD];
-    int totalBits = 4 * 26;  // 104 data bits per RDS group
+    int totalBits = 4 * 26;                                                   // Bits in an RDS group
 
-    // Raw BER estimate
     float ber = (float)errorBits / (float)totalBits;
+    ber = sqrt(ber);                                                          // Makes small errors show stronger
+    if (ber > 1.0) ber = 1.0;
 
-    // Non-linear boost (sqrt makes small errors show stronger)
-    ber = sqrt(ber);
-    if (ber > 1.0) ber = 1.0;  // clamp to 100%
-
-    // Smooth exponential filter
     float alpha = 0.05;
     smoothBER = (1.0 - alpha) * smoothBER + alpha * ber;
 
     int berPercent = (int)(smoothBER * 100.0);
 
-    // Update BER display only if value changed
     if (berPercentold != berPercent) {
       tftReplace(ARIGHT, String(berPercentold) + "%", String(berPercent) + "%",
                  318, 34, PrimaryColor, PrimaryColorSmooth, BackgroundColor, 16);
@@ -1380,4 +1784,3 @@ void ShowRDSStatistics() {
     }
   }
 }
-#pragma GCC diagnostic pop

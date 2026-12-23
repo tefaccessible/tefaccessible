@@ -3,7 +3,7 @@
 
 // [number of languages][number of texts]
 
-static const char* const myLanguage[23][352] PROGMEM = {
+static const char* const myLanguage[23][387] PROGMEM = {
   { "English", // English
     "Rotary direction changed", // 1
     "Please release button", // 2
@@ -173,14 +173,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identifier", // 166
     "Purchase", // 167
     "Get data", // 168
-    "LW/MW default step", // 169
+    "LW/MW default stepsize", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Battery options", // 173
     "Show voltage", // 174
     "Show percentage", // 175
-    "RT buffering", // 176
+    "Show raw RT", // 176
     "Main settings", // 177
     "Audio settings", // 178
     "Display settings", // 179
@@ -227,7 +227,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Correct PI", // 220
     "Signal", // 221
     "Mute audio\nwhile scanning", // 222
-    "AIR", // 223
+    "VHF", // 223
     "5 sec. bandbutton press", // 224
     "Power off", // 225
     "Screen off", // 226
@@ -355,7 +355,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Release all\ncontrols", // 348
     "Full scale", // 349
     "ARS display", // 350
-    "On + morse" // 351
+    "On + morse", // 351
+    "Download EiBi schedule", // 352
+    "Downloading", // 353
+    "Download failed", // 354
+    "PI squelch", // 355
+    "EON TA switch", // 356
+    "Fixed", // 357
+    "Scanning spectrum", "Free", // 358-359
+    "Theme editor", "Save", "Reset", "Base", "New", "Edit", "Delete", "General", "Frequency", "Signal", "Indicators", "Primary", "Secondary", "Frame", "Inactive", "Background", "Active", "High", "Low", "Dropout", "Palette", "Discard", "Empty", "Name", // 360-383
+    "method", "lists", // 384-385
+    "Games" // 386
   },
 
   { "Nederlands", // Dutch
@@ -527,14 +537,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identificatie", // 166
     "Aankoop", // 167
     "Verkrijg data", // 168
-    "MW standaard\nstapgrootte", // 169
+    "LW/MW standaard\nstapgrootte", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Batterij weergave", // 173
     "Toon spanning", // 174
     "Toon percentage", // 175
-    "RT buffer", // 176
+    "Toon ruwe RT", // 176
     "Algemeen", // 177
     "Audio", // 178
     "Weergave", // 179
@@ -581,7 +591,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Correcte PI", // 220
     "Signaal", // 221
     "Geen geluid\ntijdens scannen", // 222
-    "AIR", // 223
+    "VHF", // 223
     "5 sec.\nbandbutton ingedrukt", // 224
     "Uitschakelen", // 225
     "Scherm uit", // 226
@@ -709,7 +719,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Laat alle\nbedieningen los", // 348
     "Volle uitslag", // 349
     "ARS display", // 350
-    "Aan + morse" // 351
+    "Aan + morse", // 351
+    "EiBi-schema downloaden", // 352
+    "Downloaden", // 353
+    "Download mislukt", // 354
+    "PI-squelch", // 355
+    "EON TA-omschakeling", // 356
+    "Vast", // 357
+    "Spectrum scannen", "Vrij", // 358-359
+    "Thema bewerken", "Opslaan", "Herstel", "Basis", "Nieuw", "Bewerken", "Verwijderen", "Algemeen", "Frequentie", "Signaal", "Indicatoren", "Primair", "Secundair", "Kader", "Inactief", "Achtergrond", "Actief", "Hoog", "Laag", "Uitval", "Palet", "Negeren", "Leeg", "Naam", // 360-383
+    "methode", "lijsten", // 384-385
+    "Spellen" // 386
   },
 
   { "Polski", // Polish
@@ -888,7 +908,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Opcje baterii", // 173
     "Pokaż napięcie", // 174
     "Pokaż procent naład.", // 175
-    "Buforowanie RT", // 176
+    "Pokaż surowy RT", // 176
     "Główne ustawienia", // 177
     "Ustawienia dźwięku", // 178
     "Ustawienia wyświetlacza", // 179
@@ -935,7 +955,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Poprawne PI", // 220
     "Sygnał", // 221
     "Wycisz dźwięk\npodczas skanowania", // 222
-    "AIR", // 223
+    "VHF", // 223
     "5 sek. naciśnięcie przyc. BAND", // 224
     "Wyłącz", // 225
     "Wyłącz ekran", // 226
@@ -1063,7 +1083,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Zwolnij wszystkie\nprzyciski", // 348
     "Pełna skala", // 349
     "ARS display", // 350
-    "Włącz. + morse" // 351
+    "Włącz. + morse", // 351
+    "Pobierz harmonogram EiBi", // 352
+    "Pobieranie", // 353
+    "Błąd pobierania", // 354
+    "Blokada PI", // 355
+    "Przełączanie EON TA", // 356
+    "Stały", // 357
+    "Skanowanie widma", "Wolne", // 358-359
+    "Edytor motywu", "Zapisz", "Resetuj", "Baza", "Nowy", "Edytuj", "Usuń", "Ogólne", "Częstotliwość", "Sygnał", "Wskaźniki", "Główny", "Dodatkowy", "Ramka", "Nieaktywny", "Tło", "Aktywny", "Wysoki", "Niski", "Zanik", "Paleta", "Odrzuć", "Puste", "Nazwa", // 360-383
+    "metoda", "list", // 384-385
+    "Gry" // 386
   },
 
   { "Hrvatski", // Croatian
@@ -1235,14 +1265,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identifikator", // 166
     "Kupnja", // 167
     "Primi podatke", // 168
-    "MW zadana veličina koraka", // 169
+    "LW/MW zadana veličina koraka", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Postavke za bateriju", // 173
     "Prikaži napon", // 174
     "Prikaži postotak", // 175
-    "RT pufer", // 176
+    "Prikaži sirovi RT", // 176
     "Glavno", // 177
     "Zvuk", // 178
     "Zaslon", // 179
@@ -1289,7 +1319,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Točan PI", // 220
     "Signal", // 221
     "Isključi zvuk\ntijekom skeniranja", // 222
-    "AIR", // 223
+    "VHF", // 223
     "Pritisnite tipku band 5 sekundi", // 224
     "Isključivanje", // 225
     "Isključi zaslon", // 226
@@ -1417,7 +1447,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Otpustite sve\nkontrole", // 348
     "Puni otklon", // 349
     "ARS display", // 350
-    "Uključeno + morse" // 351
+    "Uključeno + morse", // 351
+    "Preuzmi EiBi raspored", // 352
+    "Preuzimanje", // 353
+    "Preuzimanje neuspjelo", // 354
+    "PI squelch", // 355
+    "EON TA prebacivanje", // 356
+    "Fiksno", // 357
+    "Skeniranje spektra", "Slobodno", // 358-359
+    "Uredi temu", "Spremi", "Vrati", "Osnova", "Nova", "Uredi", "Izbriši", "Opće", "Frekvencija", "Signal", "Pokazatelji", "Glavna", "Sporedna", "Okvir", "Neaktivno", "Pozadina", "Aktivno", "Visoko", "Nisko", "Gubitak", "Paleta", "Odbaci", "Prazno", "Naziv", // 360-383
+    "metoda", "popisa", // 384-385
+    "Igre" // 386
   },
 
   { "Ελληνικά", // Greek
@@ -1589,14 +1629,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Αναγνωριστικό", // 166
     "Αγορά", // 167
     "Λήψη δεδομένων", // 168
-    "Προεπιλεγμένο μέγεθος\nβήματος ΑΜ", // 169
+    "Προεπιλεγμένο μέγεθος\nβήματος LW/MW", // 169
     "Μανταρινί", // 170
     "Ωκεανός", // 171
     "Ινδικό", // 172
     "Επιλογές μπαταρίας", // 173
     "Εμφάνιση τάσης", // 174
     "Εμφάνιση ποσοστού", // 175
-    "RT προφόρτωση", // 176
+    "Εμφάνιση ακατέργαστου RT", // 176
     "Βασικές ρυθμίσεις", // 177
     "Ρυθμίσεις ήχου", // 178
     "Ρυθμίσεις εμφάνισης", // 179
@@ -1643,7 +1683,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Σωστό PI", // 220
     "Σήμα", // 221
     "Σίγαση ήχου\nκατά την ανίχνευση", // 222
-    "AIR", // 223
+    "VHF", // 223
     "Πιέση πλήκτρου\nμπάντας 5 δευτ.", // 224
     "Σβήσιμο", // 225
     "Σβήσιμο οθόνης", // 226
@@ -1702,8 +1742,8 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Εύρος", // 279
     "Πλήρης", // 280
     "Αναμονή μόνο σε\nυπάρξη σήματος", // 281
-    "Πιέστε την επισημασμένη\nγωνία για βαθμονόμηση", // 282
-    "της οθόνης αφής", // 283
+    "Πιέστε την επισημασμένη\nγωνία", // 282
+    "Βαθμονόμηση οθόνης αφής", // 283
     "Κρατήστε το BW για\nδιακοπή της DX σάρωσης", // 284
     "Επιλογή εύρους μπάντας", // 285
     "Το βιβλίο καταγραφών σας", // 286
@@ -1762,7 +1802,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Οπτικός κωδικοποιητής", // 339
     "Περιστροφή 180°", // 340
     "Αντιστροφή χρωμάτων", // 341
-    "Αναλογικό όργανο", // 342
+    "Αναλογικός μετρητής", // 342
     "Εργοστασιακή επαναφορά", // 343
     "Όχι", // 344
     "Ναι", // 345
@@ -1771,7 +1811,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Αφήστε όλα\nτα χειριστήρια", // 348
     "Πλήρης κλίμακα", // 349
     "ARS display", // 350
-    "Ενεργό + μορς" // 351
+    "Ενεργό + μορς", // 351
+    "Λήψη προγράμματος EiBi", // 352
+    "Λήψη", // 353
+    "Η λήψη απέτυχε", // 354
+    "PI squelch", // 355
+    "Εναλλαγή EON TA", // 356
+    "Σταθερό", // 357
+    "Σάρωση φάσματος", "Ελεύθερη", // 358-359
+    "Επεξεργασία θέματος", "Αποθήκευση", "Επαναφορά", "Βάση", "Δημιουργία", "Επεξεργασία", "Διαγραφή", "Γενικά", "Συχνότητα", "Σήμα", "Ενδείξεις", "Πρωτεύον", "Δευτερεύον", "Πλαίσιο", "Ανενεργό", "Φόντο", "Ενεργό", "Υψηλό", "Χαμηλό", "Απώλεια", "Παλέτα", "Απόρριψη", "Κενό", "Όνομα", // 360-383
+    "μέθοδος", "λίστες", // 384-385
+    "Παιχνίδια" // 386
   },
 
   { "Română", // Romanian
@@ -1943,14 +1993,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identificare", // 166
     "Cumpără", // 167
     "Preiau date", // 168
-    "Pași MW impliciți", // 169
+    "Pași LW/MW impliciți", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Opțiuni Baterie", // 173
     "Arată tensiunea", // 174
     "Arată procente", // 175
-    "Porțiune RT", // 176
+    "Afișează RT brut", // 176
     "Setări de bază", // 177
     "Setări Audio", // 178
     "Setări ecran", // 179
@@ -1997,7 +2047,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "PI corect", // 220
     "Semnal", // 221
     "Audio oprit\ncând scanează", // 222
-    "AIR", // 223
+    "VHF", // 223
     "Apasă 5sec. butonul bandă", // 224
     "Oprit", // 225
     "Ecran oprit", // 226
@@ -2125,7 +2175,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Eliberați toate\ncomenzile", // 348
     "Scală completă", // 349
     "ARS display", // 350
-    "Pornit + morse" // 351
+    "Pornit + morse", // 351
+    "Descarcă programul EiBi", // 352
+    "Descărcare", // 353
+    "Descărcare eșuată", // 354
+    "Squelch PI", // 355
+    "Comutare EON TA", // 356
+    "Fix", // 357
+    "Scanare spectru", "Liber", // 358-359
+    "Editor de teme", "Salvare", "Resetare", "Bază", "Nou", "Editare", "Ștergere", "General", "Frecvență", "Semnal", "Indicatori", "Principal", "Secundar", "Cadru", "Inactiv", "Fundal", "Activ", "Ridicat", "Scăzut", "Pierdere", "Paletă", "Renunță", "Liber", "Nume", // 360-383
+    "metoda", "liste", // 384-385
+    "Jocuri" // 386
   },
 
   { "Deutsch", // German
@@ -2297,14 +2357,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Musik-ID", // 166
     "Bezugsquelle", // 167
     "Empfange Daten", // 168
-    "MW\nStandardschrittweite", // 169
+    "LW/MW\nStandardschrittweite", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Akkuoptionen", // 173
     "Spannung anzeigen", // 174
     "Prozente anzeigen", // 175
-    "RT puffern", // 176
+    "Zeige RT mit\nSteuerzeichen", // 176
     "Haupteinstellungen", // 177
     "Audioeinstellungen", // 178
     "Anzeigeeinstellungen", // 179
@@ -2351,7 +2411,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Korrekter PI-Code", // 220
     "Signal", // 221
     "Stumm beim Scannen", // 222
-    "AIR", // 223
+    "VHF", // 223
     "BAND-Knopf\n5 Sek. drücken", // 224
     "Ausschalten", // 225
     "Bildschirmschoner", // 226
@@ -2478,8 +2538,18 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Einstellungen und\nSenderspeicher löschen?", // 347
     "Alle Bedienelemente\nloslassen", // 348
     "Vollausschlag", // 349
-    "ARS display", // 350
-    "Ein + Morse" // 351
+    "ARS Display", // 350
+    "Ein + Morse", // 351
+    "EiBi-Sendeplan laden", // 352
+    "Herunterladen", // 353
+    "Download fehlgeschlagen", // 354
+    "PI-Rauschsperre", // 355
+    "EON TA-Umschaltung", // 356
+    "Fest", // 357
+    "Spektrum scannen", "Frei", // 358-359
+    "Design bearbeiten", "Speichern", "Zurücksetzen", "Basis", "Neu", "Bearbeiten", "Löschen", "Allgemein", "Frequenz", "Signal", "Anzeigen", "Primär", "Sekundär", "Rahmen", "Inaktiv", "Hintergrund", "Aktiv", "Hoch", "Niedrig", "Ausfall", "Palette", "Verwerfen", "Leer", "Name", // 360-383
+    "Methode", "Listen", // 384-385
+    "Spiele" // 386
   },
 
   { "Čeština", // Czech
@@ -2651,14 +2721,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identifikátor", // 166
     "Nákup", // 167
     "Získat data", // 168
-    "Výchozí krok ladění MW", // 169
+    "Výchozí krok ladění LW/MW", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Úroveň nabití baterie", // 173
     "Zobrazit napětí", // 174
     "Zobrazit procenta", // 175
-    "RT buffering", // 176
+    "Zobrazit surový RT", // 176
     "Hlavní nastavení", // 177
     "Nastavení zvuku", // 178
     "Nastavení displeje", // 179
@@ -2705,7 +2775,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Korektní PI", // 220
     "Signál", // 221
     "Ztlumit zvuk\nběhem skenování", // 222
-    "AIR", // 223
+    "VHF", // 223
     "Po 5 sec. stisknutí\ntl. BAND", // 224
     "Vypnout", // 225
     "Vypnout displej", // 226
@@ -2833,7 +2903,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Uvolněte všechny\novládací prvky", // 348
     "Plná výchylka", // 349
     "ARS display", // 350
-    "Zap. + morse" // 351
+    "Zap. + morse", // 351
+    "Stáhnout rozvrh EiBi", // 352
+    "Stahování", // 353
+    "Stahování selhalo", // 354
+    "PI squelch", // 355
+    "Přepínání EON TA", // 356
+    "Pevná", // 357
+    "Skenování spektra", "Volné", // 358-359
+    "Editor motivu", "Uložit", "Obnovit", "Základ", "Nové", "Upravit", "Smazat", "Obecné", "Frekvence", "Signál", "Indikátory", "Hlavní", "Vedlejší", "Rám", "Neaktivní", "Pozadí", "Aktivní", "Vysoká", "Nízká", "Výpadek", "Paleta", "Zahodit", "Volné", "Název", // 360-383
+    "metoda", "seznamů", // 384-385
+    "Hry" // 386
   },
 
   { "Magyar", // Hungarian
@@ -3005,14 +3085,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Azonosító", // 166
     "Vásárlás", // 167
     "Adatok lekérése", // 168
-    "MW alap. lépésköz", // 169
+    "LW/MW alap. lépésköz", // 169
     "Tangerin", // 170
     "Óceán", // 171
     "Indigó", // 172
     "Akkumulátor jelzése", // 173
     "Feszültség mutatása", // 174
     "Százalék mutatása", // 175
-    "RT pufferelés", // 176
+    "Nyers RT mutatása", // 176
     "Fő beállítások", // 177
     "Audió beállítások", // 178
     "Kijelző beállítások", // 179
@@ -3059,7 +3139,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Jó PI esetén", // 220
     "Jel esetén", // 221
     "Hang némítása\nkeresés közben", // 222
-    "AIR", // 223
+    "VHF", // 223
     "5 mp. sávgombnyomás", // 224
     "Kikapcsolás", // 225
     "Képernyőnémítás", // 226
@@ -3187,7 +3267,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Engedjen el minden\nkezelőszervet", // 348
     "Végkitérés", // 349
     "ARS display", // 350
-    "Be + morze" // 351
+    "Be + morze", // 351
+    "EiBi menetrend letöltése", // 352
+    "Letöltés", // 353
+    "Letöltés sikertelen", // 354
+    "PI zajzár", // 355
+    "EON TA átkapcsolás", // 356
+    "Rögzített", // 357
+    "Spektrum pásztázása", "Szabad", // 358-359
+    "Témaszerkesztő", "Mentés", "Visszaállít", "Alap", "Új", "Szerkesztés", "Törlés", "Általános", "Frekvencia", "Jel", "Kijelzők", "Elsődleges", "Másodlagos", "Keret", "Inaktív", "Háttér", "Aktív", "Magas", "Alacsony", "Kimaradás", "Paletta", "Elvetés", "Üres", "Név", // 360-383
+    "módszer", "lista", // 384-385
+    "Játékok" // 386
   },
 
   { "Français", // French
@@ -3359,14 +3449,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identifiant", // 166
     "Acheter", // 167
     "Obtenir des données", // 168
-    "Valeur de pas AM\npar défaut", // 169
+    "Valeur de pas LW/MW\npar défaut", // 169
     "Mandarine", // 170
     "Océan", // 171
     "Indigo", // 172
     "Options de batterie", // 173
     "Montrer la tension", // 174
     "Montrer le pourcentage", // 175
-    "Mise en mémoire tampon RT", // 176
+    "Afficher RT brut", // 176
     "Paramètres principaux", // 177
     "Paramètres audio", // 178
     "Paramètres d'affichage", // 179
@@ -3413,7 +3503,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Code PI correct", // 220
     "Signal", // 221
     "Mettre l'audio en\nsourdine lors du scan", // 222
-    "AIR", // 223
+    "VHF", // 223
     "Appui de 5 sec.\nsur BAND", // 224
     "Éteindre l'appareil", // 225
     "Éteindre l'écran", // 226
@@ -3472,8 +3562,8 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Plage", // 279
     "Complet", // 280
     "Temps d'attente\nuniquement sur le signal", // 281
-    "Appuyez sur le coin\nindiqué pour ", // 282
-    "calibrer l'écran tactile", // 283
+    "Appuyez sur le coin\nindiqué", // 282
+    "Pour calibrer l'écran tactile", // 283
     "Pressez BW pour\narrêter le scanner DX", // 284
     "Sélectionner la bande passante", // 285
     "Votre journal de bord", // 286
@@ -3541,7 +3631,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Relâchez toutes\nles commandes", // 348
     "Pleine échelle", // 349
     "ARS display", // 350
-    "Allumé + morse" // 351
+    "Allumé + morse", // 351
+    "Télécharger la grille EiBi", // 352
+    "Téléchargement", // 353
+    "Échec du téléchargement", // 354
+    "Squelch PI", // 355
+    "Commutation EON TA", // 356
+    "Fixe", // 357
+    "Balayage du spectre", "Libre", // 358-359
+    "Éditeur de thème", "Enregistrer", "Réinitialiser", "Base", "Créer", "Modifier", "Supprimer", "Général", "Fréquence", "Signal", "Indicateurs", "Principal", "Secondaire", "Cadre", "Inactif", "Fond", "Actif", "Haut", "Bas", "Perte", "Palette", "Annuler", "Vide", "Nom", // 360-383
+    "méthode", "listes", // 384-385
+    "Jeux" // 386
   },
 
   { "Български", // Bulgarian
@@ -3713,14 +3813,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Идентификатор", // 166
     "Покупка", // 167
     "Получаване на данни", // 168
-    "Стъпка за AM", // 169
+    "Стъпка за LW/MW", // 169
     "Мандарина", // 170
     "Океан", // 171
     "Индиго", // 172
     "Напрежение", // 173
     "Процент", // 174
     "Показване на процент", // 175
-    "Буфериране на RT", // 176
+    "Покажи суров RT", // 176
     "Основни настройки", // 177
     "Аудио настройки", // 178
     "Настройки на дисплея", // 179
@@ -3767,7 +3867,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Коригиране на PI", // 220
     "Сигнал", // 221
     "Заглушаване на\nзвука при сканиране", // 222
-    "Въздушен", // 223
+    "VHF", // 223
     "5 сек. натискане\nна band бутон", // 224
     "Изключване на\nзахранването", // 225
     "Изключване на екрана", // 226
@@ -3895,7 +3995,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Отпуснете всички\nбутони", // 348
     "Пълно отклонение", // 349
     "ARS display", // 350
-    "Включв. + морз" // 351
+    "Включв. + морз", // 351
+    "Изтегли график EiBi", // 352
+    "Изтегляне", // 353
+    "Неуспешно изтегляне", // 354
+    "PI сквич", // 355
+    "EON TA превключване", // 356
+    "Фиксирано", // 357
+    "Сканиране на спектъра", "Свободно", // 358-359
+    "Редактор на тема", "Запази", "Нулирай", "Основа", "Нов", "Промяна", "Изтриване", "Общи", "Честота", "Сигнал", "Индикатори", "Основен", "Вторичен", "Рамка", "Неактивно", "Фон", "Активно", "Високо", "Ниско", "Загуба", "Палитра", "Отказ", "Празно", "Име", // 360-383
+    "метод", "списъка", // 384-385
+    "Игри" // 386
   },
 
   { "Русский", // Russian
@@ -3938,7 +4048,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "FM AGC", // 37
     "Уровень ошибок RDS", // 38
     "Язык меню", // 39
-    "Язык меню: ", // 40
+    "Язык меню", // 40
     "PI locked CT sync", // 41
     "Ошибка! Нет RDS!", // 42
     "FM Soft Mute", // 43
@@ -4005,7 +4115,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "КВ", // 104
     "FM", // 105
     "УКВ", // 106
-    "Настройка при погашенном экране: ", // 107
+    "Настройка при погашенном экране", // 107
     "Выбор модели", // 108
     "Стандартный", // 109
     "Портативный", // 110
@@ -4067,14 +4177,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Идентификатор", // 166
     "Покупка", // 167
     "Получить данные", // 168
-    "Шаг по умолчанию на СВ", // 169
+    "Шаг по умолчанию на ДВ/СВ", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Индикатор батареи", // 173
     "Вольтаж", // 174
     "Процент заряда", // 175
-    "Буфер RT", // 176
+    "Показать сырой RT", // 176
     "Основные настройки", // 177
     "Звуковые настройки", // 178
     "Настройки отображения", // 179
@@ -4121,7 +4231,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "При корректном PI", // 220
     "При наличии сигнала", // 221
     "Отключать аудио\nпри сканировании", // 222
-    "Эфир", // 223
+    "VHF", // 223
     "5 сек. нажатие Band", // 224
     "Отключить тюнер", // 225
     "Отключить экран", // 226
@@ -4249,7 +4359,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Отпустите все\nорганы управления", // 348
     "Полная шкала", // 349
     "ARS display", // 350
-    "Вкл. + морзе" // 351
+    "Вкл. + морзе", // 351
+    "Загрузить расписание EiBi", // 352
+    "Загрузка", // 353
+    "Ошибка загрузки", // 354
+    "PI шумодав", // 355
+    "Переключение EON TA", // 356
+    "Фикс.", // 357
+    "Обзор спектра", "Свободно", // 358-359
+    "Редактор темы", "Сохранить", "Сброс", "Основа", "Создать", "Изменить", "Удалить", "Общие", "Частота", "Сигнал", "Индикаторы", "Основной", "Вторичный", "Рамка", "Неактивный", "Фон", "Активный", "Высокий", "Низкий", "Потеря", "Палитра", "Отменить", "Пусто", "Имя", // 360-383
+    "метод", "списков", // 384-385
+    "Игры" // 386
   },
 
   { "Українська", // Ukranian
@@ -4421,14 +4541,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Ідентифікатор", // 166
     "Покупка", // 167
     "Отримання даних", // 168
-    "Крок СХ за\nзамовчуванням", // 169
+    "Крок ДХ/СХ за\nзамовчуванням", // 169
     "Помаранчевий", // 170
     "Хвиля", // 171
     "Пурпуровий", // 172
     "Налаштування показу\nакумулятора", // 173
     "Напруга", // 174
     "Відсоток", // 175
-    "Буферизація RT", // 176
+    "Показати сирий RT", // 176
     "Основні налаштування", // 177
     "Налаштування аудіо", // 178
     "Налаштування екрану", // 179
@@ -4475,7 +4595,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Виправити PI", // 220
     "Сигнал", // 221
     "Вимкнути звук\nпід час сканування", // 222
-    "Ефір", // 223
+    "VHF", // 223
     "Дія, якщо тримати BAND 5 секунд", // 224
     "Вимкнення приймача", // 225
     "Вимкнення екрану", // 226
@@ -4603,7 +4723,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Відпустіть усі\nоргани керування", // 348
     "Повна шкала", // 349
     "ARS display", // 350
-    "Увімк. + морзе" // 351
+    "Увімк. + морзе", // 351
+    "Завантажити розклад EiBi", // 352
+    "Завантаження", // 353
+    "Помилка завантаження", // 354
+    "PI затихання", // 355
+    "Перемикання EON TA", // 356
+    "Фіксований", // 357
+    "Огляд спектра", "Вільно", // 358-359
+    "Редактор теми", "Зберегти", "Скинути", "Основа", "Створити", "Змінити", "Видалити", "Загальні", "Частота", "Сигнал", "Індикатори", "Основний", "Додатковий", "Рамка", "Неактивний", "Тло", "Активний", "Високий", "Низький", "Втрата", "Палітра", "Відкинути", "Вільно", "Назва", // 360-383
+    "метод", "списків", // 384-385
+    "Ігри" // 386
   },
 
   { "Italiano", // Italian
@@ -4775,14 +4905,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identificatore", // 166
     "Acquisto", // 167
     "Ottenere dati", // 168
-    "Passo MW predefinito", // 169
+    "Passo LW/MW predefinito", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Opzioni batteria", // 173
     "Mostra tensione", // 174
     "Mostra percentuale", // 175
-    "Buffering RT", // 176
+    "Mostra RT grezzo", // 176
     "Impostazioni principali", // 177
     "Impostazioni audio", // 178
     "Impostazioni display", // 179
@@ -4829,7 +4959,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Correggi PI", // 220
     "Segnale", // 221
     "Disattiva audio\nmentre scansiona", // 222
-    "AEREO", // 223
+    "VHF", // 223
     "Premi per 5 sec. il pulsante di banda", // 224
     "Spegni", // 225
     "Schermo spento", // 226
@@ -4957,7 +5087,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Rilasciare tutti\ni comandi", // 348
     "Fondo scala", // 349
     "ARS display", // 350
-    "On + morse" // 351
+    "On + morse", // 351
+    "Scarica palinsesto EiBi", // 352
+    "Download", // 353
+    "Download fallito", // 354
+    "Squelch PI", // 355
+    "Commutazione EON TA", // 356
+    "Fisso", // 357
+    "Scansione spettro", "Libera", // 358-359
+    "Editor tema", "Salva", "Ripristina", "Base", "Crea", "Modifica", "Elimina", "Generale", "Frequenza", "Segnale", "Indicatori", "Principale", "Secondario", "Cornice", "Inattivo", "Sfondo", "Attivo", "Alto", "Basso", "Perdita", "Tavolozza", "Scarta", "Vuoto", "Nome", // 360-383
+    "metodo", "liste", // 384-385
+    "Giochi" // 386
   },
 
   { "Simplified Chinese", // Simplified Chinese
@@ -5129,14 +5269,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identifier", // 166
     "Purchase", // 167
     "获取数据", // 168
-    "中波默认步进", // 169
+    "长波/中波默认步进", // 169
     "橘红", // 170
     "海蓝", // 171
     "靛青", // 172
     "显示电池", // 173
     "电压值", // 174
     "电池百分比", // 175
-    "RT 缓存", // 176
+    "显示原始RT", // 176
     "主要设置", // 177
     "音频设置", // 178
     "显示设置", // 179
@@ -5183,7 +5323,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "正确的 PI", // 220
     "信号", // 221
     "扫描时静音", // 222
-    "航空", // 223
+    "VHF", // 223
     "按下波段键 5秒", // 224
     "关机", // 225
     "熄屏", // 226
@@ -5311,7 +5451,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "松开所有\n按键及触摸屏", // 348
     "满刻度", // 349
     "ARS display", // 350
-    "打开 + 莫尔斯" // 351
+    "打开 + 莫尔斯", // 351
+    "下载 EiBi 时间表", // 352
+    "下载中", // 353
+    "下载失败", // 354
+    "PI 静噪", // 355
+    "EON TA 切换", // 356
+    "固定", // 357
+    "扫描频谱", "自由", // 358-359
+    "主题编辑", "保存", "重置", "原始", "新增", "编辑", "删除", "通用", "频率", "信号", "指示器", "主色", "次色", "边线", "未选中", "底色", "选中", "高", "低", "失落", "调色", "取消", "空", "名称", // 360-383
+    "方法", "个列表", // 384-385
+    "游戏" // 386
   },
 
   { "Norsk", // Norwegian
@@ -5483,14 +5633,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identifikator", // 166
     "Kjøp", // 167
     "Få data", // 168
-    "MW standard\ntrinnstørrelse", // 169
+    "LW/MW standard\ntrinnstørrelse", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Batterialternativer", // 173
     "Vis spenning", // 174
     "Vis prosent", // 175
-    "RT buffring", // 176
+    "Vis rå RT", // 176
     "Hovedinnstillinger", // 177
     "Lydinnstillinger", // 178
     "Skjerminnstillinger", // 179
@@ -5537,7 +5687,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Korriger PI", // 220
     "Signal", // 221
     "Demp lyd under\nskanning", // 222
-    "AIR", // 223
+    "VHF", // 223
     "Hold BAND-knappen i 5 sek", // 224
     "Slå av", // 225
     "Slå av skjerm", // 226
@@ -5665,7 +5815,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Slipp alle\nkontroller", // 348
     "Fullt utslag", // 349
     "ARS display", // 350
-    "På + morse" // 351
+    "På + morse", // 351
+    "Last ned EiBi-sendeplan", // 352
+    "Laster ned", // 353
+    "Nedlasting mislyktes", // 354
+    "PI squelch", // 355
+    "EON TA-bytte", // 356
+    "Fast", // 357
+    "Skanner spektrum", "Fri", // 358-359
+    "Rediger tema", "Lagre", "Nullstill", "Base", "Ny", "Rediger", "Slett", "Generelt", "Frekvens", "Signal", "Indikatorer", "Primær", "Sekundær", "Ramme", "Inaktiv", "Bakgrunn", "Aktiv", "Høy", "Lav", "Bortfall", "Palett", "Forkast", "Tom", "Navn", // 360-383
+    "metode", "lister", // 384-385
+    "Spill" // 386
   },
 
   { "Español", // Spanish
@@ -5837,14 +5997,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identificador", // 166
     "Compra", // 167
     "Obtener datos", // 168
-    "Paso\npredeterminado AM", // 169
+    "Paso\npredeterminado LW/MW", // 169
     "Mandarina", // 170
     "Océano", // 171
     "Índigo", // 172
     "Opciones de batería", // 173
     "Mostrar voltaje", // 174
     "Mostrar porcentaje", // 175
-    "Buffer RT", // 176
+    "Mostrar RT bruto", // 176
     "Ajustes principales", // 177
     "Ajustes de audio", // 178
     "Ajustes de pantalla", // 179
@@ -5891,7 +6051,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "PI correcto", // 220
     "Señal", // 221
     "Silenciar audio\ndurante escaneo", // 222
-    "AIR", // 223
+    "VHF", // 223
     "Mantener BANDA 5 seg.", // 224
     "Apagar", // 225
     "Apagar pantalla", // 226
@@ -6019,7 +6179,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Suelte todos\nlos controles", // 348
     "Escala completa", // 349
     "ARS display", // 350
-    "Encendido + morse" // 351
+    "Encendido + morse", // 351
+    "Descargar horario EiBi", // 352
+    "Descargando", // 353
+    "Descarga fallida", // 354
+    "Squelch PI", // 355
+    "Conmutación EON TA", // 356
+    "Fijo", // 357
+    "Barrido de espectro", "Libre", // 358-359
+    "Editor de temas", "Guardar", "Restablecer", "Base", "Crear", "Editar", "Eliminar", "General", "Frecuencia", "Señal", "Indicadores", "Principal", "Secundario", "Marco", "Inactivo", "Fondo", "Activo", "Alto", "Bajo", "Pérdida", "Paleta", "Descartar", "Vacío", "Nombre", // 360-383
+    "método", "listas", // 384-385
+    "Juegos" // 386
   },
 
   { "Português", // Portuguese
@@ -6191,14 +6361,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identificador", // 166
     "Compra", // 167
     "Obter dados", // 168
-    "Tamanho padrão\nda etapa AM", // 169
+    "Tamanho padrão\nda etapa LW/MW", // 169
     "Tangerina", // 170
     "Oceano", // 171
     "Índigo", // 172
     "Opções de bateria", // 173
     "Mostrar voltagem", // 174
     "Mostrar porcentagem", // 175
-    "Buffering RT", // 176
+    "Mostrar RT bruto", // 176
     "Configurações principais", // 177
     "Configurações de áudio", // 178
     "Configurações de exibição", // 179
@@ -6245,7 +6415,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "PI correto", // 220
     "Sinal", // 221
     "Mudo áudio\nenquanto procura", // 222
-    "AIR", // 223
+    "VHF", // 223
     "Pressione o botão\nbanda por 5 seg.", // 224
     "Desligar", // 225
     "Tela desligado", // 226
@@ -6373,7 +6543,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Solte todos\nos controlos", // 348
     "Escala completa", // 349
     "ARS display", // 350
-    "Ligado + morse" // 351
+    "Ligado + morse", // 351
+    "Baixar horário EiBi", // 352
+    "Baixando", // 353
+    "Falha no download", // 354
+    "Squelch PI", // 355
+    "Comutação EON TA", // 356
+    "Fixo", // 357
+    "Varrimento do espectro", "Livre", // 358-359
+    "Editar tema", "Guardar", "Repor", "Base", "Criar", "Editar", "Eliminar", "Geral", "Frequência", "Sinal", "Indicadores", "Principal", "Secundário", "Moldura", "Inativo", "Fundo", "Ativo", "Alto", "Baixo", "Perda", "Paleta", "Descartar", "Vazio", "Nome", // 360-383
+    "método", "listas", // 384-385
+    "Jogos" // 386
   },
 
   { "Srpski", // Serbian
@@ -6545,14 +6725,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identifikator", // 166
     "Kupovina", // 167
     "Preuzmi podatke", // 168
-    "MW podrazumevani\nkorak", // 169
+    "LW/MW podrazumevani\nkorak", // 169
     "Tangerine", // 170
     "Okean", // 171
     "Indigo", // 172
     "Opcije baterije", // 173
     "Prikazivanje napona", // 174
     "Prikazivanje procenta", // 175
-    "RT keširanje", // 176
+    "Prikaži sirovi RT", // 176
     "Glavna podešavanja", // 177
     "Audio podešavanja", // 178
     "Podešavanja ekrana", // 179
@@ -6599,7 +6779,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Ispravi PI", // 220
     "Signal", // 221
     "Utišaj zvuk\nu toku skeniranja", // 222
-    "ZRAK", // 223
+    "VHF", // 223
     "5 sekundi pritiska na dugme", // 224
     "Isključivanje", // 225
     "Isključi ekran", // 226
@@ -6727,7 +6907,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Otpustite sve\nkontrole", // 348
     "Pun otklon", // 349
     "ARS display", // 350
-    "Uključeno + morse" // 351
+    "Uključeno + morse", // 351
+    "Preuzmi EiBi raspored", // 352
+    "Preuzimanje", // 353
+    "Preuzimanje neuspelo", // 354
+    "PI squelch", // 355
+    "EON TA prebacivanje", // 356
+    "Fiksno", // 357
+    "Skeniranje spektra", "Slobodno", // 358-359
+    "Uredi temu", "Sačuvaj", "Vrati", "Osnova", "Nova", "Uredi", "Obriši", "Opšte", "Frekvencija", "Signal", "Indikatori", "Glavna", "Sporedna", "Okvir", "Neaktivno", "Pozadina", "Aktivno", "Visoko", "Nisko", "Gubitak", "Paleta", "Odbaci", "Prazno", "Naziv", // 360-383
+    "metoda", "lista", // 384-385
+    "Igre" // 386
   },
 
   { "Suomi", // Finnish
@@ -6899,14 +7089,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Tunniste", // 166
     "Osto", // 167
     "Hanki data", // 168
-    "MW oletusarvoiset askelvälit", // 169
+    "LW/MW oletusarvoiset askelvälit", // 169
     "Mandariini", // 170
     "Meri", // 171
     "Indigo", // 172
     "Akkumääritykset", // 173
     "Näytä jännite", // 174
     "Näytä prosentti", // 175
-    "RT pusku", // 176
+    "Näytä raaka RT", // 176
     "Pään asetukset", // 177
     "Ääniasetukset", // 178
     "Näyttöasetukset", // 179
@@ -6953,7 +7143,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Korjaa PI", // 220
     "Signaali", // 221
     "Hiljennä ääni\nskannauksen aikana", // 222
-    "ILMA", // 223
+    "VHF", // 223
     "5 sekunnin bandinäppäimen\npainallus", // 224
     "Virta pois", // 225
     "Näyttö pois", // 226
@@ -7081,7 +7271,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Vapauta kaikki\nohjaimet", // 348
     "Täysi asteikko", // 349
     "ARS display", // 350
-    "Päällä + morse" // 351
+    "Päällä + morse", // 351
+    "Lataa EiBi-aikataulu", // 352
+    "Ladataan", // 353
+    "Lataus epäonnistui", // 354
+    "PI squelch", // 355
+    "EON TA -vaihto", // 356
+    "Kiinteä", // 357
+    "Spektrin haku", "Vapaa", // 358-359
+    "Teemaeditori", "Tallenna", "Palauta", "Pohja", "Uusi", "Muokkaa", "Poista", "Yleiset", "Taajuus", "Signaali", "Ilmaisimet", "Pääväri", "Toissijainen", "Kehys", "Ei käytössä", "Tausta", "Aktiivinen", "Korkea", "Matala", "Katkos", "Paletti", "Hylkää", "Tyhjä", "Nimi", // 360-383
+    "menetelmä", "listaa", // 384-385
+    "Pelit" // 386
   },
 
   { "Dansk", // Danish
@@ -7253,14 +7453,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identifikator", // 166
     "Køb", // 167
     "Hent data", // 168
-    "MW-standardtrin", // 169
+    "LW/MW-standardtrin", // 169
     "Tangerine", // 170
     "Hav", // 171
     "Indigo", // 172
     "Batteriindstillinger", // 173
     "Vis spænding", // 174
     "Vis procent", // 175
-    "RT-buffering", // 176
+    "Vis rå RT", // 176
     "Hovedindstillinger", // 177
     "Lydindstillinger", // 178
     "Skærmindstillinger", // 179
@@ -7307,7 +7507,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Korrekt PI", // 220
     "Signal", // 221
     "Lyd dæmpet\nunder scanning", // 222
-    "LUFT", // 223
+    "VHF", // 223
     "5 sek. båndknap-tryk", // 224
     "Sluk", // 225
     "Skærm slukket", // 226
@@ -7435,7 +7635,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Slip alle\nbetjeningselementer", // 348
     "Fuldt udslag", // 349
     "ARS display", // 350
-    "Tændt + morse" // 351
+    "Tændt + morse", // 351
+    "Download EiBi-sendeplan", // 352
+    "Downloader", // 353
+    "Download mislykkedes", // 354
+    "PI squelch", // 355
+    "EON TA-skift", // 356
+    "Fast", // 357
+    "Scanner spektrum", "Fri", // 358-359
+    "Rediger tema", "Gem", "Nulstil", "Basis", "Ny", "Rediger", "Slet", "Generelt", "Frekvens", "Signal", "Indikatorer", "Primær", "Sekundær", "Ramme", "Inaktiv", "Baggrund", "Aktiv", "Høj", "Lav", "Udfald", "Palet", "Kassér", "Tom", "Navn", // 360-383
+    "metode", "lister", // 384-385
+    "Spil" // 386
   },
 
   { "Svenska", // Swedish
@@ -7607,14 +7817,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Identifikator", // 166
     "Köp", // 167
     "Få data", // 168
-    "MV standard\nsteglängd", // 169
+    "LV/MV standard\nsteglängd", // 169
     "Tangerine", // 170
     "Ocean", // 171
     "Indigo", // 172
     "Batterialternativ", // 173
     "Visa spänning", // 174
     "Visa procent", // 175
-    "RT buffring", // 176
+    "Visa rå RT", // 176
     "Huvudinställningar", // 177
     "Ljudinställningar", // 178
     "Skärminställningar", // 179
@@ -7661,7 +7871,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Korrekt PI", // 220
     "Signal", // 221
     "Tyst under\nskanning", // 222
-    "AIR", // 223
+    "VHF", // 223
     "5 sek. BAND-knapptryck", // 224
     "Stäng av", // 225
     "Stäng av skärm", // 226
@@ -7789,7 +7999,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Släpp alla\nreglage", // 348
     "Fullt utslag", // 349
     "ARS display", // 350
-    "På + morse" // 351
+    "På + morse", // 351
+    "Hämta EiBi-schema", // 352
+    "Hämtar", // 353
+    "Hämtning misslyckades", // 354
+    "PI brusspärr", // 355
+    "EON TA-växling", // 356
+    "Fast", // 357
+    "Skannar spektrum", "Fri", // 358-359
+    "Redigera tema", "Spara", "Återställ", "Bas", "Ny", "Redigera", "Ta bort", "Allmänt", "Frekvens", "Signal", "Indikatorer", "Primär", "Sekundär", "Ram", "Inaktiv", "Bakgrund", "Aktiv", "Hög", "Låg", "Bortfall", "Palett", "Förkasta", "Tom", "Namn", // 360-383
+    "metod", "listor", // 384-385
+    "Spel" // 386
   },
 
   { "Gaeilge", // Irish
@@ -7961,14 +8181,14 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Aitheantóir", // 166
     "Ceannach", // 167
     "Faigh sonraí", // 168
-    "Céimréim réamhshocraithe MW", // 169
+    "Céimréim réamhshocraithe LW/MW", // 169
     "Oráisteach", // 170
     "Aigéan", // 171
     "Indigó", // 172
     "Roghanna ceallraí", // 173
     "Taispeáin voltas", // 174
     "Taispeáin céatadán", // 175
-    "Maolánú RT", // 176
+    "Taispeáin RT amh", // 176
     "Príomhshocruithe", // 177
     "Socruithe fuaime", // 178
     "Socruithe taispeána", // 179
@@ -8015,7 +8235,7 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Ceartaigh PI", // 220
     "Comhartha", // 221
     "Múch an fhuaim\nle linn scanta", // 222
-    "AER", // 223
+    "VHF", // 223
     "Brúigh an cnaipe banna ar feadh 5 shoic.", // 224
     "Cumhacht as", // 225
     "Scáileán as", // 226
@@ -8143,7 +8363,17 @@ static const char* const myLanguage[23][352] PROGMEM = {
     "Scaoil na rialtáin\ngo léir", // 348
     "Lánscála", // 349
     "ARS display", // 350
-    "Air + morse" // 351
+    "Air + morse", // 351
+    "Íoslódáil sceideal EiBi", // 352
+    "Á íoslódáil", // 353
+    "Theip ar an íoslódáil", // 354
+    "Scuailse PI", // 355
+    "Athrú EON TA", // 356
+    "Socraithe", // 357
+    "Speictream á scanadh", "Saor", // 358-359
+    "Eagarthóir téama", "Sábháil", "Athshocraigh", "Bonn", "Nua", "Cuir in eagar", "Scrios", "Ginearálta", "Minicíocht", "Comhartha", "Táscairí", "Príomhúil", "Tánaisteach", "Fráma", "Neamhghníomhach", "Cúlra", "Gníomhach", "Ard", "Íseal", "Caillteanas", "Pailéad", "Cuir ar ceal", "Folamh", "Ainm", // 360-383
+    "modh", "liosta", // 384-385
+    "Cluichí" // 386
   }
 };
 #endif
