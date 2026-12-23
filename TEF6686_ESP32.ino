@@ -1291,6 +1291,18 @@ static void keepScreenDark() {                // parts of the firmware set the b
 
 // ===== TEFAccessible screen reader (ported from a9e5837 onto v3.0.0) =====
 static const char *speechBandName(byte b);
+static String speechAFCursorText() {
+  uint16_t f;
+  int net = AFCursorNetwork();
+  byte count = AFCursorCount();
+  String pos = speechTr(", ") + String(afcursor + 1) + speechTr(" of ") + String(count);
+  if (net == -2) return speechTr("A F list") + pos;
+  if (!AFCursorTarget(f)) return speechTr("empty");
+  String dec = String(f % 100 + 100).substring(1);
+  if (dec.endsWith("0")) dec.remove(1);
+  String mhz = String(f / 100) + (dec == "0" ? "" : "." + dec) + speechTr(" megahertz");
+  return (net >= 0 ? mhz + speechTr(", network") : mhz) + pos;
+}
 static String speechFrequencyText();
 static String speechFrequencyText() {
   if (band == BAND_FM || band == BAND_OIRT) {
@@ -3562,11 +3574,13 @@ void KeyUp() {
   if (afscreen && !scandxmode && !menu && !BWtune) {
     AFCursorMove(true);
     cuePosition(afcursor, AFCursorCount());
+    if (speechEnabled()) speak(speechAFCursorText());
     return;
   }
   if (rdsstatscreen && !scandxmode && !menu && !BWtune) {
     StatCursorMove(true);
     cuePosition(statgroup, STAT_NONE + 1);
+    if (speechEnabled()) speak(speechTr("Group ") + String(statgroup + 1));
     return;
   }
   if (scandxmode) {
@@ -3646,11 +3660,13 @@ void KeyDown() {
   if (afscreen && !scandxmode && !menu && !BWtune) {
     AFCursorMove(false);
     cuePosition(afcursor, AFCursorCount());
+    if (speechEnabled()) speak(speechAFCursorText());
     return;
   }
   if (rdsstatscreen && !scandxmode && !menu && !BWtune) {
     StatCursorMove(false);
     cuePosition(statgroup, STAT_NONE + 1);
+    if (speechEnabled()) speak(speechTr("Group ") + String(statgroup + 1));
     return;
   }
   if (scandxmode) {
