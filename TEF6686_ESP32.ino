@@ -236,7 +236,7 @@ byte amcodectcount;
 byte amgain;
 byte HighCutLevel;
 byte HighCutOffset;
-byte items[11] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7};  // the Device page count is set by BuildMenu()
+byte items[12] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7, 8};  // [SPEECHSETTINGS]=8 speech rows  // the Device page count is set by BuildMenu()
 byte iMSEQ;
 byte iMSset;
 byte language;
@@ -1663,6 +1663,49 @@ static String speechClockText() {
     if (mon >= 1 && mon <= 12 && day >= 1) t += ", " + String(day) + " " + speechTr(months[mon - 1]) + " " + String(2000 + yr);
   }
   return t;
+}
+
+// ---- SPEECHSETTINGS menu (self-contained; labels are hardcoded English, spoken via SpeechCapture) ----
+byte SpeechSettingCount() { return 8; }
+String SpeechSettingLabel(byte item) {
+  switch (item) {
+    case 0: return "Speech";
+    case 1: return "Rate";
+    case 2: return "Volume";
+    case 3: return "Voice";
+    case 4: return "Signal after tuning";
+    case 5: return "Hourly time";
+    case 6: return "Speech detail";
+    case 7: return "Screen curtain";
+  }
+  return "";
+}
+String SpeechSettingValue(byte item) {
+  switch (item) {
+    case 0: return speechEnabled() ? "on" : "off";
+    case 1: return String(speechRate());
+    case 2: return String(speechVolume()) + " percent";
+    case 3: return String("Voice ") + String(speechVariant() + 1);
+    case 4: return speechSignalAfterTune ? "on" : "off";
+    case 5: return speechHourly ? "on" : "off";
+    case 6: return speechBrief ? "brief" : "full";
+    case 7: return screenDarkSet ? "on" : "off";
+  }
+  return "";
+}
+void SpeechSettingAdjust(byte item) {
+  switch (item) {
+    case 0: speechSetEnabled(!speechEnabled()); speechSaveEnabled(); break;
+    case 1: { byte i = (speechRateIndex(speechRate()) + 1) % SPEECH_RATE_COUNT; speechSetRate(speechRates[i]); break; }
+    case 2: { byte i = (speechVolumeIndex(speechVolume()) + 1) % SPEECH_VOLUME_COUNT; speechSetVolume(speechVolumes[i]); break; }
+    case 3: { byte n = speechVariantCount(); if (n) speechSetVariant((SpeechVariant)((speechVariant() + 1) % n)); break; }
+    case 4: speechSignalAfterTune = !speechSignalAfterTune; break;
+    case 5: speechHourly = !speechHourly; break;
+    case 6: speechBrief = !speechBrief; break;
+    case 7: screenDarkSet = !screenDarkSet; saveScreenDark(); applyScreenDark(); break;
+  }
+  speechSaveSettings();
+  speechExtraSave();
 }
 
 static String speechDemodText() {

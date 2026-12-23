@@ -1,5 +1,9 @@
 #include "gui.h"
 #include "speech.h"
+extern byte SpeechSettingCount();
+extern String SpeechSettingLabel(byte item);
+extern String SpeechSettingValue(byte item);
+extern void SpeechSettingAdjust(byte item);
 #include "menugraphics.h"
 #include "spectrum.h"
 #include "theme_editor.h"
@@ -814,15 +818,25 @@ static const char* LongPSLabel() {
 void ShowOneLine(byte position, byte item, bool selected) {
   SpeechCapture speechLine(selected);
   MenuLineBackground(position, selected);
+  if (menupage == SPEECHSETTINGS) {
+    FullLineSprite.setTextDatum(TL_DATUM);
+    FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
+    SPK(FullLineSprite).drawString(SpeechSettingLabel(item), 6, 2);
+    FullLineSprite.setTextDatum(TR_DATUM);
+    FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
+    SPK(FullLineSprite).drawString(SpeechSettingValue(item), 298, 2);
+    FullLineSprite.pushSprite(8, 2 + position);
+    return;
+  }
 
   int setupLabel = SetupMenuLabel(menupage, item);
   if (setupLabel) {
     FullLineSprite.setTextDatum(TL_DATUM);
     FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-    FullLineSprite.drawString(FitSetupText(removeNewline(textUI(setupLabel)), 284 - FullLineSprite.textWidth(SetupMenuValue(menupage, item))), 6, 2);
+    SPK(FullLineSprite).drawString(FitSetupText(removeNewline(textUI(setupLabel)), 284 - FullLineSprite.textWidth(SetupMenuValue(menupage, item))), 6, 2);
     FullLineSprite.setTextDatum(TR_DATUM);
     FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-    FullLineSprite.drawString(SetupMenuValue(menupage, item), 298, 2);
+    SPK(FullLineSprite).drawString(SetupMenuValue(menupage, item), 298, 2);
     FullLineSprite.pushSprite(8, 2 + position);
     return;
   }
@@ -832,88 +846,88 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(177)), 152, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(177)), 152, 2);
           break;
 
         case AUDIOSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(20)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(20)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("dB", 298, 2);
+          SPK(FullLineSprite).drawString("dB", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((VolSet > 0 ? "+" : "") + String(VolSet, DEC), 258, 2);
+          SPK(FullLineSprite).drawString((VolSet > 0 ? "+" : "") + String(VolSet, DEC), 258, 2);
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(39)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(39)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(textUI(0), 298, 2);
+          SPK(FullLineSprite).drawString(textUI(0), 298, 2);
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(38)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(38)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (showrdserrors) {
-            case 0: FullLineSprite.drawString(textUI(30), 298, 2); break;
-            case 1: FullLineSprite.drawString(textUI(200), 298, 2); break;
-            case 2: FullLineSprite.drawString(textUI(201), 298, 2); break;
+            case 0: SPK(FullLineSprite).drawString(textUI(30), 298, 2); break;
+            case 1: SPK(FullLineSprite).drawString(textUI(200), 298, 2); break;
+            case 2: SPK(FullLineSprite).drawString(textUI(201), 298, 2); break;
           }
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(21)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(21)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("MHz", 298, 2);
+          SPK(FullLineSprite).drawString("MHz", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(ConverterSet, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(ConverterSet, DEC), 258, 2);
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(44)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(44)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((softmuteam ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((softmuteam ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(5)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(5)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((USBmode ? "RDS Spy" : "XDRGTK"), 298, 2);
+          SPK(FullLineSprite).drawString((USBmode ? "RDS Spy" : "XDRGTK"), 298, 2);
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(212)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(212)), 6, 2);
           break;
 
         case AUTOMEM:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(269)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(269)), 6, 2);
           break;
       }
       break;
@@ -923,105 +937,105 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(178)), 152, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(178)), 152, 2);
           break;
 
         case MAINSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(107)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(107)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((touchrotating ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((touchrotating ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case AUDIOSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(45)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(45)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(AudioFeedbackText(), 298, 2);
+          SPK(FullLineSprite).drawString(AudioFeedbackText(), 298, 2);
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(29)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(29)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(ContrastSet, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(ContrastSet, DEC), 258, 2);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("%", 298, 2);
+          SPK(FullLineSprite).drawString("%", 298, 2);
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(356)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(356)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((eontaswitch ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((eontaswitch ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(22)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(22)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("MHz", 298, 2);
+          SPK(FullLineSprite).drawString("MHz", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(LowEdgeSet / 10 + ConverterSet, DEC) + "." + String(LowEdgeSet % 10, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(LowEdgeSet / 10 + ConverterSet, DEC) + "." + String(LowEdgeSet % 10, DEC), 258, 2);
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(64)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(64)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          if (amnb != 0) FullLineSprite.drawString(String(amnb, DEC), 258, 2);
+          if (amnb != 0) SPK(FullLineSprite).drawString(String(amnb, DEC), 258, 2);
           if (amnb != 0) FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((amnb != 0 ? "%" : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((amnb != 0 ? "%" : textUI(30)), 298, 2);
           break;
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(51) + (wifi && WiFi.status() == WL_CONNECTED ? " IP: " + String(WiFi.localIP().toString()) : "")), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(51) + (wifi && WiFi.status() == WL_CONNECTED ? " IP: " + String(WiFi.localIP().toString()) : "")), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((wifi ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((wifi ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(209)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(209)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(scanstart + 1, DEC), 298, 2);
+          SPK(FullLineSprite).drawString(String(scanstart + 1, DEC), 298, 2);
           break;
 
         case AUTOMEM:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(264)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(264)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("MHz", 298, 2);
+          SPK(FullLineSprite).drawString("MHz", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(memstartfreq / 10 + ConverterSet, DEC) + "." + String(memstartfreq % 10, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(memstartfreq / 10 + ConverterSet, DEC) + "." + String(memstartfreq % 10, DEC), 258, 2);
           break;
       }
       break;
@@ -1031,109 +1045,109 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(179)), 152, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(179)), 152, 2);
           break;
 
         case MAINSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(75)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(75)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          if (tot != 0) FullLineSprite.drawString(String(tot), 258, 2);
+          if (tot != 0) SPK(FullLineSprite).drawString(String(tot), 258, 2);
           if (tot != 0) FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((tot != 0 ? textUI(80) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((tot != 0 ? textUI(80) : textUI(30)), 298, 2);
           break;
 
         case AUDIOSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(67)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(67)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((audiomode ? "MPX" : "Stereo"), 298, 2);
+          SPK(FullLineSprite).drawString((audiomode ? "MPX" : "Stereo"), 298, 2);
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(63)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(63)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((showmodulation ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((showmodulation ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(49)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(49)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           switch (radio.underscore) {
-            case 0: FullLineSprite.drawString(textUI(30), 298, 2); break;
-            case 1: FullLineSprite.drawString(textUI(50), 298, 2); break;
-            case 2: FullLineSprite.drawString(textUI(31), 298, 2); break;
+            case 0: SPK(FullLineSprite).drawString(textUI(30), 298, 2); break;
+            case 1: SPK(FullLineSprite).drawString(textUI(50), 298, 2); break;
+            case 2: SPK(FullLineSprite).drawString(textUI(31), 298, 2); break;
           }
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(23)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(23)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("MHz", 298, 2);
+          SPK(FullLineSprite).drawString("MHz", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(HighEdgeSet / 10 + ConverterSet, DEC) + "." + String(HighEdgeSet % 10, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(HighEdgeSet / 10 + ConverterSet, DEC) + "." + String(HighEdgeSet % 10, DEC), 258, 2);
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(97)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(97)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("dB", 298, 2);
+          SPK(FullLineSprite).drawString("dB", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((AMLevelOffset > 0 ? "+" : "") + String(AMLevelOffset, DEC), 258, 2);
+          SPK(FullLineSprite).drawString((AMLevelOffset > 0 ? "+" : "") + String(AMLevelOffset, DEC), 258, 2);
           break;
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(52)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(52)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(">", 298, 2);
+          SPK(FullLineSprite).drawString(">", 298, 2);
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(210)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(210)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(scanstop + 1, DEC), 298, 2);
+          SPK(FullLineSprite).drawString(String(scanstop + 1, DEC), 298, 2);
           break;
 
         case AUTOMEM:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(265)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(265)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("MHz", 298, 2);
+          SPK(FullLineSprite).drawString("MHz", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(memstopfreq / 10 + ConverterSet, DEC) + "." + String(memstopfreq % 10, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(memstopfreq / 10 + ConverterSet, DEC) + "." + String(memstopfreq % 10, DEC), 258, 2);
           break;
       }
       break;
@@ -1143,13 +1157,13 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(180)), 152, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(180)), 152, 2);
           break;
 
         case MAINSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(62)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(62)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
@@ -1159,89 +1173,89 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case AUDIOSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(25)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(25)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          if (StereoLevel != 0) FullLineSprite.drawString(String(StereoLevel, DEC), 258, 2);
+          if (StereoLevel != 0) SPK(FullLineSprite).drawString(String(StereoLevel, DEC), 258, 2);
           if (StereoLevel != 0) FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((StereoLevel != 0 ? "dBμV" : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((StereoLevel != 0 ? "dBμV" : textUI(30)), 298, 2);
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(91)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(91)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          if (screensaverset) FullLineSprite.drawString(String(screensaverOptions[screensaverset], DEC), 258, 2);
+          if (screensaverset) SPK(FullLineSprite).drawString(String(screensaverOptions[screensaverset], DEC), 258, 2);
           if (screensaverset) FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((screensaverset ? textUI(92) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((screensaverset ? textUI(92) : textUI(30)), 298, 2);
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(60)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(60)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((radio.rds.filter ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((radio.rds.filter ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(24)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(24)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("dB", 298, 2);
+          SPK(FullLineSprite).drawString("dB", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((LevelOffset > 0 ? "+" : "") + String(LevelOffset, DEC), 258, 2);
+          SPK(FullLineSprite).drawString((LevelOffset > 0 ? "+" : "") + String(LevelOffset, DEC), 258, 2);
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(59)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(59)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((showSWMIBand ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((showSWMIBand ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(58)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(58)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((wifi && WiFi.status() == WL_CONNECTED ? String(WiFi.localIP()[0]) + "." + String(WiFi.localIP()[1]) + "." + String(WiFi.localIP()[2]) + "." + String(subnetclient, DEC) : "-"), 298, 2);
+          SPK(FullLineSprite).drawString((wifi && WiFi.status() == WL_CONNECTED ? String(WiFi.localIP()[0]) + "." + String(WiFi.localIP()[1]) + "." + String(WiFi.localIP()[2]) + "." + String(subnetclient, DEC) : "-"), 298, 2);
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(211)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(211)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(92)), 298, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(92)), 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((scanhold == 0 ? "0.5" : String(scanhold, DEC)), 258, 2);
+          SPK(FullLineSprite).drawString((scanhold == 0 ? "0.5" : String(scanhold, DEC)), 258, 2);
           break;
 
         case AUTOMEM:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(266)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(266)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(memstartpos + 1, DEC), 298, 2);
+          SPK(FullLineSprite).drawString(String(memstartpos + 1, DEC), 298, 2);
           break;
       }
       break;
@@ -1251,111 +1265,111 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(181)), 152, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(181)), 152, 2);
           break;
 
         case MAINSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(37)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(37)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("dBμV", 298, 2);
+          SPK(FullLineSprite).drawString("dBμV", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(fmagc, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(fmagc, DEC), 258, 2);
           break;
 
         case AUDIOSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(26)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(26)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(HighCutLevel * 100, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(HighCutLevel * 100, DEC), 258, 2);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("Hz", 298, 2);
+          SPK(FullLineSprite).drawString("Hz", 298, 2);
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(74)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(74)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (poweroptions) {
-            case LCD_OFF: FullLineSprite.drawString(textUI(76), 298, 2); break;
-            case LCD_BRIGHTNESS_1_PERCENT: FullLineSprite.drawString(textUI(94), 298, 2); break;
-            case LCD_BRIGHTNESS_A_QUARTER: FullLineSprite.drawString(textUI(95), 298, 2); break;
-            case LCD_BRIGHTNESS_HALF: FullLineSprite.drawString(textUI(96), 298, 2); break;
+            case LCD_OFF: SPK(FullLineSprite).drawString(textUI(76), 298, 2); break;
+            case LCD_BRIGHTNESS_1_PERCENT: SPK(FullLineSprite).drawString(textUI(94), 298, 2); break;
+            case LCD_BRIGHTNESS_A_QUARTER: SPK(FullLineSprite).drawString(textUI(95), 298, 2); break;
+            case LCD_BRIGHTNESS_HALF: SPK(FullLineSprite).drawString(textUI(96), 298, 2); break;
           }
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(61)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(61)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((radio.rds.pierrors ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((radio.rds.pierrors ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(28)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(28)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("dBμV", 298, 2);
+          SPK(FullLineSprite).drawString("dBμV", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(LowLevelSet, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(LowLevelSet, DEC), 258, 2);
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(185)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(185)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          if (amcodect != 0) FullLineSprite.drawString(String(amcodect, DEC), 258, 2);
+          if (amcodect != 0) SPK(FullLineSprite).drawString(String(amcodect, DEC), 258, 2);
           if (amcodect != 0) FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((amcodect != 0 ? "%" : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((amcodect != 0 ? "%" : textUI(30)), 298, 2);
           break;
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(271)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(271)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(stationlistid, DEC), 298, 2);
+          SPK(FullLineSprite).drawString(String(stationlistid, DEC), 298, 2);
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(216)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(216)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((scanmem ? textUI(218) : textUI(217)), 298, 2);
+          SPK(FullLineSprite).drawString((scanmem ? textUI(218) : textUI(217)), 298, 2);
           break;
 
         case AUTOMEM:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(267)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(267)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(memstoppos + 1, DEC), 298, 2);
+          SPK(FullLineSprite).drawString(String(memstoppos + 1, DEC), 298, 2);
           break;
       }
       break;
@@ -1365,115 +1379,115 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(182)), 152, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(182)), 152, 2);
           break;
 
         case MAINSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(198)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(198)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("dBμV", 298, 2);
+          SPK(FullLineSprite).drawString("dBμV", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(amagc, DEC), 258, 2);
+          SPK(FullLineSprite).drawString(String(amagc, DEC), 258, 2);
           break;
 
         case AUDIOSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(27)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(27)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          if (HighCutOffset != 0) FullLineSprite.drawString(String(HighCutOffset, DEC), 258, 2);
+          if (HighCutOffset != 0) SPK(FullLineSprite).drawString(String(HighCutOffset, DEC), 258, 2);
           if (HighCutOffset != 0) FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((HighCutOffset != 0 ? "dBμV" : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((HighCutOffset != 0 ? "dBμV" : textUI(30)), 298, 2);
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(173)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(173)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (batteryoptions) {
-            case BATTERY_NONE: FullLineSprite.drawString(textUI(30), 298, 2); break;
-            case BATTERY_VALUE: FullLineSprite.drawString(textUI(174), 298, 2); break;
-            case BATTERY_PERCENT: FullLineSprite.drawString(textUI(175), 298, 2); break;
+            case BATTERY_NONE: SPK(FullLineSprite).drawString(textUI(30), 298, 2); break;
+            case BATTERY_VALUE: SPK(FullLineSprite).drawString(textUI(174), 298, 2); break;
+            case BATTERY_PERCENT: SPK(FullLineSprite).drawString(textUI(175), 298, 2); break;
           }
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(99)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(99)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (af) {
-            case 0: FullLineSprite.drawString(textUI(30), 298, 2); break;
-            case 1: FullLineSprite.drawString(String(textUI(31)) + " / REG " + String(textUI(31)), 298, 2); break;
-            case 2: FullLineSprite.drawString(String(textUI(31)) + " / REG " + String(textUI(30)), 298, 2); break;
+            case 0: SPK(FullLineSprite).drawString(textUI(30), 298, 2); break;
+            case 1: SPK(FullLineSprite).drawString(String(textUI(31)) + " / REG " + String(textUI(31)), 298, 2); break;
+            case 2: SPK(FullLineSprite).drawString(String(textUI(31)) + " / REG " + String(textUI(30)), 298, 2); break;
           }
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(43)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(43)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((softmutefm ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((softmutefm ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(187)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(187)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(amcodectcount, DEC), 298, 2);
+          SPK(FullLineSprite).drawString(String(amcodectcount, DEC), 298, 2);
           break;
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(205)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(205)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((XDRGTKMuteScreen ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((XDRGTKMuteScreen ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(219)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(219)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           switch (scancancel) {
-            case OFF: FullLineSprite.drawString(textUI(30), 298, 2); break;
-            case CORRECTPI: FullLineSprite.drawString(textUI(220), 298, 2); break;
-            case SIGNAL: FullLineSprite.drawString(textUI(221), 298, 2); break;
+            case OFF: SPK(FullLineSprite).drawString(textUI(30), 298, 2); break;
+            case CORRECTPI: SPK(FullLineSprite).drawString(textUI(220), 298, 2); break;
+            case SIGNAL: SPK(FullLineSprite).drawString(textUI(221), 298, 2); break;
           }
           break;
 
         case AUTOMEM:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(268)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(268)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((mempionly ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((mempionly ? textUI(31) : textUI(30)), 298, 2);
           break;
       }
       break;
@@ -1483,115 +1497,115 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(183)), 152, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(183)), 152, 2);
           break;
 
         case MAINSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(100)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(100)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (bandFM) {
-            case FM_BAND_ALL: FullLineSprite.drawString(textUI(105) + String(",") + textUI(106), 298, 2); break;
-            case FM_BAND_OIRT: FullLineSprite.drawString(textUI(106), 298, 2); break;
-            case FM_BAND_FM: FullLineSprite.drawString(textUI(105), 298, 2); break;
-            case FM_BAND_NONE: FullLineSprite.drawString(textUI(83), 298, 2); break;
+            case FM_BAND_ALL: SPK(FullLineSprite).drawString(textUI(105) + String(",") + textUI(106), 298, 2); break;
+            case FM_BAND_OIRT: SPK(FullLineSprite).drawString(textUI(106), 298, 2); break;
+            case FM_BAND_FM: SPK(FullLineSprite).drawString(textUI(105), 298, 2); break;
+            case FM_BAND_NONE: SPK(FullLineSprite).drawString(textUI(83), 298, 2); break;
           }
           break;
 
         case AUDIOSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(199)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(199)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          if (fmdeemphasis != DEEMPHASIS_NONE) FullLineSprite.drawString(String((fmdeemphasis == DEEMPHASIS_50 ? FM_DEEMPHASIS_50 : FM_DEEMPHASIS_75), DEC), 258, 2);
+          if (fmdeemphasis != DEEMPHASIS_NONE) SPK(FullLineSprite).drawString(String((fmdeemphasis == DEEMPHASIS_50 ? FM_DEEMPHASIS_50 : FM_DEEMPHASIS_75), DEC), 258, 2);
           if (fmdeemphasis != DEEMPHASIS_NONE) FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((fmdeemphasis != DEEMPHASIS_NONE ? "μs" : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((fmdeemphasis != DEEMPHASIS_NONE ? "μs" : textUI(30)), 298, 2);
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(98)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(98)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(unitString[unit], 298, 2);
+          SPK(FullLineSprite).drawString(unitString[unit], 298, 2);
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(176)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(176)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((radio.rds.rtbuffer ? textUI(30) : textUI(31)), 298, 2);
+          SPK(FullLineSprite).drawString((radio.rds.rtbuffer ? textUI(30) : textUI(31)), 298, 2);
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(65)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(65)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          if (fmnb != 0) FullLineSprite.drawString(String(fmnb, DEC), 258, 2);
+          if (fmnb != 0) SPK(FullLineSprite).drawString(String(fmnb, DEC), 258, 2);
           if (fmnb != 0) FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((fmnb != 0 ? "%" : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((fmnb != 0 ? "%" : textUI(30)), 298, 2);
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(36)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(36)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          if (amgain != 0) FullLineSprite.drawString(String(amgain, DEC), 258, 2);
+          if (amgain != 0) SPK(FullLineSprite).drawString(String(amgain, DEC), 258, 2);
           if (amgain != 0) FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((amgain != 0 ? "dB" : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((amgain != 0 ? "dB" : textUI(30)), 298, 2);
           break;
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(298)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(298)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(UTCoffsetText(NTPoffsetSeconds()), 298, 2);
+          SPK(FullLineSprite).drawString(UTCoffsetText(NTPoffsetSeconds()), 298, 2);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("GMT", 292 - FullLineSprite.textWidth(UTCoffsetText(NTPoffsetSeconds())), 2);  // keeps clear of +12:45
+          SPK(FullLineSprite).drawString("GMT", 292 - FullLineSprite.textWidth(UTCoffsetText(NTPoffsetSeconds())), 2);  // keeps clear of +12:45
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(222)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(222)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((scanmute ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((scanmute ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case AUTOMEM:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(278)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(278)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (memdoublepi) {
-            case MEMPI_OFF: FullLineSprite.drawString(textUI(30), 298, 2); break;
-            case MEMPI_RANGE: FullLineSprite.drawString(textUI(279), 298, 2); break;
-            default: FullLineSprite.drawString(textUI(280), 298, 2); break;
+            case MEMPI_OFF: SPK(FullLineSprite).drawString(textUI(30), 298, 2); break;
+            case MEMPI_RANGE: SPK(FullLineSprite).drawString(textUI(279), 298, 2); break;
+            default: SPK(FullLineSprite).drawString(textUI(280), 298, 2); break;
           }
           break;
       }
@@ -1602,105 +1616,105 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(213)), 152, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(213)), 152, 2);
           break;
 
         case AUDIOSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(355)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(355)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((pisquelch ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((pisquelch ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case MAINSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(101)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(101)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(AMBandText(), 298, 2);
+          SPK(FullLineSprite).drawString(AMBandText(), 298, 2);
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(262)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(262)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((showclock ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((showclock ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(215)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(215)), 6, 2);
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((radio.rds.sortaf ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((radio.rds.sortaf ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(90)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(90)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("kHz", 298, 2);
+          SPK(FullLineSprite).drawString("kHz", 298, 2);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (fmdefaultstepsize) {
-            case 0: FullLineSprite.drawString(String(FREQ_FM_STEP_50K * 10, DEC), 258, 2); break;
-            case 1: FullLineSprite.drawString(String(FREQ_FM_STEP_100K * 10, DEC), 258, 2); break;
-            case 2: FullLineSprite.drawString(String(FREQ_FM_STEP_200K * 10, DEC), 258, 2); break;
+            case 0: SPK(FullLineSprite).drawString(String(FREQ_FM_STEP_50K * 10, DEC), 258, 2); break;
+            case 1: SPK(FullLineSprite).drawString(String(FREQ_FM_STEP_100K * 10, DEC), 258, 2); break;
+            case 2: SPK(FullLineSprite).drawString(String(FREQ_FM_STEP_200K * 10, DEC), 258, 2); break;
           }
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(169)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(169)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((lwmwstepsize ? "10" : "9"), 258, 2);
+          SPK(FullLineSprite).drawString((lwmwstepsize ? "10" : "9"), 258, 2);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString("kHz", 298, 2);
+          SPK(FullLineSprite).drawString("kHz", 298, 2);
           break;
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(297)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(297)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((autoDST ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((autoDST ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(296)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(296)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((autolog ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((autolog ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case AUTOMEM:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(82)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(82)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(fmscansens), 298, 2);
+          SPK(FullLineSprite).drawString(String(fmscansens), 298, 2);
           break;
       }
       break;
@@ -1710,89 +1724,89 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(270)), 152, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(270)), 152, 2);
           break;
 
         case MAINSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(224)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(224)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           switch (longbandpress) {
-            case STANDBY: FullLineSprite.drawString(textUI(225), 298, 2); break;
-            case SCREENOFF: FullLineSprite.drawString(textUI(226), 298, 2); break;
-            default: FullLineSprite.drawString(textUI(227), 298, 2); break;
+            case STANDBY: SPK(FullLineSprite).drawString(textUI(225), 298, 2); break;
+            case SCREENOFF: SPK(FullLineSprite).drawString(textUI(226), 298, 2); break;
+            default: SPK(FullLineSprite).drawString(textUI(227), 298, 2); break;
           }
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(77)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(77)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(ThemeName(CurrentTheme), 298, 2);
+          SPK(FullLineSprite).drawString(ThemeName(CurrentTheme), 298, 2);
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(203)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(203)), 6, 2);
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (radio.rds.fastps) {
-            case 0: FullLineSprite.drawString(textUI(30), 298, 2); break;
-            case 1: FullLineSprite.drawString(textUI(260), 298, 2); break;
-            case 2: FullLineSprite.drawString(textUI(261), 298, 2); break;
+            case 0: SPK(FullLineSprite).drawString(textUI(30), 298, 2); break;
+            case 1: SPK(FullLineSprite).drawString(textUI(260), 298, 2); break;
+            case 2: SPK(FullLineSprite).drawString(textUI(261), 298, 2); break;
           }
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(206)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(206)), 6, 2);
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((fmsi ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((fmsi ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(82)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(82)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(amscansens), 298, 2);
+          SPK(FullLineSprite).drawString(String(amscansens), 298, 2);
           break;
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(93)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(93)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((clockampm ? "12" : "24"), 298, 2);
+          SPK(FullLineSprite).drawString((clockampm ? "12" : "24"), 298, 2);
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(281)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(281)), 6, 2);
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((scanholdonsignal ? textUI(31) : textUI(30)), 298, 2);
+          SPK(FullLineSprite).drawString((scanholdonsignal ? textUI(31) : textUI(30)), 298, 2);
           break;
 
         case AUTOMEM:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(276)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(276)), 6, 2);
           break;
       }
       break;
@@ -1802,82 +1816,82 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(386)), 152, 2);
+          SPK(FullLineSprite).drawString("Speech", 152, 2);
           break;
 
         case MAINSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(46)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(46)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           switch (radio.rds.region) {
-            case 0: FullLineSprite.drawString(textUI(47), 298, 2); break;
-            case 1: FullLineSprite.drawString(String(textUI(48)) + " DB", 298, 2); break;
-            case 2: FullLineSprite.drawString(textUI(48), 298, 2); break;
-            case 3: FullLineSprite.drawString(textUI(300), 298, 2); break;
+            case 0: SPK(FullLineSprite).drawString(textUI(47), 298, 2); break;
+            case 1: SPK(FullLineSprite).drawString(String(textUI(48)) + " DB", 298, 2); break;
+            case 2: SPK(FullLineSprite).drawString(textUI(48), 298, 2); break;
+            case 3: SPK(FullLineSprite).drawString(textUI(300), 298, 2); break;
           }
           break;
 
         case AMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(352)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(352)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(EibiSeason(), 298, 2);
+          SPK(FullLineSprite).drawString(EibiSeason(), 298, 2);
           break;
 
         case DISPLAYSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(85)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(85)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(FreqFont[freqfont], 298, 2);
+          SPK(FullLineSprite).drawString(FreqFont[freqfont], 298, 2);
           break;
 
         case RDSSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(263)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(263)), 6, 2);
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(LongPSLabel(), 298, 2);
+          SPK(FullLineSprite).drawString(LongPSLabel(), 298, 2);
           break;
 
         case FMSETTINGS:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(82)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(82)), 6, 2);
 
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString(String(fmscansens), 298, 2);
+          SPK(FullLineSprite).drawString(String(fmscansens), 298, 2);
           break;
 
 
         case CONNECTIVITY:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(41)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(41)), 6, 2);
 
           char PICT[5];
           sprintf(PICT, "%04X", radio.rds.PICTlock);
           FullLineSprite.setTextDatum(TR_DATUM);
           FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          FullLineSprite.drawString((radio.rds.PICTlock == 0 ? textUI(30) : textUI(31)), 298, 2);
+          SPK(FullLineSprite).drawString((radio.rds.PICTlock == 0 ? textUI(30) : textUI(31)), 298, 2);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString((radio.rds.PICTlock != 0 ? String(PICT) : ""), 258, 2);
+          SPK(FullLineSprite).drawString((radio.rds.PICTlock != 0 ? String(PICT) : ""), 258, 2);
           break;
 
         case DXMODE:
           FullLineSprite.setTextDatum(TL_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          FullLineSprite.drawString(removeNewline(textUI(292)), 6, 2);
+          SPK(FullLineSprite).drawString(removeNewline(textUI(292)), 6, 2);
           break;
       }
       break;
@@ -1907,9 +1921,9 @@ void ShowOneButton(byte item, bool selected) {
   if (setupLabel) {
     PSSprite.setTextDatum(TC_DATUM);
     PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-    PSSprite.drawString(shortLine(removeNewline(textUI(setupLabel))), 75, 1);
+    SPK(PSSprite).drawString(shortLine(removeNewline(textUI(setupLabel))), 75, 1);
     PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-    PSSprite.drawString(shortLine(SetupMenuValue(menupage, item)), 75, 15);
+    SPK(PSSprite).drawString(shortLine(SetupMenuValue(menupage, item)), 75, 15);
   } else
   switch (item) {
     case 0:
@@ -1917,86 +1931,86 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(177))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(177))), 75, 8);
           break;
 
         case AUDIOSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(20))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(20))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("dB", 77, 15);
+          SPK(PSSprite).drawString("dB", 77, 15);
           PSSprite.setTextDatum(TR_DATUM);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((VolSet > 0 ? "+" : "") + String(VolSet, DEC), 73, 15);
+          SPK(PSSprite).drawString((VolSet > 0 ? "+" : "") + String(VolSet, DEC), 73, 15);
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(39))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(39))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(textUI(0), 75, 15);
+          SPK(PSSprite).drawString(textUI(0), 75, 15);
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(38))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(38))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (showrdserrors) {
-            case 0: PSSprite.drawString(textUI(30), 75, 15); break;
-            case 1: PSSprite.drawString(textUI(200), 75, 15); break;
-            case 2: PSSprite.drawString(textUI(201), 75, 15); break;
+            case 0: SPK(PSSprite).drawString(textUI(30), 75, 15); break;
+            case 1: SPK(PSSprite).drawString(textUI(200), 75, 15); break;
+            case 2: SPK(PSSprite).drawString(textUI(201), 75, 15); break;
           }
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(21))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(21))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("MHz", 77, 15);
+          SPK(PSSprite).drawString("MHz", 77, 15);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
-          PSSprite.drawString(String(ConverterSet, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(ConverterSet, DEC), 73, 15);
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(44))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(44))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((softmuteam ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((softmuteam ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(5))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(5))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((USBmode ? "RDS Spy" : "XDRGTK"), 75, 15);
+          SPK(PSSprite).drawString((USBmode ? "RDS Spy" : "XDRGTK"), 75, 15);
           break;
 
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(212))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(212))), 75, 8);
           break;
 
         case AUTOMEM:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(269))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(269))), 75, 8);
           break;
       }
       break;
@@ -2005,109 +2019,109 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(178))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(178))), 75, 8);
           break;
 
         case MAINSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(107))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(107))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((touchrotating ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((touchrotating ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case AUDIOSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(45))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(45))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(AudioFeedbackText(), 75, 15);
+          SPK(PSSprite).drawString(AudioFeedbackText(), 75, 15);
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(29))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(29))), 75, 1);
 
           PSSprite.setTextDatum(TR_DATUM);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(ContrastSet, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(ContrastSet, DEC), 73, 15);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
           PSSprite.setTextDatum(TL_DATUM);
-          PSSprite.drawString("%", 77, 15);
+          SPK(PSSprite).drawString("%", 77, 15);
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(356))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(356))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((eontaswitch ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((eontaswitch ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(22))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(22))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("MHz", 77, 15);
+          SPK(PSSprite).drawString("MHz", 77, 15);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
-          PSSprite.drawString(String(LowEdgeSet / 10 + ConverterSet, DEC) + "." + String(LowEdgeSet % 10, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(LowEdgeSet / 10 + ConverterSet, DEC) + "." + String(LowEdgeSet % 10, DEC), 73, 15);
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(64))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(64))), 75, 1);
 
           if (amnb == 0) {
             PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             PSSprite.setTextDatum(TR_DATUM);
             PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            PSSprite.drawString(String(amnb, DEC), 73, 15);
+            SPK(PSSprite).drawString(String(amnb, DEC), 73, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TL_DATUM);
-            PSSprite.drawString("%", 77, 15);
+            SPK(PSSprite).drawString("%", 77, 15);
           }
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(wifi && WiFi.status() == WL_CONNECTED ? " IP: " + String(WiFi.localIP().toString()) : textUI(51))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(wifi && WiFi.status() == WL_CONNECTED ? " IP: " + String(WiFi.localIP().toString()) : textUI(51))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((wifi ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((wifi ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(209))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(209))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(scanstart + 1, DEC), 75, 15);
+          SPK(PSSprite).drawString(String(scanstart + 1, DEC), 75, 15);
           break;
 
         case AUTOMEM:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(264))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(264))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("MHz", 77, 15);
+          SPK(PSSprite).drawString("MHz", 77, 15);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
-          PSSprite.drawString(String(memstartfreq / 10 + ConverterSet, DEC) + "." + String(memstartfreq % 10, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(memstartfreq / 10 + ConverterSet, DEC) + "." + String(memstartfreq % 10, DEC), 73, 15);
           break;
       }
       break;
@@ -2117,110 +2131,110 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(179))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(179))), 75, 8);
           break;
 
         case MAINSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(75))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(75))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           if (tot == 0) {
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             PSSprite.setTextDatum(TR_DATUM);
-            PSSprite.drawString(String(tot), 73, 15);
+            SPK(PSSprite).drawString(String(tot), 73, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TL_DATUM);
-            PSSprite.drawString(textUI(80), 77, 15);
+            SPK(PSSprite).drawString(textUI(80), 77, 15);
           }
           break;
 
         case AUDIOSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(67))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(67))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((audiomode ? "MPX" : "Stereo"), 75, 15);
+          SPK(PSSprite).drawString((audiomode ? "MPX" : "Stereo"), 75, 15);
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(63))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(63))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((showmodulation ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((showmodulation ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(49))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(49))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           switch (radio.underscore) {
-            case 0: PSSprite.drawString(textUI(30), 75, 15); break;
-            case 1: PSSprite.drawString(textUI(50), 75, 15); break;
-            case 2: PSSprite.drawString(textUI(31), 75, 15); break;
+            case 0: SPK(PSSprite).drawString(textUI(30), 75, 15); break;
+            case 1: SPK(PSSprite).drawString(textUI(50), 75, 15); break;
+            case 2: SPK(PSSprite).drawString(textUI(31), 75, 15); break;
           }
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(23))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(23))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("MHz", 77, 15);
+          SPK(PSSprite).drawString("MHz", 77, 15);
           PSSprite.setTextDatum(TR_DATUM);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(HighEdgeSet / 10 + ConverterSet, DEC) + "." + String(HighEdgeSet % 10, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(HighEdgeSet / 10 + ConverterSet, DEC) + "." + String(HighEdgeSet % 10, DEC), 73, 15);
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(97))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(97))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("dB", 77, 15);
+          SPK(PSSprite).drawString("dB", 77, 15);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
-          PSSprite.drawString((AMLevelOffset > 0 ? "+" : "") + String(AMLevelOffset, DEC), 73, 15);
+          SPK(PSSprite).drawString((AMLevelOffset > 0 ? "+" : "") + String(AMLevelOffset, DEC), 73, 15);
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(52))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(52))), 75, 8);
 
           break;
 
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(210))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(210))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(scanstop + 1, DEC), 75, 15);
+          SPK(PSSprite).drawString(String(scanstop + 1, DEC), 75, 15);
           break;
 
         case AUTOMEM:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(265))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(265))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("MHz", 77, 15);
+          SPK(PSSprite).drawString("MHz", 77, 15);
           PSSprite.setTextDatum(TR_DATUM);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(memstopfreq / 10 + ConverterSet, DEC) + "." + String(memstopfreq % 10, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(memstopfreq / 10 + ConverterSet, DEC) + "." + String(memstopfreq % 10, DEC), 73, 15);
           break;
       }
       break;
@@ -2230,13 +2244,13 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(180))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(180))), 75, 8);
           break;
 
         case MAINSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(62))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(62))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           DrawSquelchMode(PSSprite, 75, 15, TC_DATUM);
@@ -2245,97 +2259,97 @@ void ShowOneButton(byte item, bool selected) {
         case AUDIOSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(25))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(25))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           if (StereoLevel == 0) {
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             PSSprite.setTextDatum(TR_DATUM);
-            PSSprite.drawString(String(StereoLevel, DEC), 73, 15);
+            SPK(PSSprite).drawString(String(StereoLevel, DEC), 73, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TL_DATUM);
-            PSSprite.drawString("dBμV", 77, 15);
+            SPK(PSSprite).drawString("dBμV", 77, 15);
           }
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(91))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(91))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           if (!screensaverset) {
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             PSSprite.setTextDatum(TR_DATUM);
-            PSSprite.drawString(String(screensaverOptions[screensaverset], DEC), 73, 15);
+            SPK(PSSprite).drawString(String(screensaverOptions[screensaverset], DEC), 73, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TL_DATUM);
-            PSSprite.drawString(textUI(92), 77, 15);
+            SPK(PSSprite).drawString(textUI(92), 77, 15);
           }
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(60))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(60))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((radio.rds.filter ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((radio.rds.filter ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(24))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(24))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("dB", 77, 15);
+          SPK(PSSprite).drawString("dB", 77, 15);
           PSSprite.setTextDatum(TR_DATUM);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((LevelOffset > 0 ? "+" : "") + String(LevelOffset, DEC), 73, 15);
+          SPK(PSSprite).drawString((LevelOffset > 0 ? "+" : "") + String(LevelOffset, DEC), 73, 15);
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(59))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(59))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((showSWMIBand ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((showSWMIBand ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(58))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(58))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((wifi && WiFi.status() == WL_CONNECTED ? String(WiFi.localIP()[0]) + "." + String(WiFi.localIP()[1]) + "." + String(WiFi.localIP()[2]) + "." + String(subnetclient, DEC) : "-"), 75, 15);
+          SPK(PSSprite).drawString((wifi && WiFi.status() == WL_CONNECTED ? String(WiFi.localIP()[0]) + "." + String(WiFi.localIP()[1]) + "." + String(WiFi.localIP()[2]) + "." + String(subnetclient, DEC) : "-"), 75, 15);
           break;
 
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(211))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(211))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(removeNewline(textUI(92)), 77, 15);
+          SPK(PSSprite).drawString(removeNewline(textUI(92)), 77, 15);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
-          PSSprite.drawString((scanhold == 0 ? "0.5" : String(scanhold, DEC)), 73, 15);
+          SPK(PSSprite).drawString((scanhold == 0 ? "0.5" : String(scanhold, DEC)), 73, 15);
           break;
 
         case AUTOMEM:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(266))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(266))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(memstartpos + 1, DEC), 75, 15);
+          SPK(PSSprite).drawString(String(memstartpos + 1, DEC), 75, 15);
           break;
       }
       break;
@@ -2345,114 +2359,114 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(181))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(181))), 75, 8);
           break;
 
         case MAINSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(37))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(37))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("dBμV", 77, 15);
+          SPK(PSSprite).drawString("dBμV", 77, 15);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
-          PSSprite.drawString(String(fmagc, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(fmagc, DEC), 73, 15);
           break;
 
         case AUDIOSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(26))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(26))), 75, 1);
 
           PSSprite.setTextDatum(TR_DATUM);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(HighCutLevel * 100, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(HighCutLevel * 100, DEC), 73, 15);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
           PSSprite.setTextDatum(TL_DATUM);
-          PSSprite.drawString("Hz", 77, 15);
+          SPK(PSSprite).drawString("Hz", 77, 15);
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(74))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(74))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (poweroptions) {
-            case LCD_OFF: PSSprite.drawString(textUI(76), 75, 15); break;
-            case LCD_BRIGHTNESS_1_PERCENT: PSSprite.drawString(textUI(94), 75, 15); break;
-            case LCD_BRIGHTNESS_A_QUARTER: PSSprite.drawString(textUI(95), 75, 15); break;
-            case LCD_BRIGHTNESS_HALF: PSSprite.drawString(textUI(96), 75, 15); break;
+            case LCD_OFF: SPK(PSSprite).drawString(textUI(76), 75, 15); break;
+            case LCD_BRIGHTNESS_1_PERCENT: SPK(PSSprite).drawString(textUI(94), 75, 15); break;
+            case LCD_BRIGHTNESS_A_QUARTER: SPK(PSSprite).drawString(textUI(95), 75, 15); break;
+            case LCD_BRIGHTNESS_HALF: SPK(PSSprite).drawString(textUI(96), 75, 15); break;
           }
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(61))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(61))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((radio.rds.pierrors ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((radio.rds.pierrors ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(28))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(28))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("dBμV", 77, 15);
+          SPK(PSSprite).drawString("dBμV", 77, 15);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
-          PSSprite.drawString(String(LowLevelSet, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(LowLevelSet, DEC), 73, 15);
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(185))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(185))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           if (amcodect == 0) {
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             PSSprite.setTextDatum(TR_DATUM);
-            PSSprite.drawString(String(amcodect, DEC), 73, 15);
+            SPK(PSSprite).drawString(String(amcodect, DEC), 73, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TL_DATUM);
-            PSSprite.drawString("%", 77, 15);
+            SPK(PSSprite).drawString("%", 77, 15);
           }
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(271))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(271))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(stationlistid, DEC), 75, 15);
+          SPK(PSSprite).drawString(String(stationlistid, DEC), 75, 15);
           break;
 
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(216))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(216))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((scanmem ? textUI(218) : textUI(217)), 75, 15);
+          SPK(PSSprite).drawString((scanmem ? textUI(218) : textUI(217)), 75, 15);
           break;
 
         case AUTOMEM:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(267))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(267))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(memstoppos + 1, DEC), 75, 15);
+          SPK(PSSprite).drawString(String(memstoppos + 1, DEC), 75, 15);
           break;
       }
       break;
@@ -2462,114 +2476,114 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(182))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(182))), 75, 8);
           break;
 
         case MAINSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(198))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(198))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("dBμV", 77, 15);
+          SPK(PSSprite).drawString("dBμV", 77, 15);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
-          PSSprite.drawString(String(amagc, DEC), 73, 15);
+          SPK(PSSprite).drawString(String(amagc, DEC), 73, 15);
           break;
 
         case AUDIOSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(27))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(27))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           if (HighCutOffset == 0) {
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             PSSprite.setTextDatum(TR_DATUM);
-            PSSprite.drawString(String(HighCutOffset, DEC), 73, 15);
+            SPK(PSSprite).drawString(String(HighCutOffset, DEC), 73, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TL_DATUM);
-            PSSprite.drawString("dBμV", 77, 15);
+            SPK(PSSprite).drawString("dBμV", 77, 15);
           }
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(173))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(173))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (batteryoptions) {
-            case BATTERY_NONE: PSSprite.drawString(textUI(30), 75, 15); break;
-            case BATTERY_VALUE: PSSprite.drawString(textUI(174), 75, 15); break;
-            case BATTERY_PERCENT: PSSprite.drawString(textUI(175), 75, 15); break;
+            case BATTERY_NONE: SPK(PSSprite).drawString(textUI(30), 75, 15); break;
+            case BATTERY_VALUE: SPK(PSSprite).drawString(textUI(174), 75, 15); break;
+            case BATTERY_PERCENT: SPK(PSSprite).drawString(textUI(175), 75, 15); break;
           }
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(99))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(99))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (af) {
-            case 0: PSSprite.drawString(textUI(30), 75, 15); break;
-            case 1: PSSprite.drawString(String(textUI(31)) + " / REG " + String(textUI(31)), 75, 15); break;
-            case 2: PSSprite.drawString(String(textUI(31)) + " / REG " + String(textUI(30)), 75, 15); break;
+            case 0: SPK(PSSprite).drawString(textUI(30), 75, 15); break;
+            case 1: SPK(PSSprite).drawString(String(textUI(31)) + " / REG " + String(textUI(31)), 75, 15); break;
+            case 2: SPK(PSSprite).drawString(String(textUI(31)) + " / REG " + String(textUI(30)), 75, 15); break;
           }
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(43))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(43))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((softmutefm ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((softmutefm ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(187))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(187))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(amcodectcount, DEC), 75, 15);
+          SPK(PSSprite).drawString(String(amcodectcount, DEC), 75, 15);
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(205))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(205))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((XDRGTKMuteScreen ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((XDRGTKMuteScreen ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(219))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(219))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           switch (scancancel) {
-            case OFF: PSSprite.drawString(textUI(30), 75, 15); break;
-            case CORRECTPI: PSSprite.drawString(textUI(220), 75, 15); break;
-            case SIGNAL: PSSprite.drawString(textUI(221), 75, 15); break;
+            case OFF: SPK(PSSprite).drawString(textUI(30), 75, 15); break;
+            case CORRECTPI: SPK(PSSprite).drawString(textUI(220), 75, 15); break;
+            case SIGNAL: SPK(PSSprite).drawString(textUI(221), 75, 15); break;
           }
           break;
 
         case AUTOMEM:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(268))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(268))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((mempionly ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((mempionly ? textUI(31) : textUI(30)), 75, 15);
           break;
       }
       break;
@@ -2579,126 +2593,126 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(183))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(183))), 75, 8);
           break;
 
         case MAINSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(100))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(100))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (bandFM) {
-            case FM_BAND_ALL: PSSprite.drawString(textUI(105) + String(",") + textUI(106), 75, 15); break;
-            case FM_BAND_OIRT: PSSprite.drawString(textUI(106), 75, 15); break;
-            case FM_BAND_FM: PSSprite.drawString(textUI(105), 75, 15); break;
-            case FM_BAND_NONE: PSSprite.drawString(textUI(83), 75, 15); break;
+            case FM_BAND_ALL: SPK(PSSprite).drawString(textUI(105) + String(",") + textUI(106), 75, 15); break;
+            case FM_BAND_OIRT: SPK(PSSprite).drawString(textUI(106), 75, 15); break;
+            case FM_BAND_FM: SPK(PSSprite).drawString(textUI(105), 75, 15); break;
+            case FM_BAND_NONE: SPK(PSSprite).drawString(textUI(83), 75, 15); break;
           }
           break;
 
         case AUDIOSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(199))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(199))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           if (fmdeemphasis == DEEMPHASIS_NONE) {
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             PSSprite.setTextDatum(TR_DATUM);
-            PSSprite.drawString(String((fmdeemphasis == DEEMPHASIS_50 ? FM_DEEMPHASIS_50 : FM_DEEMPHASIS_75), DEC), 73, 15);
+            SPK(PSSprite).drawString(String((fmdeemphasis == DEEMPHASIS_50 ? FM_DEEMPHASIS_50 : FM_DEEMPHASIS_75), DEC), 73, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TL_DATUM);
-            PSSprite.drawString("μs", 77, 15);
+            SPK(PSSprite).drawString("μs", 77, 15);
           }
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(98))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(98))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(unitString[unit], 75, 15);
+          SPK(PSSprite).drawString(unitString[unit], 75, 15);
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(176))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(176))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((radio.rds.rtbuffer ? textUI(30) : textUI(31)), 75, 15);
+          SPK(PSSprite).drawString((radio.rds.rtbuffer ? textUI(30) : textUI(31)), 75, 15);
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(65))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(65))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           if (fmnb == 0) {
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             PSSprite.setTextDatum(TR_DATUM);
-            PSSprite.drawString(String(fmnb, DEC), 73, 15);
+            SPK(PSSprite).drawString(String(fmnb, DEC), 73, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TL_DATUM);
-            PSSprite.drawString("%", 77, 15);
+            SPK(PSSprite).drawString("%", 77, 15);
           }
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(36))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(36))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           if (amgain == 0) {
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             PSSprite.setTextDatum(TR_DATUM);
-            PSSprite.drawString(String(amgain, DEC), 73, 15);
+            SPK(PSSprite).drawString(String(amgain, DEC), 73, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TL_DATUM);
-            PSSprite.drawString("dB", 77, 15);
+            SPK(PSSprite).drawString("dB", 77, 15);
           }
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(298))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(298))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(UTCoffsetText(NTPoffsetSeconds()), 77, 15);
+          SPK(PSSprite).drawString(UTCoffsetText(NTPoffsetSeconds()), 77, 15);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
-          PSSprite.drawString("GMT", 73, 15);
+          SPK(PSSprite).drawString("GMT", 73, 15);
           break;
 
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(222))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(222))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((scanmute ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((scanmute ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case AUTOMEM:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(278))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(278))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (memdoublepi) {
-            case MEMPI_OFF: PSSprite.drawString(textUI(30), 75, 15); break;
-            case MEMPI_RANGE: PSSprite.drawString(textUI(279), 75, 15); break;
-            default: PSSprite.drawString(textUI(280), 75, 15); break;
+            case MEMPI_OFF: SPK(PSSprite).drawString(textUI(30), 75, 15); break;
+            case MEMPI_RANGE: SPK(PSSprite).drawString(textUI(279), 75, 15); break;
+            default: SPK(PSSprite).drawString(textUI(280), 75, 15); break;
           }
           break;
       }
@@ -2709,101 +2723,101 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(213))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(213))), 75, 8);
           break;
 
         case AUDIOSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(355))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(355))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((pisquelch ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((pisquelch ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case MAINSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(101))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(101))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(AMBandText(), 75, 15);
+          SPK(PSSprite).drawString(AMBandText(), 75, 15);
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(262))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(262))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((showclock ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((showclock ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(215))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(215))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((radio.rds.sortaf ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((radio.rds.sortaf ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(90))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(90))), 75, 1);
 
           PSSprite.setTextDatum(TL_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString("kHz", 77, 15);
+          SPK(PSSprite).drawString("kHz", 77, 15);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           PSSprite.setTextDatum(TR_DATUM);
 
           switch (fmdefaultstepsize) {
-            case 0: PSSprite.drawString(String(FREQ_FM_STEP_50K * 10, DEC), 73, 15); break;
-            case 1: PSSprite.drawString(String(FREQ_FM_STEP_100K * 10, DEC), 73, 15); break;
-            case 2: PSSprite.drawString(String(FREQ_FM_STEP_200K * 10, DEC), 73, 15); break;
+            case 0: SPK(PSSprite).drawString(String(FREQ_FM_STEP_50K * 10, DEC), 73, 15); break;
+            case 1: SPK(PSSprite).drawString(String(FREQ_FM_STEP_100K * 10, DEC), 73, 15); break;
+            case 2: SPK(PSSprite).drawString(String(FREQ_FM_STEP_200K * 10, DEC), 73, 15); break;
           }
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(169))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(169))), 75, 1);
 
           PSSprite.setTextDatum(TR_DATUM);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((lwmwstepsize ? "10" : "9"), 73, 15);
+          SPK(PSSprite).drawString((lwmwstepsize ? "10" : "9"), 73, 15);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
           PSSprite.setTextDatum(TL_DATUM);
-          PSSprite.drawString("kHz", 77, 15);
+          SPK(PSSprite).drawString("kHz", 77, 15);
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(297))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(297))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((autoDST ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((autoDST ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(296))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(296))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((autolog ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((autolog ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case AUTOMEM:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(82))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(82))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(fmscansens), 75, 15);
+          SPK(PSSprite).drawString(String(fmscansens), 75, 15);
           break;
       }
       break;
@@ -2813,85 +2827,85 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(270))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(270))), 75, 8);
           break;
 
         case MAINSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(224))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(224))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           switch (longbandpress) {
-            case STANDBY: PSSprite.drawString(textUI(225), 75, 15); break;
-            case SCREENOFF: PSSprite.drawString(textUI(226), 75, 15); break;
-            default: PSSprite.drawString(textUI(227), 75, 15); break;
+            case STANDBY: SPK(PSSprite).drawString(textUI(225), 75, 15); break;
+            case SCREENOFF: SPK(PSSprite).drawString(textUI(226), 75, 15); break;
+            default: SPK(PSSprite).drawString(textUI(227), 75, 15); break;
           }
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(77))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(77))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(ThemeName(CurrentTheme), 75, 15);
+          SPK(PSSprite).drawString(ThemeName(CurrentTheme), 75, 15);
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(203))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(203))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
           switch (radio.rds.fastps) {
-            case 0: PSSprite.drawString(textUI(30), 75, 15); break;
-            case 1: PSSprite.drawString(textUI(260), 75, 15); break;
-            case 2: PSSprite.drawString(textUI(261), 75, 15); break;
+            case 0: SPK(PSSprite).drawString(textUI(30), 75, 15); break;
+            case 1: SPK(PSSprite).drawString(textUI(260), 75, 15); break;
+            case 2: SPK(PSSprite).drawString(textUI(261), 75, 15); break;
           }
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(206))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(206))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((fmsi ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((fmsi ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(82))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(82))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(amscansens), 75, 15);
+          SPK(PSSprite).drawString(String(amscansens), 75, 15);
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(93))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(93))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((clockampm ? "12" : "24"), 75, 15);
+          SPK(PSSprite).drawString((clockampm ? "12" : "24"), 75, 15);
           break;
 
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(281))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(281))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString((scanholdonsignal ? textUI(31) : textUI(30)), 75, 15);
+          SPK(PSSprite).drawString((scanholdonsignal ? textUI(31) : textUI(30)), 75, 15);
           break;
 
         case AUTOMEM:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(276))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(276))), 75, 8);
           break;
       }
       break;
@@ -2901,79 +2915,79 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(386))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(386))), 75, 8);
           break;
 
         case MAINSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(46))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(46))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
           switch (radio.rds.region) {
-            case 0: PSSprite.drawString(textUI(47), 75, 15); break;
-            case 1: PSSprite.drawString(String(textUI(48)) + " DB", 75, 15); break;
-            case 2: PSSprite.drawString(textUI(48), 75, 15); break;
-            case 3: PSSprite.drawString(textUI(300), 75, 15); break;
+            case 0: SPK(PSSprite).drawString(textUI(47), 75, 15); break;
+            case 1: SPK(PSSprite).drawString(String(textUI(48)) + " DB", 75, 15); break;
+            case 2: SPK(PSSprite).drawString(textUI(48), 75, 15); break;
+            case 3: SPK(PSSprite).drawString(textUI(300), 75, 15); break;
           }
           break;
 
         case AMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(352))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(352))), 75, 1);
 
           PSSprite.setTextDatum(TR_DATUM);
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(EibiSeason(), 73, 15);
+          SPK(PSSprite).drawString(EibiSeason(), 73, 15);
           break;
 
         case DISPLAYSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(85))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(85))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(FreqFont[freqfont], 75, 15);
+          SPK(PSSprite).drawString(FreqFont[freqfont], 75, 15);
           break;
 
         case RDSSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(263))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(263))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(LongPSLabel(), 75, 15);
+          SPK(PSSprite).drawString(LongPSLabel(), 75, 15);
           break;
 
         case FMSETTINGS:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(82))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(82))), 75, 1);
 
           PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-          PSSprite.drawString(String(fmscansens), 75, 15);
+          SPK(PSSprite).drawString(String(fmscansens), 75, 15);
           break;
 
         case CONNECTIVITY:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(41))), 75, 1);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(41))), 75, 1);
 
 
           if (radio.rds.PICTlock == 0) {
             PSSprite.setTextDatum(TC_DATUM);
-            PSSprite.drawString(textUI(30), 75, 15);
+            SPK(PSSprite).drawString(textUI(30), 75, 15);
           } else {
             char PICT[5];
             sprintf(PICT, "%04X", radio.rds.PICTlock);
 
             PSSprite.setTextDatum(TL_DATUM);
             PSSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            PSSprite.drawString(textUI(31), 77, 15);
+            SPK(PSSprite).drawString(textUI(31), 77, 15);
             PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
             PSSprite.setTextDatum(TR_DATUM);
-            PSSprite.drawString(String(PICT), 73, 15);
+            SPK(PSSprite).drawString(String(PICT), 73, 15);
           }
           break;
 
@@ -2981,7 +2995,7 @@ void ShowOneButton(byte item, bool selected) {
         case DXMODE:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          PSSprite.drawString(shortLine(removeNewline(textUI(292))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(292))), 75, 8);
           break;
       }
       break;
@@ -3484,14 +3498,14 @@ static void ClearPromptOpen(int title) {                 // No / Yes prompt befo
   Infoboxprint(textUI(title));
   clearconfirm = false;
   cleardone = false;
-  OneBigLineSprite.drawString(textUI(344), 135, 0);
+  SPK(OneBigLineSprite).drawString(textUI(344), 135, 0);
   OneBigLineSprite.pushSprite(24, 118);
 }
 
 static void ClearPromptToggle() {
   if (cleardone) return;
   clearconfirm = !clearconfirm;
-  OneBigLineSprite.drawString(textUI(clearconfirm ? 345 : 344), 135, 0);
+  SPK(OneBigLineSprite).drawString(textUI(clearconfirm ? 345 : 344), 135, 0);
   OneBigLineSprite.pushSprite(24, 118);
 }
 
@@ -3502,7 +3516,7 @@ static void EibiProgress(byte percent) {                 // value row of the EiB
   }
   OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
   OneBigLineSprite.setTextDatum(TC_DATUM);
-  OneBigLineSprite.drawString(String(textUI(353)) + " " + String(percent) + "%", 135, 0);
+  SPK(OneBigLineSprite).drawString(String(textUI(353)) + " " + String(percent) + "%", 135, 0);
   OneBigLineSprite.pushSprite(24, 118);
 }
 
@@ -3656,7 +3670,7 @@ void MenuUpDown(bool dir) {
 
           case ITEM2:
             touchrotating = !touchrotating;
-            OneBigLineSprite.drawString((touchrotating ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((touchrotating ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -3683,14 +3697,14 @@ void MenuUpDown(bool dir) {
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
 
             if (tot != 0) {
-              OneBigLineSprite.drawString(textUI(80), 150, 0);
+              SPK(OneBigLineSprite).drawString(textUI(80), 150, 0);
               OneBigLineSprite.setTextDatum(TR_DATUM);
               OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-              OneBigLineSprite.drawString(String(tot), 135, 0);
+              SPK(OneBigLineSprite).drawString(String(tot), 135, 0);
             } else {
               OneBigLineSprite.setTextDatum(TC_DATUM);
               OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-              OneBigLineSprite.drawString(textUI(30), 135, 0);
+              SPK(OneBigLineSprite).drawString(textUI(30), 135, 0);
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -3713,10 +3727,10 @@ void MenuUpDown(bool dir) {
             }
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dBμV", 155, 0);
+            SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(fmagc), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(fmagc), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setAGC(fmagc);
             break;
@@ -3731,10 +3745,10 @@ void MenuUpDown(bool dir) {
             }
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dBμV", 155, 0);
+            SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(amagc), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(amagc), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setAMAGC(amagc);
             break;
@@ -3749,10 +3763,10 @@ void MenuUpDown(bool dir) {
             }
 
             switch (bandFM) {
-              case FM_BAND_ALL: OneBigLineSprite.drawString(textUI(105) + String(",") + textUI(106), 135, 0); break;
-              case FM_BAND_OIRT: OneBigLineSprite.drawString(textUI(106), 135, 0); break;
-              case FM_BAND_FM: OneBigLineSprite.drawString(textUI(105), 135, 0); break;
-              case FM_BAND_NONE: OneBigLineSprite.drawString(textUI(83), 135, 0); break;
+              case FM_BAND_ALL: SPK(OneBigLineSprite).drawString(textUI(105) + String(",") + textUI(106), 135, 0); break;
+              case FM_BAND_OIRT: SPK(OneBigLineSprite).drawString(textUI(106), 135, 0); break;
+              case FM_BAND_FM: SPK(OneBigLineSprite).drawString(textUI(105), 135, 0); break;
+              case FM_BAND_NONE: SPK(OneBigLineSprite).drawString(textUI(83), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -3766,7 +3780,7 @@ void MenuUpDown(bool dir) {
               if (bandAM >= AMBandChoices()) bandAM = AMBandChoices() - 1;
             }
 
-            OneBigLineSprite.drawString(AMBandText(), 135, 0);
+            SPK(OneBigLineSprite).drawString(AMBandText(), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -3780,9 +3794,9 @@ void MenuUpDown(bool dir) {
             }
 
             switch (longbandpress) {
-              case STANDBY: OneBigLineSprite.drawString(textUI(225), 135, 0); break;
-              case SCREENOFF: OneBigLineSprite.drawString(textUI(226), 135, 0); break;
-              default: OneBigLineSprite.drawString(textUI(227), 135, 0); break;
+              case STANDBY: SPK(OneBigLineSprite).drawString(textUI(225), 135, 0); break;
+              case SCREENOFF: SPK(OneBigLineSprite).drawString(textUI(226), 135, 0); break;
+              default: SPK(OneBigLineSprite).drawString(textUI(227), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -3797,10 +3811,10 @@ void MenuUpDown(bool dir) {
             }
 
             switch (radio.rds.region) {
-              case 0: OneBigLineSprite.drawString(textUI(47), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(String(textUI(48)) + " DB", 135, 0); break;
-              case 2: OneBigLineSprite.drawString(textUI(48), 135, 0); break;
-              case 3: OneBigLineSprite.drawString(textUI(300), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(47), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(String(textUI(48)) + " DB", 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(textUI(48), 135, 0); break;
+              case 3: SPK(OneBigLineSprite).drawString(textUI(300), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -3820,24 +3834,24 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dB", 155, 0);
+            SPK(OneBigLineSprite).drawString("dB", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((VolSet > 0 ? "+" : "") + String(VolSet, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString((VolSet > 0 ? "+" : "") + String(VolSet, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setVolume(VolSet);
             break;
 
           case ITEM2:
             audiofeedback = (audiofeedback + (dir ? 1 : 2)) % 3;
-            OneBigLineSprite.drawString(AudioFeedbackText(), 135, 0);
+            SPK(OneBigLineSprite).drawString(AudioFeedbackText(), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM3:
             audiomode = !audiomode;
 
-            OneBigLineSprite.drawString((audiomode ? "MPX" : "Stereo"), 135, 0);
+            SPK(OneBigLineSprite).drawString((audiomode ? "MPX" : "Stereo"), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setAudio(audiomode);
             break;
@@ -3857,10 +3871,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (StereoLevel != 0) OneBigLineSprite.drawString("dBμV", 155, 0);
+            if (StereoLevel != 0) SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             if (StereoLevel != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((StereoLevel != 0 ? String(StereoLevel, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((StereoLevel != 0 ? String(StereoLevel, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setStereoLevel(StereoLevel);
             break;
@@ -3876,10 +3890,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("Hz", 155, 0);
+            SPK(OneBigLineSprite).drawString("Hz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(HighCutLevel * 100, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(HighCutLevel * 100, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setHighCutLevel(HighCutLevel);
             break;
@@ -3900,10 +3914,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (HighCutOffset != 0) OneBigLineSprite.drawString("dBμV", 155, 0);
+            if (HighCutOffset != 0) SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             if (HighCutOffset != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((HighCutOffset != 0 ? String(HighCutOffset, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((HighCutOffset != 0 ? String(HighCutOffset, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setHighCutOffset(HighCutOffset);
             break;
@@ -3919,10 +3933,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (fmdeemphasis != DEEMPHASIS_NONE) OneBigLineSprite.drawString("μs", 155, 0);
+            if (fmdeemphasis != DEEMPHASIS_NONE) SPK(OneBigLineSprite).drawString("μs", 155, 0);
             if (fmdeemphasis != DEEMPHASIS_NONE) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((fmdeemphasis != DEEMPHASIS_NONE ? (fmdeemphasis == DEEMPHASIS_50 ? String(FM_DEEMPHASIS_50, DEC) : String(FM_DEEMPHASIS_75, DEC)) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((fmdeemphasis != DEEMPHASIS_NONE ? (fmdeemphasis == DEEMPHASIS_50 ? String(FM_DEEMPHASIS_50, DEC) : String(FM_DEEMPHASIS_75, DEC)) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setDeemphasis(fmdeemphasis);
             break;
@@ -3930,7 +3944,7 @@ void MenuUpDown(bool dir) {
           case ITEM8:
             pisquelch = !pisquelch;
 
-            OneBigLineSprite.drawString((pisquelch ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((pisquelch ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
         }
@@ -3948,7 +3962,7 @@ void MenuUpDown(bool dir) {
             }
 
             UpdateFonts(0);
-            OneBigLineSprite.drawString(textUI(0), 135, 0);
+            SPK(OneBigLineSprite).drawString(textUI(0), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -3963,10 +3977,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("%", 155, 0);
+            SPK(OneBigLineSprite).drawString("%", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(ContrastSet, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(ContrastSet, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             analogWrite(CONTRASTPIN, map(ContrastSet, 0, 100, 15, 255));
             break;
@@ -3974,7 +3988,7 @@ void MenuUpDown(bool dir) {
           case ITEM3:
             showmodulation = !showmodulation;
 
-            OneBigLineSprite.drawString((showmodulation ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((showmodulation ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -3989,10 +4003,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (screensaverset) OneBigLineSprite.drawString(textUI(92), 155, 0);
+            if (screensaverset) SPK(OneBigLineSprite).drawString(textUI(92), 155, 0);
             if (screensaverset) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((screensaverset ? String(screensaverOptions[screensaverset], DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((screensaverset ? String(screensaverOptions[screensaverset], DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4006,10 +4020,10 @@ void MenuUpDown(bool dir) {
             }
 
             switch (poweroptions) {
-              case LCD_OFF: OneBigLineSprite.drawString(textUI(76), 135, 0); break;
-              case LCD_BRIGHTNESS_1_PERCENT: OneBigLineSprite.drawString(textUI(94), 135, 0); break;
-              case LCD_BRIGHTNESS_A_QUARTER: OneBigLineSprite.drawString(textUI(95), 135, 0); break;
-              case LCD_BRIGHTNESS_HALF: OneBigLineSprite.drawString(textUI(96), 135, 0); break;
+              case LCD_OFF: SPK(OneBigLineSprite).drawString(textUI(76), 135, 0); break;
+              case LCD_BRIGHTNESS_1_PERCENT: SPK(OneBigLineSprite).drawString(textUI(94), 135, 0); break;
+              case LCD_BRIGHTNESS_A_QUARTER: SPK(OneBigLineSprite).drawString(textUI(95), 135, 0); break;
+              case LCD_BRIGHTNESS_HALF: SPK(OneBigLineSprite).drawString(textUI(96), 135, 0); break;
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -4025,9 +4039,9 @@ void MenuUpDown(bool dir) {
             }
 
             switch (batteryoptions) {
-              case BATTERY_NONE: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case BATTERY_VALUE: OneBigLineSprite.drawString(textUI(174), 135, 0); break;
-              case BATTERY_PERCENT: OneBigLineSprite.drawString(textUI(175), 135, 0); break;
+              case BATTERY_NONE: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case BATTERY_VALUE: SPK(OneBigLineSprite).drawString(textUI(174), 135, 0); break;
+              case BATTERY_PERCENT: SPK(OneBigLineSprite).drawString(textUI(175), 135, 0); break;
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -4042,14 +4056,14 @@ void MenuUpDown(bool dir) {
               if (unit > sizeof(unitString) / sizeof(unitString[0]) - 1) unit = sizeof(unitString) / sizeof(unitString[0]) - 1;
             }
 
-            OneBigLineSprite.drawString(unitString[unit], 135, 0);
+            SPK(OneBigLineSprite).drawString(unitString[unit], 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM8:
             showclock = !showclock;
 
-            OneBigLineSprite.drawString((showclock ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((showclock ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4071,7 +4085,7 @@ void MenuUpDown(bool dir) {
             tft.drawRoundRect(10, 30, 300, 170, 5, ActiveColor);
             Infoboxprint(textUI(77));
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(ThemeName(CurrentTheme), 135, 0);
+            SPK(OneBigLineSprite).drawString(ThemeName(CurrentTheme), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             showMenuOpenTouchButtons();
             break;
@@ -4085,7 +4099,7 @@ void MenuUpDown(bool dir) {
               if (freqfont > sizeof(FreqFont) / sizeof(FreqFont[0]) - 1) freqfont = sizeof(FreqFont) / sizeof(FreqFont[0]) - 1;
             }
 
-            OneBigLineSprite.drawString(FreqFont[freqfont], 135, 0);
+            SPK(OneBigLineSprite).drawString(FreqFont[freqfont], 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             showMenuOpenTouchButtons();
             break;
@@ -4104,9 +4118,9 @@ void MenuUpDown(bool dir) {
             }
 
             switch (showrdserrors) {
-              case 0: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(textUI(200), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(textUI(201), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(textUI(200), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(textUI(201), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -4114,7 +4128,7 @@ void MenuUpDown(bool dir) {
           case ITEM2:
             eontaswitch = !eontaswitch;
 
-            OneBigLineSprite.drawString((eontaswitch ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((eontaswitch ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4128,9 +4142,9 @@ void MenuUpDown(bool dir) {
             }
 
             switch (radio.underscore) {
-              case 0: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(textUI(50), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(textUI(31), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(textUI(50), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(textUI(31), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -4138,14 +4152,14 @@ void MenuUpDown(bool dir) {
           case ITEM4:
             radio.rds.filter = !radio.rds.filter;
 
-            OneBigLineSprite.drawString((radio.rds.filter ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((radio.rds.filter ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM5:
             radio.rds.pierrors = !radio.rds.pierrors;
 
-            OneBigLineSprite.drawString((radio.rds.pierrors ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((radio.rds.pierrors ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4161,9 +4175,9 @@ void MenuUpDown(bool dir) {
             }
 
             switch (af) {
-              case 0: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(String(textUI(31)) + " / REG " + String(textUI(31)), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(String(textUI(31)) + " / REG " + String(textUI(30)), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(String(textUI(31)) + " / REG " + String(textUI(31)), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(String(textUI(31)) + " / REG " + String(textUI(30)), 135, 0); break;
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -4172,14 +4186,14 @@ void MenuUpDown(bool dir) {
           case ITEM7:
             radio.rds.rtbuffer = !radio.rds.rtbuffer;
 
-            OneBigLineSprite.drawString((radio.rds.rtbuffer ? textUI(30) : textUI(31)), 135, 0);
+            SPK(OneBigLineSprite).drawString((radio.rds.rtbuffer ? textUI(30) : textUI(31)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM8:
             radio.rds.sortaf = !radio.rds.sortaf;
 
-            OneBigLineSprite.drawString((radio.rds.sortaf ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((radio.rds.sortaf ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4193,9 +4207,9 @@ void MenuUpDown(bool dir) {
             }
 
             switch (radio.rds.fastps) {
-              case 0: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(textUI(260), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(textUI(261), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(textUI(260), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(textUI(261), 135, 0); break;
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -4210,7 +4224,7 @@ void MenuUpDown(bool dir) {
               if (showlongps > 2) showlongps = 2;
             }
 
-            OneBigLineSprite.drawString(LongPSLabel(), 135, 0);
+            SPK(OneBigLineSprite).drawString(LongPSLabel(), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
         }
@@ -4244,10 +4258,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(ConverterSet, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(ConverterSet, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4256,10 +4270,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(LowEdgeSet / 10 + ConverterSet, DEC) + "." + String(LowEdgeSet % 10, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(LowEdgeSet / 10 + ConverterSet, DEC) + "." + String(LowEdgeSet % 10, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4268,10 +4282,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(HighEdgeSet / 10 + ConverterSet, DEC) + "." + String(HighEdgeSet % 10, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(HighEdgeSet / 10 + ConverterSet, DEC) + "." + String(HighEdgeSet % 10, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4286,10 +4300,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dB", 155, 0);
+            SPK(OneBigLineSprite).drawString("dB", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((LevelOffset > 0 ? "+" : "") + String(LevelOffset, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString((LevelOffset > 0 ? "+" : "") + String(LevelOffset, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setOffset(LevelOffset);
             break;
@@ -4305,17 +4319,17 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dBμV", 155, 0);
+            SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(LowLevelSet, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(LowLevelSet, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM6:
             softmutefm = !softmutefm;
 
-            OneBigLineSprite.drawString((softmutefm ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((softmutefm ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setSoftmuteFM(softmutefm);
             break;
@@ -4335,10 +4349,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (fmnb != 0) OneBigLineSprite.drawString("%", 155, 0);
+            if (fmnb != 0) SPK(OneBigLineSprite).drawString("%", 155, 0);
             if (fmnb != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((fmnb != 0 ? String(fmnb, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((fmnb != 0 ? String(fmnb, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setFMNoiseBlanker(fmnb);
             break;
@@ -4354,14 +4368,14 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("kHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("kHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
             switch (fmdefaultstepsize) {
-              case 0: OneBigLineSprite.drawString(String(FREQ_FM_STEP_50K * 10, DEC), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(String(FREQ_FM_STEP_100K * 10, DEC), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(String(FREQ_FM_STEP_200K * 10, DEC), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(String(FREQ_FM_STEP_50K * 10, DEC), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(String(FREQ_FM_STEP_100K * 10, DEC), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(String(FREQ_FM_STEP_200K * 10, DEC), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -4369,7 +4383,7 @@ void MenuUpDown(bool dir) {
           case ITEM9:
             if (hasFMSI) {
               fmsi = !fmsi;
-              OneBigLineSprite.drawString((fmsi ? textUI(31) : textUI(30)), 135, 0);
+              SPK(OneBigLineSprite).drawString((fmsi ? textUI(31) : textUI(30)), 135, 0);
               OneBigLineSprite.pushSprite(24, 118);
               radio.setFMSI(fmsi ? 2 : 1);
             }
@@ -4384,7 +4398,7 @@ void MenuUpDown(bool dir) {
               if (fmscansens == 0) fmscansens = 30;
             }
 
-            OneBigLineSprite.drawString(String(fmscansens), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(fmscansens), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
         }
@@ -4395,7 +4409,7 @@ void MenuUpDown(bool dir) {
           case ITEM1:
             softmuteam = !softmuteam;
 
-            OneBigLineSprite.drawString((softmuteam ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((softmuteam ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setSoftmuteAM(softmuteam);
             break;
@@ -4415,10 +4429,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (amnb != 0) OneBigLineSprite.drawString("%", 155, 0);
+            if (amnb != 0) SPK(OneBigLineSprite).drawString("%", 155, 0);
             if (amnb != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((amnb != 0 ? String(amnb, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((amnb != 0 ? String(amnb, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setAMNoiseBlanker(amnb);
             break;
@@ -4434,10 +4448,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dB", 155, 0);
+            SPK(OneBigLineSprite).drawString("dB", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((AMLevelOffset > 0 ? "+" : "") + String(AMLevelOffset, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString((AMLevelOffset > 0 ? "+" : "") + String(AMLevelOffset, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setAMOffset(AMLevelOffset);
             break;
@@ -4445,7 +4459,7 @@ void MenuUpDown(bool dir) {
           case ITEM4:
             showSWMIBand = !showSWMIBand;
 
-            OneBigLineSprite.drawString((showSWMIBand ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((showSWMIBand ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4464,10 +4478,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (amcodect != 0) OneBigLineSprite.drawString("%", 155, 0);
+            if (amcodect != 0) SPK(OneBigLineSprite).drawString("%", 155, 0);
             if (amcodect != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((amcodect != 0 ? String(amcodect, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((amcodect != 0 ? String(amcodect, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             if (band > BAND_GAP && band != BAND_AIR) radio.setAMCoChannel(amcodect, amcodectcount);
             break;
@@ -4481,7 +4495,7 @@ void MenuUpDown(bool dir) {
               if (amcodectcount < 1) amcodectcount = 15;
             }
 
-            OneBigLineSprite.drawString(String(amcodectcount, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(amcodectcount, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             if (band > BAND_GAP && band != BAND_AIR) radio.setAMCoChannel(amcodect, amcodectcount);
             break;
@@ -4497,10 +4511,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (amgain != 0) OneBigLineSprite.drawString("dB", 155, 0);
+            if (amgain != 0) SPK(OneBigLineSprite).drawString("dB", 155, 0);
             if (amgain != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((amgain != 0 ? String(amgain, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((amgain != 0 ? String(amgain, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             if (band > BAND_GAP && band != BAND_AIR) radio.setAMAttenuation(amgain);
             break;
@@ -4510,10 +4524,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("kHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("kHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((lwmwstepsize ? "10" : "9"), 135, 0);
+            SPK(OneBigLineSprite).drawString((lwmwstepsize ? "10" : "9"), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4526,7 +4540,7 @@ void MenuUpDown(bool dir) {
               if (amscansens == 0) amscansens = 30;
             }
 
-            OneBigLineSprite.drawString(String(amscansens, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(amscansens, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4541,14 +4555,14 @@ void MenuUpDown(bool dir) {
           case ITEM1:
             USBmode = !USBmode;
 
-            OneBigLineSprite.drawString((USBmode ? "RDS Spy" : "XDRGTK"), 135, 0);
+            SPK(OneBigLineSprite).drawString((USBmode ? "RDS Spy" : "XDRGTK"), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM2:
             wifi = !wifi;
 
-            OneBigLineSprite.drawString((wifi ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((wifi ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4561,7 +4575,7 @@ void MenuUpDown(bool dir) {
               if (subnetclient < 1) subnetclient = 254;
             }
 
-            OneBigLineSprite.drawString(String(WiFi.localIP()[0]) + "." + String(WiFi.localIP()[1]) + "." + String(WiFi.localIP()[2]) + "." + String(subnetclient, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(WiFi.localIP()[0]) + "." + String(WiFi.localIP()[1]) + "." + String(WiFi.localIP()[2]) + "." + String(subnetclient, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4574,14 +4588,14 @@ void MenuUpDown(bool dir) {
               if (stationlistid == 0) stationlistid = 10;
             }
 
-            OneBigLineSprite.drawString(String(stationlistid, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(stationlistid, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM6:
             XDRGTKMuteScreen = !XDRGTKMuteScreen;
 
-            OneBigLineSprite.drawString((XDRGTKMuteScreen ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((XDRGTKMuteScreen ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4603,24 +4617,24 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("GMT", 135, 0);
+            SPK(OneBigLineSprite).drawString("GMT", 135, 0);
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(UTCoffsetText(NTPoffsetSeconds()), 155, 0);
+            SPK(OneBigLineSprite).drawString(UTCoffsetText(NTPoffsetSeconds()), 155, 0);
             OneBigLineSprite.pushSprite(24, 118);
           } break;
 
           case ITEM8:
             autoDST = !autoDST;
 
-            OneBigLineSprite.drawString((autoDST ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((autoDST ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM9:
             clockampm = !clockampm;
 
-            OneBigLineSprite.drawString((clockampm ? "12" : "24"), 135, 0);
+            SPK(OneBigLineSprite).drawString((clockampm ? "12" : "24"), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4630,21 +4644,21 @@ void MenuUpDown(bool dir) {
 
             if (radio.rds.PICTlock != 0) {
               OneBigLineSprite.setTextDatum(TC_DATUM);
-              OneBigLineSprite.drawString(textUI(30), 135, 0);
+              SPK(OneBigLineSprite).drawString(textUI(30), 135, 0);
               radio.rds.PICTlock = 0;
             } else {
               if (radio.rds.correctPI != 0) {
                 radio.rds.PICTlock = radio.rds.correctPI;
                 sprintf(PICT, "%04X", radio.rds.PICTlock);
                 OneBigLineSprite.setTextDatum(TR_DATUM);
-                OneBigLineSprite.drawString(textUI(31), 135, 0);
+                SPK(OneBigLineSprite).drawString(textUI(31), 135, 0);
                 OneBigLineSprite.setTextDatum(TL_DATUM);
                 OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-                OneBigLineSprite.drawString(String(PICT), 155, 0);
+                SPK(OneBigLineSprite).drawString(String(PICT), 155, 0);
               } else {
                 OneBigLineSprite.setTextDatum(TC_DATUM);
                 OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-                OneBigLineSprite.drawString(textUI(42), 135, 0);
+                SPK(OneBigLineSprite).drawString(textUI(42), 135, 0);
               }
             }
             OneBigLineSprite.pushSprite(24, 118);
@@ -4663,7 +4677,7 @@ void MenuUpDown(bool dir) {
               if (scanstart >= scanstop) scanstart = scanstop - 1;
             }
 
-            OneBigLineSprite.drawString(String(scanstart + 1, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(scanstart + 1, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4676,7 +4690,7 @@ void MenuUpDown(bool dir) {
               if (scanstop <= scanstart) scanstop = EE_PRESETS_CNT - 1;
             }
 
-            OneBigLineSprite.drawString(String(scanstop + 1, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(scanstop + 1, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4691,16 +4705,16 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString(textUI(92), 155, 0);
+            SPK(OneBigLineSprite).drawString(textUI(92), 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((scanhold == 0 ? "0.5" : String(scanhold, DEC)), 135, 0);
+            SPK(OneBigLineSprite).drawString((scanhold == 0 ? "0.5" : String(scanhold, DEC)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM5:
             scanmem = !scanmem;
-            OneBigLineSprite.drawString((scanmem ? textUI(218) : textUI(217)), 135, 0);
+            SPK(OneBigLineSprite).drawString((scanmem ? textUI(218) : textUI(217)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4714,9 +4728,9 @@ void MenuUpDown(bool dir) {
             }
 
             switch (scancancel) {
-              case OFF:  OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case CORRECTPI: OneBigLineSprite.drawString(textUI(220), 135, 0); break;
-              case SIGNAL: OneBigLineSprite.drawString(textUI(221), 135, 0); break;
+              case OFF:  SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case CORRECTPI: SPK(OneBigLineSprite).drawString(textUI(220), 135, 0); break;
+              case SIGNAL: SPK(OneBigLineSprite).drawString(textUI(221), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -4724,21 +4738,21 @@ void MenuUpDown(bool dir) {
           case ITEM7:
             scanmute = !scanmute;
 
-            OneBigLineSprite.drawString((scanmute ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((scanmute ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM8:
             autolog = !autolog;
 
-            OneBigLineSprite.drawString((autolog ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((autolog ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM9:
             scanholdonsignal = !scanholdonsignal;
 
-            OneBigLineSprite.drawString((scanholdonsignal ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((scanholdonsignal ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4755,10 +4769,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(memstartfreq / 10 + ConverterSet, DEC) + "." + String(memstartfreq % 10, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(memstartfreq / 10 + ConverterSet, DEC) + "." + String(memstartfreq % 10, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4767,10 +4781,10 @@ void MenuUpDown(bool dir) {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(memstopfreq / 10 + ConverterSet, DEC) + "." + String(memstopfreq % 10, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(memstopfreq / 10 + ConverterSet, DEC) + "." + String(memstopfreq % 10, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4783,7 +4797,7 @@ void MenuUpDown(bool dir) {
               if (memstartpos >= memstoppos) memstartpos = memstoppos - 1;
             }
 
-            OneBigLineSprite.drawString(String(memstartpos + 1, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(memstartpos + 1, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4796,14 +4810,14 @@ void MenuUpDown(bool dir) {
               if (memstoppos <= memstartpos) memstoppos = EE_PRESETS_CNT - 1;
             }
 
-            OneBigLineSprite.drawString(String(memstoppos + 1, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(memstoppos + 1, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM6:
             mempionly = !mempionly;
 
-            OneBigLineSprite.drawString((mempionly ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((mempionly ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4817,9 +4831,9 @@ void MenuUpDown(bool dir) {
             }
 
             switch (memdoublepi) {
-              case MEMPI_OFF: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case MEMPI_RANGE: OneBigLineSprite.drawString(textUI(279), 135, 0); break;
-              default: OneBigLineSprite.drawString(textUI(280), 135, 0); break;
+              case MEMPI_OFF: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case MEMPI_RANGE: SPK(OneBigLineSprite).drawString(textUI(279), 135, 0); break;
+              default: SPK(OneBigLineSprite).drawString(textUI(280), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -4833,7 +4847,7 @@ void MenuUpDown(bool dir) {
               if (fmscansens == 0) fmscansens = 30;
             }
 
-            OneBigLineSprite.drawString(String(fmscansens), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(fmscansens), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4863,6 +4877,11 @@ void showMenuOpenTouchButtons() {
 
 void DoMenu() {
   SpeechCapture speechMenu(true);
+  if (menupage == SPEECHSETTINGS) {
+    SpeechSettingAdjust(menuitem);
+    ShowOneLine(menuoption, menuitem, true);
+    return;
+  }
   if (!menuopen && menupage == MAINSETTINGS && menuitem == 0) {
     cueOpen();
     menupage = DEVICESETTINGS;
@@ -4917,7 +4936,7 @@ void DoMenu() {
           case ITEM8: target = DXMODE; break;
           case ITEM9: target = AUTOMEM; break;
 
-          case ITEM10: OpenGames(); break;
+          case ITEM10: target = SPEECHSETTINGS; break;
         }
         if (target != INDEX) {
           menupage = target;
@@ -4934,7 +4953,7 @@ void DoMenu() {
           case ITEM2:
             Infoboxprint(textUI(68));
 
-            OneBigLineSprite.drawString((touchrotating ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((touchrotating ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4945,14 +4964,14 @@ void DoMenu() {
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
 
             if (tot != 0) {
-              OneBigLineSprite.drawString(textUI(80), 150, 0);
+              SPK(OneBigLineSprite).drawString(textUI(80), 150, 0);
               OneBigLineSprite.setTextDatum(TR_DATUM);
               OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-              OneBigLineSprite.drawString(String(tot), 135, 0);
+              SPK(OneBigLineSprite).drawString(String(tot), 135, 0);
             } else {
               OneBigLineSprite.setTextDatum(TC_DATUM);
               OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-              OneBigLineSprite.drawString(textUI(30), 135, 0);
+              SPK(OneBigLineSprite).drawString(textUI(30), 135, 0);
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -4969,10 +4988,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dBμV", 155, 0);
+            SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(fmagc), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(fmagc), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4981,10 +5000,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dBμV", 155, 0);
+            SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(amagc), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(amagc), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -4992,10 +5011,10 @@ void DoMenu() {
             Infoboxprint(textUI(100));
 
             switch (bandFM) {
-              case FM_BAND_ALL: OneBigLineSprite.drawString(textUI(105) + String(",") + textUI(106), 135, 0); break;
-              case FM_BAND_OIRT: OneBigLineSprite.drawString(textUI(106), 135, 0); break;
-              case FM_BAND_FM: OneBigLineSprite.drawString(textUI(105), 135, 0); break;
-              case FM_BAND_NONE: OneBigLineSprite.drawString(textUI(83), 135, 0); break;
+              case FM_BAND_ALL: SPK(OneBigLineSprite).drawString(textUI(105) + String(",") + textUI(106), 135, 0); break;
+              case FM_BAND_OIRT: SPK(OneBigLineSprite).drawString(textUI(106), 135, 0); break;
+              case FM_BAND_FM: SPK(OneBigLineSprite).drawString(textUI(105), 135, 0); break;
+              case FM_BAND_NONE: SPK(OneBigLineSprite).drawString(textUI(83), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -5003,7 +5022,7 @@ void DoMenu() {
           case ITEM8:
             Infoboxprint(textUI(101));
 
-            OneBigLineSprite.drawString(AMBandText(), 135, 0);
+            SPK(OneBigLineSprite).drawString(AMBandText(), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5011,9 +5030,9 @@ void DoMenu() {
             Infoboxprint(textUI(224));
 
             switch (longbandpress) {
-              case STANDBY: OneBigLineSprite.drawString(textUI(225), 135, 0); break;
-              case SCREENOFF: OneBigLineSprite.drawString(textUI(226), 135, 0); break;
-              default: OneBigLineSprite.drawString(textUI(227), 135, 0); break;
+              case STANDBY: SPK(OneBigLineSprite).drawString(textUI(225), 135, 0); break;
+              case SCREENOFF: SPK(OneBigLineSprite).drawString(textUI(226), 135, 0); break;
+              default: SPK(OneBigLineSprite).drawString(textUI(227), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -5023,10 +5042,10 @@ void DoMenu() {
             Infoboxprint(textUI(46));
 
             switch (radio.rds.region) {
-              case 0: OneBigLineSprite.drawString(textUI(47), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(String(textUI(48)) + " DB", 135, 0); break;
-              case 2: OneBigLineSprite.drawString(textUI(48), 135, 0); break;
-              case 3: OneBigLineSprite.drawString(textUI(300), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(47), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(String(textUI(48)) + " DB", 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(textUI(48), 135, 0); break;
+              case 3: SPK(OneBigLineSprite).drawString(textUI(300), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -5040,10 +5059,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dB", 155, 0);
+            SPK(OneBigLineSprite).drawString("dB", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((VolSet > 0 ? "+" : "") + String(VolSet, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString((VolSet > 0 ? "+" : "") + String(VolSet, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             radio.setVolume(VolSet);
             break;
@@ -5051,14 +5070,14 @@ void DoMenu() {
           case ITEM2:
             Infoboxprint(textUI(45));
 
-            OneBigLineSprite.drawString(AudioFeedbackText(), 135, 0);
+            SPK(OneBigLineSprite).drawString(AudioFeedbackText(), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM3:
             Infoboxprint(textUI(67));
 
-            OneBigLineSprite.drawString((audiomode ? "MPX" : "Stereo"), 135, 0);
+            SPK(OneBigLineSprite).drawString((audiomode ? "MPX" : "Stereo"), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5067,10 +5086,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (StereoLevel != 0) OneBigLineSprite.drawString("dBμV", 155, 0);
+            if (StereoLevel != 0) SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             if (StereoLevel != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((StereoLevel != 0 ? String(StereoLevel, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((StereoLevel != 0 ? String(StereoLevel, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5079,10 +5098,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("Hz", 155, 0);
+            SPK(OneBigLineSprite).drawString("Hz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(HighCutLevel * 100, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(HighCutLevel * 100, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5091,10 +5110,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (HighCutOffset != 0) OneBigLineSprite.drawString("dBμV", 155, 0);
+            if (HighCutOffset != 0) SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             if (HighCutOffset != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((HighCutOffset != 0 ? String(HighCutOffset, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((HighCutOffset != 0 ? String(HighCutOffset, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5103,17 +5122,17 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (fmdeemphasis != DEEMPHASIS_NONE) OneBigLineSprite.drawString("μs", 155, 0);
+            if (fmdeemphasis != DEEMPHASIS_NONE) SPK(OneBigLineSprite).drawString("μs", 155, 0);
             if (fmdeemphasis != DEEMPHASIS_NONE) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((fmdeemphasis != DEEMPHASIS_NONE ? (fmdeemphasis == DEEMPHASIS_50 ? String(FM_DEEMPHASIS_50, DEC) : String(FM_DEEMPHASIS_75, DEC)) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((fmdeemphasis != DEEMPHASIS_NONE ? (fmdeemphasis == DEEMPHASIS_50 ? String(FM_DEEMPHASIS_50, DEC) : String(FM_DEEMPHASIS_75, DEC)) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM8:
             Infoboxprint(textUI(355));
 
-            OneBigLineSprite.drawString((pisquelch ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((pisquelch ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
         }
@@ -5124,7 +5143,7 @@ void DoMenu() {
           case ITEM1:
             Infoboxprint(textUI(40));
 
-            OneBigLineSprite.drawString(textUI(0), 135, 0);
+            SPK(OneBigLineSprite).drawString(textUI(0), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5133,17 +5152,17 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("%", 155, 0);
+            SPK(OneBigLineSprite).drawString("%", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(ContrastSet, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(ContrastSet, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM3:
             Infoboxprint(textUI(63));
 
-            OneBigLineSprite.drawString((showmodulation ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((showmodulation ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5152,10 +5171,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (screensaverset) OneBigLineSprite.drawString(textUI(92), 155, 0);
+            if (screensaverset) SPK(OneBigLineSprite).drawString(textUI(92), 155, 0);
             if (screensaverset) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((screensaverset ? String(screensaverOptions[screensaverset], DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((screensaverset ? String(screensaverOptions[screensaverset], DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5163,10 +5182,10 @@ void DoMenu() {
             Infoboxprint(textUI(74));
 
             switch (poweroptions) {
-              case LCD_OFF: OneBigLineSprite.drawString(textUI(76), 135, 0); break;
-              case LCD_BRIGHTNESS_1_PERCENT: OneBigLineSprite.drawString(textUI(94), 135, 0); break;
-              case LCD_BRIGHTNESS_A_QUARTER: OneBigLineSprite.drawString(textUI(95), 135, 0); break;
-              case LCD_BRIGHTNESS_HALF: OneBigLineSprite.drawString(textUI(96), 135, 0); break;
+              case LCD_OFF: SPK(OneBigLineSprite).drawString(textUI(76), 135, 0); break;
+              case LCD_BRIGHTNESS_1_PERCENT: SPK(OneBigLineSprite).drawString(textUI(94), 135, 0); break;
+              case LCD_BRIGHTNESS_A_QUARTER: SPK(OneBigLineSprite).drawString(textUI(95), 135, 0); break;
+              case LCD_BRIGHTNESS_HALF: SPK(OneBigLineSprite).drawString(textUI(96), 135, 0); break;
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -5176,9 +5195,9 @@ void DoMenu() {
             Infoboxprint(textUI(173));
 
             switch (batteryoptions) {
-              case BATTERY_NONE: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case BATTERY_VALUE: OneBigLineSprite.drawString(textUI(174), 135, 0); break;
-              case BATTERY_PERCENT: OneBigLineSprite.drawString(textUI(175), 135, 0); break;
+              case BATTERY_NONE: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case BATTERY_VALUE: SPK(OneBigLineSprite).drawString(textUI(174), 135, 0); break;
+              case BATTERY_PERCENT: SPK(OneBigLineSprite).drawString(textUI(175), 135, 0); break;
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -5187,28 +5206,28 @@ void DoMenu() {
           case ITEM7:
             Infoboxprint(textUI(98));
 
-            OneBigLineSprite.drawString(unitString[unit], 135, 0);
+            SPK(OneBigLineSprite).drawString(unitString[unit], 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM8:
             Infoboxprint(textUI(262));
 
-            OneBigLineSprite.drawString((showclock ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((showclock ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM9:
             Infoboxprint(textUI(77));
 
-            OneBigLineSprite.drawString(ThemeName(CurrentTheme), 135, 0);
+            SPK(OneBigLineSprite).drawString(ThemeName(CurrentTheme), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM10:
             Infoboxprint(textUI(85));
 
-            OneBigLineSprite.drawString(FreqFont[freqfont], 135, 0);
+            SPK(OneBigLineSprite).drawString(FreqFont[freqfont], 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
         }
@@ -5220,9 +5239,9 @@ void DoMenu() {
             Infoboxprint(textUI(38));
 
             switch (showrdserrors) {
-              case 0: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(textUI(200), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(textUI(201), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(textUI(200), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(textUI(201), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -5230,7 +5249,7 @@ void DoMenu() {
           case ITEM2:
             Infoboxprint(textUI(356));
 
-            OneBigLineSprite.drawString((eontaswitch ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((eontaswitch ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5238,9 +5257,9 @@ void DoMenu() {
             Infoboxprint(textUI(49));
 
             switch (radio.underscore) {
-              case 0: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(textUI(50), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(textUI(31), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(textUI(50), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(textUI(31), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -5248,14 +5267,14 @@ void DoMenu() {
           case ITEM4:
             Infoboxprint(textUI(60));
 
-            OneBigLineSprite.drawString((radio.rds.filter ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((radio.rds.filter ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM5:
             Infoboxprint(textUI(61));
 
-            OneBigLineSprite.drawString((radio.rds.pierrors ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((radio.rds.pierrors ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5263,9 +5282,9 @@ void DoMenu() {
             Infoboxprint(textUI(99));
 
             switch (af) {
-              case 0: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(String(textUI(31)) + " / REG " + String(textUI(31)), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(String(textUI(31)) + " / REG " + String(textUI(30)), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(String(textUI(31)) + " / REG " + String(textUI(31)), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(String(textUI(31)) + " / REG " + String(textUI(30)), 135, 0); break;
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -5274,14 +5293,14 @@ void DoMenu() {
           case ITEM7:
             Infoboxprint(textUI(176));
 
-            OneBigLineSprite.drawString((radio.rds.rtbuffer ? textUI(30) : textUI(31)), 135, 0);
+            SPK(OneBigLineSprite).drawString((radio.rds.rtbuffer ? textUI(30) : textUI(31)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM8:
             Infoboxprint(textUI(215));
 
-            OneBigLineSprite.drawString((radio.rds.sortaf ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((radio.rds.sortaf ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5289,9 +5308,9 @@ void DoMenu() {
             Infoboxprint(textUI(203));
 
             switch (radio.rds.fastps) {
-              case 0: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(textUI(260), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(textUI(261), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(textUI(260), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(textUI(261), 135, 0); break;
             }
 
             OneBigLineSprite.pushSprite(24, 118);
@@ -5300,7 +5319,7 @@ void DoMenu() {
           case ITEM10:
             Infoboxprint(textUI(263));
 
-            OneBigLineSprite.drawString(LongPSLabel(), 135, 0);
+            SPK(OneBigLineSprite).drawString(LongPSLabel(), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
         }
@@ -5313,10 +5332,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(ConverterSet, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(ConverterSet, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5325,10 +5344,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(LowEdgeSet / 10 + ConverterSet, DEC) + "." + String(LowEdgeSet % 10, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(LowEdgeSet / 10 + ConverterSet, DEC) + "." + String(LowEdgeSet % 10, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5337,10 +5356,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(HighEdgeSet / 10 + ConverterSet, DEC) + "." + String(HighEdgeSet % 10, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(HighEdgeSet / 10 + ConverterSet, DEC) + "." + String(HighEdgeSet % 10, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5349,10 +5368,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dB", 155, 0);
+            SPK(OneBigLineSprite).drawString("dB", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((LevelOffset > 0 ? "+" : "") + String(LevelOffset, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString((LevelOffset > 0 ? "+" : "") + String(LevelOffset, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5361,17 +5380,17 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dBμV", 155, 0);
+            SPK(OneBigLineSprite).drawString("dBμV", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(LowLevelSet, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(LowLevelSet, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM6:
             Infoboxprint(textUI(43));
 
-            OneBigLineSprite.drawString((softmutefm ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((softmutefm ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5380,10 +5399,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (fmnb != 0) OneBigLineSprite.drawString("%", 155, 0);
+            if (fmnb != 0) SPK(OneBigLineSprite).drawString("%", 155, 0);
             if (fmnb != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((fmnb != 0 ? String(fmnb, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((fmnb != 0 ? String(fmnb, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5392,14 +5411,14 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("kHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("kHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
 
             switch (fmdefaultstepsize) {
-              case 0: OneBigLineSprite.drawString(String(FREQ_FM_STEP_50K * 10, DEC), 135, 0); break;
-              case 1: OneBigLineSprite.drawString(String(FREQ_FM_STEP_100K * 10, DEC), 135, 0); break;
-              case 2: OneBigLineSprite.drawString(String(FREQ_FM_STEP_200K * 10, DEC), 135, 0); break;
+              case 0: SPK(OneBigLineSprite).drawString(String(FREQ_FM_STEP_50K * 10, DEC), 135, 0); break;
+              case 1: SPK(OneBigLineSprite).drawString(String(FREQ_FM_STEP_100K * 10, DEC), 135, 0); break;
+              case 2: SPK(OneBigLineSprite).drawString(String(FREQ_FM_STEP_200K * 10, DEC), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -5408,7 +5427,7 @@ void DoMenu() {
             if (hasFMSI) {
               Infoboxprint(textUI(206));
 
-              OneBigLineSprite.drawString((fmsi ? textUI(31) : textUI(30)), 135, 0);
+              SPK(OneBigLineSprite).drawString((fmsi ? textUI(31) : textUI(30)), 135, 0);
             } else {
               Infoboxprint(textUI(207));
             }
@@ -5418,7 +5437,7 @@ void DoMenu() {
           case ITEM10:
             Infoboxprint(textUI(82));
 
-            OneBigLineSprite.drawString(String(fmscansens), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(fmscansens), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
         }
@@ -5429,7 +5448,7 @@ void DoMenu() {
           case ITEM1:
             Infoboxprint(textUI(44));
 
-            OneBigLineSprite.drawString((softmuteam ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((softmuteam ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5438,10 +5457,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (amnb != 0) OneBigLineSprite.drawString("%", 155, 0);
+            if (amnb != 0) SPK(OneBigLineSprite).drawString("%", 155, 0);
             if (amnb != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((amnb != 0 ? String(amnb, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((amnb != 0 ? String(amnb, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5450,17 +5469,17 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("dB", 155, 0);
+            SPK(OneBigLineSprite).drawString("dB", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((AMLevelOffset > 0 ? "+" : "") + String(AMLevelOffset, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString((AMLevelOffset > 0 ? "+" : "") + String(AMLevelOffset, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM4:
             Infoboxprint(textUI(59));
 
-            OneBigLineSprite.drawString((showSWMIBand ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((showSWMIBand ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5469,17 +5488,17 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (amcodect != 0) OneBigLineSprite.drawString("%", 155, 0);
+            if (amcodect != 0) SPK(OneBigLineSprite).drawString("%", 155, 0);
             if (amcodect != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((amcodect != 0 ? String(amcodect, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((amcodect != 0 ? String(amcodect, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM6:
             Infoboxprint(textUI(188));
 
-            OneBigLineSprite.drawString(String(amcodectcount, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(amcodectcount, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5488,10 +5507,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            if (amgain != 0) OneBigLineSprite.drawString("dB", 155, 0);
+            if (amgain != 0) SPK(OneBigLineSprite).drawString("dB", 155, 0);
             if (amgain != 0) OneBigLineSprite.setTextDatum(TR_DATUM); else OneBigLineSprite.setTextDatum(TC_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((amgain != 0 ? String(amgain, DEC) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((amgain != 0 ? String(amgain, DEC) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5500,17 +5519,17 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("kHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("kHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((lwmwstepsize ? "10" : "9"), 135, 0);
+            SPK(OneBigLineSprite).drawString((lwmwstepsize ? "10" : "9"), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM9:
             Infoboxprint(textUI(82));
 
-            OneBigLineSprite.drawString(String(amscansens, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(amscansens, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5525,14 +5544,14 @@ void DoMenu() {
           case ITEM1:
             Infoboxprint(textUI(5));
 
-            OneBigLineSprite.drawString((USBmode ? "RDS Spy" : "XDRGTK"), 135, 0);
+            SPK(OneBigLineSprite).drawString((USBmode ? "RDS Spy" : "XDRGTK"), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM2:
             Infoboxprint(textUI(51));
 
-            OneBigLineSprite.drawString((wifi ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((wifi ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5593,7 +5612,7 @@ void DoMenu() {
             if (wifi) {
               Infoboxprint(textUI(58));
 
-              OneBigLineSprite.drawString(String(WiFi.localIP()[0]) + "." + String(WiFi.localIP()[1]) + "." + String(WiFi.localIP()[2]) + "." + String(subnetclient, DEC), 135, 0);
+              SPK(OneBigLineSprite).drawString(String(WiFi.localIP()[0]) + "." + String(WiFi.localIP()[1]) + "." + String(WiFi.localIP()[2]) + "." + String(subnetclient, DEC), 135, 0);
               OneBigLineSprite.pushSprite(24, 118);
             } else {
               menuopen = false;
@@ -5604,14 +5623,14 @@ void DoMenu() {
           case ITEM5:
             Infoboxprint(textUI(271));
 
-            OneBigLineSprite.drawString(String(stationlistid, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(stationlistid, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM6:
             Infoboxprint(textUI(205));
 
-            OneBigLineSprite.drawString((XDRGTKMuteScreen ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((XDRGTKMuteScreen ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5620,24 +5639,24 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("GMT", 135, 0);
+            SPK(OneBigLineSprite).drawString("GMT", 135, 0);
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(UTCoffsetText(NTPoffsetSeconds()), 155, 0);
+            SPK(OneBigLineSprite).drawString(UTCoffsetText(NTPoffsetSeconds()), 155, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM8:
             Infoboxprint(textUI(297));
 
-            OneBigLineSprite.drawString((autoDST ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((autoDST ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM9:
             Infoboxprint(textUI(93));
 
-            OneBigLineSprite.drawString((clockampm ? "12" : "24"), 135, 0);
+            SPK(OneBigLineSprite).drawString((clockampm ? "12" : "24"), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5649,14 +5668,14 @@ void DoMenu() {
 
             if (radio.rds.PICTlock == 0) {
               OneBigLineSprite.setTextDatum(TC_DATUM);
-              OneBigLineSprite.drawString(textUI(30), 135, 0);
+              SPK(OneBigLineSprite).drawString(textUI(30), 135, 0);
             } else {
               sprintf(PICT, "%04X", radio.rds.PICTlock);
               OneBigLineSprite.setTextDatum(TR_DATUM);
-              OneBigLineSprite.drawString(textUI(31), 135, 0);
+              SPK(OneBigLineSprite).drawString(textUI(31), 135, 0);
               OneBigLineSprite.setTextDatum(TL_DATUM);
               OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-              OneBigLineSprite.drawString(String(PICT), 155, 0);
+              SPK(OneBigLineSprite).drawString(String(PICT), 155, 0);
             }
             OneBigLineSprite.pushSprite(24, 118);
         }
@@ -5676,14 +5695,14 @@ void DoMenu() {
           case ITEM2:
             Infoboxprint(textUI(209));
 
-            OneBigLineSprite.drawString(String(scanstart + 1), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(scanstart + 1), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM3:
             Infoboxprint(textUI(210));
 
-            OneBigLineSprite.drawString(String(scanstop + 1), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(scanstop + 1), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5692,17 +5711,17 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString(textUI(92), 155, 0);
+            SPK(OneBigLineSprite).drawString(textUI(92), 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString((scanhold == 0 ? "0.5" : String(scanhold, DEC)), 135, 0);
+            SPK(OneBigLineSprite).drawString((scanhold == 0 ? "0.5" : String(scanhold, DEC)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM5:
             Infoboxprint(textUI(216));
 
-            OneBigLineSprite.drawString((scanmem ? textUI(218) : textUI(217)), 135, 0);
+            SPK(OneBigLineSprite).drawString((scanmem ? textUI(218) : textUI(217)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5710,9 +5729,9 @@ void DoMenu() {
             Infoboxprint(textUI(219));
 
             switch (scancancel) {
-              case OFF:  OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case CORRECTPI: OneBigLineSprite.drawString(textUI(220), 135, 0); break;
-              case SIGNAL: OneBigLineSprite.drawString(textUI(221), 135, 0); break;
+              case OFF:  SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case CORRECTPI: SPK(OneBigLineSprite).drawString(textUI(220), 135, 0); break;
+              case SIGNAL: SPK(OneBigLineSprite).drawString(textUI(221), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -5720,21 +5739,21 @@ void DoMenu() {
           case ITEM7:
             Infoboxprint(textUI(222));
 
-            OneBigLineSprite.drawString((scanmute ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((scanmute ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM8:
             Infoboxprint(textUI(296));
 
-            OneBigLineSprite.drawString((autolog ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((autolog ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM9:
             Infoboxprint(textUI(281));
 
-            OneBigLineSprite.drawString((scanholdonsignal ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((scanholdonsignal ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5773,10 +5792,10 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(memstartfreq / 10 + ConverterSet, DEC) + "." + String(memstartfreq % 10, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(memstartfreq / 10 + ConverterSet, DEC) + "." + String(memstartfreq % 10, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5785,31 +5804,31 @@ void DoMenu() {
 
             OneBigLineSprite.setTextDatum(TL_DATUM);
             OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-            OneBigLineSprite.drawString("MHz", 155, 0);
+            SPK(OneBigLineSprite).drawString("MHz", 155, 0);
             OneBigLineSprite.setTextDatum(TR_DATUM);
             OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-            OneBigLineSprite.drawString(String(memstopfreq / 10 + ConverterSet, DEC) + "." + String(memstopfreq % 10, DEC), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(memstopfreq / 10 + ConverterSet, DEC) + "." + String(memstopfreq % 10, DEC), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM4:
             Infoboxprint(textUI(266));
 
-            OneBigLineSprite.drawString(String(memstartpos + 1), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(memstartpos + 1), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM5:
             Infoboxprint(textUI(267));
 
-            OneBigLineSprite.drawString(String(memstoppos + 1), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(memstoppos + 1), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
           case ITEM6:
             Infoboxprint(textUI(268));
 
-            OneBigLineSprite.drawString((mempionly ? textUI(31) : textUI(30)), 135, 0);
+            SPK(OneBigLineSprite).drawString((mempionly ? textUI(31) : textUI(30)), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5817,9 +5836,9 @@ void DoMenu() {
             Infoboxprint(textUI(278));
 
             switch (memdoublepi) {
-              case MEMPI_OFF: OneBigLineSprite.drawString(textUI(30), 135, 0); break;
-              case MEMPI_RANGE: OneBigLineSprite.drawString(textUI(279), 135, 0); break;
-              default: OneBigLineSprite.drawString(textUI(280), 135, 0); break;
+              case MEMPI_OFF: SPK(OneBigLineSprite).drawString(textUI(30), 135, 0); break;
+              case MEMPI_RANGE: SPK(OneBigLineSprite).drawString(textUI(279), 135, 0); break;
+              default: SPK(OneBigLineSprite).drawString(textUI(280), 135, 0); break;
             }
             OneBigLineSprite.pushSprite(24, 118);
             break;
@@ -5827,7 +5846,7 @@ void DoMenu() {
           case ITEM8:
             Infoboxprint(textUI(82));
 
-            OneBigLineSprite.drawString(String(fmscansens), 135, 0);
+            SPK(OneBigLineSprite).drawString(String(fmscansens), 135, 0);
             OneBigLineSprite.pushSprite(24, 118);
             break;
 
@@ -5843,7 +5862,7 @@ void DoMenu() {
       cleardone = true;
       cueConfirm();
       ClearPopupRedraw(292);
-      OneBigLineSprite.drawString(handleCreateNewLogbook() ? textUI(293) : textUI(294), 135, 0);
+      SPK(OneBigLineSprite).drawString(handleCreateNewLogbook() ? textUI(293) : textUI(294), 135, 0);
       OneBigLineSprite.pushSprite(24, 118);
       ClearPopupOK(130, 154);
       return;
@@ -5853,13 +5872,13 @@ void DoMenu() {
       cueConfirm();
       ClearPopupRedraw(276);
       ClearMemoryRange(memstartpos, memstoppos);
-      OneBigLineSprite.drawString(textUI(216), 135, 0);
+      SPK(OneBigLineSprite).drawString(textUI(216), 135, 0);
       OneBigLineSprite.pushSprite(24, 118);
       switch (ThemeBase()) {
         case 7: OneBigLineSprite.pushImage(-11, -118, 292, 170, popupbackground_wo); break;
         default: OneBigLineSprite.pushImage(-11, -118, 292, 170, popupbackground); break;
       }
-      OneBigLineSprite.drawString(String(memstartpos + 1) + " - " + String(memstoppos + 1) + " " + String(textUI(277)), 135, 0);
+      SPK(OneBigLineSprite).drawString(String(memstartpos + 1) + " - " + String(memstoppos + 1) + " " + String(textUI(277)), 135, 0);
       OneBigLineSprite.pushSprite(24, 148);
       ClearPopupOK(240, 36);
       return;
@@ -5874,23 +5893,23 @@ void DoMenu() {
       RestoreMainSprites();
       ClearPopupRedraw(352);
       if (ok) {
-        OneBigLineSprite.drawString(EibiSeason(), 135, 0);
+        SPK(OneBigLineSprite).drawString(EibiSeason(), 135, 0);
         OneBigLineSprite.pushSprite(24, 118);
         switch (ThemeBase()) {
           case 7: OneBigLineSprite.pushImage(-11, -118, 292, 170, popupbackground_wo); break;
           default: OneBigLineSprite.pushImage(-11, -118, 292, 170, popupbackground); break;
         }
-        OneBigLineSprite.drawString(EibiUpdated(), 135, 0);
+        SPK(OneBigLineSprite).drawString(EibiUpdated(), 135, 0);
         OneBigLineSprite.pushSprite(24, 148);
         ClearPopupOK(240, 36);
       } else {
-        OneBigLineSprite.drawString(textUI(354), 135, 0);
+        SPK(OneBigLineSprite).drawString(textUI(354), 135, 0);
         OneBigLineSprite.pushSprite(24, 118);
         switch (ThemeBase()) {
           case 7: OneBigLineSprite.pushImage(-11, -118, 292, 170, popupbackground_wo); break;
           default: OneBigLineSprite.pushImage(-11, -118, 292, 170, popupbackground); break;
         }
-        OneBigLineSprite.drawString("Error " + String(EibiLastError()) + " " + (EibiErrorDetail().length() ? EibiErrorDetail() : String(EibiFreeBytes() / 1024) + " KB free"), 135, 0);
+        SPK(OneBigLineSprite).drawString("Error " + String(EibiLastError()) + " " + (EibiErrorDetail().length() ? EibiErrorDetail() : String(EibiFreeBytes() / 1024) + " KB free"), 135, 0);
         OneBigLineSprite.pushSprite(24, 148);
         ClearPopupOK(240, 36);
       }
@@ -6124,7 +6143,7 @@ static void DrawSetupValue() {
   }
   OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
   OneBigLineSprite.setTextDatum(TC_DATUM);
-  OneBigLineSprite.drawString(SetupValueText(menupage, menuitem, setupValue), 135, 0);
+  SPK(OneBigLineSprite).drawString(SetupValueText(menupage, menuitem, setupValue), 135, 0);
   OneBigLineSprite.pushSprite(24, 118);
 }
 String FitSetupText(String text, int width) {
@@ -6216,7 +6235,7 @@ void AboutTick() {
       if (x >= tickerWidth || x + tickerItemWidth[item] + TICKER_GAP <= 0) continue;
       if (item) OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
       else OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-      OneBigLineSprite.drawString(TickerText(item), x, 0);
+      SPK(OneBigLineSprite).drawString(TickerText(item), x, 0);
       OneBigLineSprite.fillCircle(x + tickerItemWidth[item] + TICKER_GAP / 2, 15, 3, ActiveColor);
     }
   }
