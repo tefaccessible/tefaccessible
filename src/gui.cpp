@@ -1,9 +1,10 @@
 #include "gui.h"
 #include "speech.h"
-extern byte SpeechSettingCount();
-extern String SpeechSettingLabel(byte item);
-extern String SpeechSettingValue(byte item);
-extern void SpeechSettingAdjust(byte item);
+extern bool speechBrief, speechHints, speechReadDigits, speechSignalAfterTune, speechHourly, speechAutoRT, screenDarkSet;
+extern byte speechTuneDelayIdx;
+extern void speechExtraSave();
+extern void saveScreenDark();
+extern void applyScreenDark();
 #include "menugraphics.h"
 #include "spectrum.h"
 #include "theme_editor.h"
@@ -818,17 +819,6 @@ static const char* LongPSLabel() {
 void ShowOneLine(byte position, byte item, bool selected) {
   SpeechCapture speechLine(selected);
   MenuLineBackground(position, selected);
-  if (menupage == SPEECHSETTINGS) {
-    FullLineSprite.setTextDatum(TL_DATUM);
-    FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-    SPK(FullLineSprite).drawString(SpeechSettingLabel(item), 6, 2);
-    FullLineSprite.setTextDatum(TR_DATUM);
-    FullLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-    SPK(FullLineSprite).drawString(SpeechSettingValue(item), 298, 2);
-    FullLineSprite.pushSprite(8, 2 + position);
-    return;
-  }
-
   int setupLabel = SetupMenuLabel(menupage, item);
   if (setupLabel) {
     FullLineSprite.setTextDatum(TL_DATUM);
@@ -1816,7 +1806,7 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          SPK(FullLineSprite).drawString("Speech", 152, 2);
+          SPK(FullLineSprite).drawString(textUI(1032), 152, 2);
           break;
 
         case MAINSETTINGS:
@@ -2915,7 +2905,7 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          SPK(PSSprite).drawString(shortLine(removeNewline(textUI(386))), 75, 8);
+          SPK(PSSprite).drawString(shortLine(textUI(1032)), 75, 8);
           break;
 
         case MAINSETTINGS:
@@ -3655,6 +3645,7 @@ void MenuUpDown(bool dir) {
 
     if (hardwaremodel == PORTABLE_TOUCH_ILI9341) ShowOneButton(menuitem, true); else ShowOneLine(menuoption, menuitem, true);
     cuePosition(menuitem, items[menupage]);
+    if (!speechBrief) speechCaptureAdd(String(menuitem + 1) + speechTr(" of ") + String(items[menupage]));   // position in the list
   } else {
     const byte previousAudiofeedback = audiofeedback;
     switch (ThemeBase()) {
@@ -4878,9 +4869,13 @@ void showMenuOpenTouchButtons() {
 
 void DoMenu() {
   SpeechCapture speechMenu(true);
-  if (menupage == SPEECHSETTINGS) {
-    SpeechSettingAdjust(menuitem);
-    ShowOneLine(menuoption, menuitem, true);
+  if (!menuopen && menupage == SPEECHSETTINGS && (menuitem == 1 || menuitem == 3)) {   // Voice >, Speech detail >
+    cueOpen();
+    menupage = menuitem == 1 ? VOICESETTINGS : SPEECHDETAILSETTINGS;
+    menuitem = 0;
+    menuoption = ITEM1;
+    submenu = true;
+    BuildMenu();
     return;
   }
   if (!menuopen && menupage == MAINSETTINGS && menuitem == 0) {
@@ -5586,6 +5581,9 @@ void DoMenu() {
               wc.addParameter(&RabbitearsPassword_input);
               wc.setStaticIP(wifiStaticIP, wifiIP, wifiGateway, wifiSubnet);
               tftPrint(ACENTER, textUI(32), 155, 202, ActiveColor, ActiveColorSmooth, 16);
+              // the portal blocks until it is done: say how to reach it first
+              speechSayNow(String(textUI(53)) + speechTr(" T E F underscore ") + String(ESP_getChipId()) + ", " + textUI(54) +
+                           ", at 192.168.4.1. Press mode to exit.");
               wc.startConfigurationPortal(MODEBUTTON);
               XDRGTK_key = XDRGTK_key_input.getValue();
               RabbitearsUser = RabbitearsUser_input.getValue();
@@ -5767,6 +5765,7 @@ void DoMenu() {
       case AUTOMEM:
         switch (menuoption) {
           case ITEM1:
+            speechSayNow(speechTr("Starting auto scan"));   // the scan blocks the loop, so it is said first
             Infoboxprint(textUI(270));
             switch (doAutoMemory(memstartfreq, memstopfreq, memstartpos, memstoppos, mempionly, memdoublepi)) {
               case 0:
@@ -5988,6 +5987,8 @@ void DrawSquelchMode(TFT_eSprite &spr, int x, int y, uint8_t datum) {
 }
 
 void Infoboxprint(const char* input) {
+  speechCaptureAdd(input);   // inside a menu: read with the rest
+  if (!speechCapturing()) speak(input);
   String text = input;
   int newlineIndex = text.indexOf('\n');
 
@@ -6029,6 +6030,9 @@ String removeNewline(String inputString) {
 
 // A button of the bandwidth selector. The picture is 70 x 30; a smaller button takes its four corners
 void drawButton(const char* text, int x, int y, int w, int h, bool active, bool selected, bool showUnderline) {
+  SpeechCapture speechButton(selected);   // the focused button is read: label, and "on" when it is the current one
+  if (selected) speechCaptureAdd(active ? String(text) + speechTr(", on") : String(text));
+  SpeechCapture speechButtonRest(false);   // the label drawn below is already said
   const uint16_t outline = selected ? PrimaryColor : BackgroundColor;
   tft.drawRect(x - 2, y - 2, w + 4, h + 4, outline);
   tft.drawRect(x - 1, y - 1, w + 2, h + 2, outline);
@@ -6072,15 +6076,22 @@ String shortLine(String text) {
 static byte setupValue;
 static bool meterCalibrationActive;
 
+static bool IsSpeechPage(byte page) {
+  return page == SPEECHSETTINGS || page == VOICESETTINGS || page == SPEECHDETAILSETTINGS;
+}
 bool IsSetupPage(byte page) {
-  return page == DEVICESETTINGS;
+  return page == DEVICESETTINGS || IsSpeechPage(page);
 }
 int SetupMenuTitle(byte page) {
   if (page == DEVICESETTINGS) return 335;
+  if (page == SPEECHSETTINGS) return 1000;                // "SCREEN READER"
+  if (page == VOICESETTINGS) return 1002;                 // "Voice"
+  if (page == SPEECHDETAILSETTINGS) return 1004;          // "Speech detail"
   return 189 + page - 1;
 }
 enum DeviceRowId { DEV_MODEL, DEV_REVERSE, DEV_OPTICAL, DEV_INVERT, DEV_FLIP, DEV_ARS, DEV_METER, DEV_CALIBRATE, DEV_RESET, DEV_SPI, DEV_ABOUT, DEV_NONE };
 static byte DeviceRow(byte item) {                       // Row id of the n-th row on the page, DEV_NONE past the end
+  if (IsSpeechPage(menupage)) return DEV_NONE;            // the screen reader pages share the editor, not these rows
   static const byte rows[] = {DEV_MODEL, DEV_REVERSE, DEV_OPTICAL, DEV_INVERT, DEV_FLIP, DEV_ARS, DEV_METER, DEV_CALIBRATE, DEV_RESET, DEV_SPI, DEV_ABOUT};
   for (byte r : rows) {
 #ifdef ATTAKY
@@ -6106,9 +6117,42 @@ int SetupMenuLabel(byte page, byte item) {
   if (page == MAINSETTINGS && item == 0) return 334;
   static const int device[] = {108, 338, 339, 341, 340, 350, 342, 283, 343, 81, 70};
   if (page == DEVICESETTINGS && DeviceRow(item) != DEV_NONE) return device[DeviceRow(item)];
+  static const int speechPage[] = {1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008};
+  static const int voicePage[] = {1009, 1010, 1011, 1012, 1013, 1014};
+  static const int detailPage[] = {1004, 1015, 1016};
+  if (page == SPEECHSETTINGS && item < 8) return speechPage[item];
+  if (page == VOICESETTINGS && item < 6) return voicePage[item];
+  if (page == SPEECHDETAILSETTINGS && item < 3) return detailPage[item];
   return 0;
 }
 static byte SetupCurrentValue(byte page, byte item) {
+  if (page == SPEECHSETTINGS) {
+    switch (item) {
+      case 0: return speechEnabled();
+      case 2: return screenDarkSet;
+      case 4: return speechSignalAfterTune;
+      case 5: return speechHourly;
+      case 6: return speechAutoRT;
+      case 7: return speechTuneDelayIdx;
+    }
+  }
+  if (page == VOICESETTINGS) {
+    switch (item) {
+      case 0: return speechLanguage();
+      case 1: return speechVariant();
+      case 2: return speechRateIndex(speechRate());
+      case 3: return speechPitch() / 10;
+      case 4: return speechRange() / 10;
+      case 5: return speechVolumeIndex(speechVolume());
+    }
+  }
+  if (page == SPEECHDETAILSETTINGS) {
+    switch (item) {
+      case 0: return speechBrief;
+      case 1: return speechHints;
+      case 2: return speechReadDigits;
+    }
+  }
   if (page == DEVICESETTINGS) {
     switch (DeviceRow(item)) {
       case DEV_MODEL: return hardwaremodel;
@@ -6123,6 +6167,16 @@ static byte SetupCurrentValue(byte page, byte item) {
   return 0;
 }
 static String SetupValueText(byte page, byte item, byte value) {
+  if (page == VOICESETTINGS && item == 0) return textUI(1023 + value);                       // English / Polish / Lietuviu
+  if (page == VOICESETTINGS && item == 1) {
+    if (speechLanguage() == SPEECH_LANG_LITHUANIAN) return textUI(1028);
+    return textUI(1026 + value);                                                             // Default, f2, Max, rob, robert, Sandro
+  }
+  if (page == VOICESETTINGS && item == 2) return String(speechRates[value]) + " WPM";
+  if (page == VOICESETTINGS && (item == 3 || item == 4)) return String(value * 10);
+  if (page == VOICESETTINGS && item == 5) return String(speechVolumes[value]) + "%";
+  if (page == SPEECHSETTINGS && item == 7) return textUI(1019 + value);                      // three delays, then On request
+  if (page == SPEECHDETAILSETTINGS && item == 0) return textUI(value ? 1018 : 1017);         // Brief / Full
   if (page == DEVICESETTINGS && DeviceRow(item) == DEV_MODEL) return textUI(109 + value);
   if (SetupIsAction(page, item)) return textUI(value ? 345 : 344);
   if (page == DEVICESETTINGS && DeviceRow(item) == DEV_METER) return textUI(349);
@@ -6134,6 +6188,7 @@ static String SetupValueText(byte page, byte item, byte value) {
   return textUI(value ? 31 : 30);
 }
 String SetupMenuValue(byte page, byte item) {
+  if (page == SPEECHSETTINGS && (item == 1 || item == 3)) return ">";
   if (!IsSetupPage(page) || SetupIsAction(page, item) || DeviceRow(item) == DEV_METER || DeviceRow(item) == DEV_ABOUT) return "";
   return SetupValueText(page, item, SetupCurrentValue(page, item));
 }
@@ -6145,6 +6200,9 @@ static void DrawSetupValue() {
   OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
   OneBigLineSprite.setTextDatum(TC_DATUM);
   SPK(OneBigLineSprite).drawString(SetupValueText(menupage, menuitem, setupValue), 135, 0);
+  if (menupage == SPEECHDETAILSETTINGS && menuitem == 0) {
+    speechCaptureAdd(speechTr(setupValue ? "Without menu position and programme type" : "With menu position and programme type"));
+  }
   OneBigLineSprite.pushSprite(24, 118);
 }
 String FitSetupText(String text, int width) {
@@ -6193,6 +6251,17 @@ void DrawTouchCalibrationScreen() {
   DrawSetupTitle(textUI(282), 120, ActiveColor, ActiveColorSmooth);
 }
 static byte SetupValueCount() {
+  if (menupage == VOICESETTINGS) {
+    switch (menuitem) {
+      case 0: return SPEECH_LANGUAGE_COUNT;
+      case 1: { byte n = speechVariantCount(); return n ? n : 1; }
+      case 2: return SPEECH_RATE_COUNT;
+      case 3: case 4: return 11;
+      case 5: return SPEECH_VOLUME_COUNT;
+    }
+  }
+  if (menupage == SPEECHSETTINGS && menuitem == 7) return 4;
+  if (IsSpeechPage(menupage)) return 2;
   if (DeviceRow(menuitem) == DEV_MODEL) return RADIO_HARDWARE_CNT;
   if (DeviceRow(menuitem) == DEV_SPI) return SPI_SPEED_COUNT;
   return 2;
@@ -6200,7 +6269,7 @@ static byte SetupValueCount() {
 static void CueSetupValue() {
   if (meterCalibrationActive) return;
   const byte count = SetupValueCount();
-  if (count == 2) cueOnOff(setupValue); else cuePosition(setupValue, count);
+  if (count == 2 && menupage != VOICESETTINGS) cueOnOff(setupValue); else cuePosition(setupValue, count);
 }
 // Contributors as on GitHub (the list of the repository, by number of commits), after the names that were here before
 static const char *const contributors[] = {
@@ -6299,10 +6368,21 @@ void AdjustSetupMenu(bool dir) {
   if (meterCalibrationActive || DeviceRow(menuitem) == DEV_ABOUT) return;
   const byte count = SetupValueCount();
   setupValue = (setupValue + (dir ? 1 : count - 1)) % count;
+  if (menupage == VOICESETTINGS) {                         // heard straight away; MODE drops it again
+    if (menuitem == 2) speechSetRate(speechRates[setupValue]);
+    if (menuitem == 3) speechSetPitch(setupValue * 10);
+    if (menuitem == 4) speechSetRange(setupValue * 10);
+    if (menuitem == 5) speechSetVolume(speechVolumes[setupValue]);
+  }
   DrawSetupValue();
   CueSetupValue();
 }
 void CancelSetupMenu() {
+  if (menupage == VOICESETTINGS) {                         // a value tried while browsing is dropped unless accepted
+    speechSetRate(speechSavedRate());
+    speechRestoreVolume();
+    speechRestoreProsody();
+  }
   aboutShown = false;
   if (meterCalibrationActive) analogWrite(SMETERPIN, 0);
   meterCalibrationActive = false;
@@ -6314,6 +6394,31 @@ void AcceptSetupMenu() {
     menuopen = false;
     BuildMenu();
     return;
+  }
+  if (menupage == SPEECHSETTINGS) {
+    switch (menuitem) {
+      case 0: speechSetEnabled(setupValue); speechSaveEnabled(); applyScreenDark(); break;
+      case 2: screenDarkSet = setupValue; saveScreenDark(); applyScreenDark(); break;
+      case 4: speechSignalAfterTune = setupValue; speechExtraSave(); break;
+      case 5: speechHourly = setupValue; speechExtraSave(); break;
+      case 6: speechAutoRT = setupValue; speechExtraSave(); break;
+      case 7: speechTuneDelayIdx = setupValue; speechExtraSave(); break;
+    }
+  } else if (menupage == SPEECHDETAILSETTINGS) {
+    if (menuitem == 0) speechBrief = setupValue;
+    else if (menuitem == 1) speechHints = setupValue;
+    else if (menuitem == 2) speechReadDigits = setupValue;
+    speechExtraSave();
+  } else if (menupage == VOICESETTINGS) {
+    switch (menuitem) {
+      case 0: speechSetLanguage(static_cast<SpeechLanguage>(setupValue)); break;
+      case 1: speechSetVariant(static_cast<SpeechVariant>(setupValue)); break;
+      case 2: speechSetRate(speechRates[setupValue]); break;
+      case 3: speechSetPitch(setupValue * 10); break;
+      case 4: speechSetRange(setupValue * 10); break;
+      case 5: speechSetVolume(speechVolumes[setupValue]); break;
+    }
+    speechSaveSettings();                                  // also makes these the values MODE goes back to
   }
   if (menupage == DEVICESETTINGS) {
     switch (DeviceRow(menuitem)) {
@@ -6374,6 +6479,16 @@ void BackSetupMenu() {
   CancelSetupMenu();
   if (menuopen) {
     menuopen = false;
+  } else if (menupage == VOICESETTINGS || menupage == SPEECHDETAILSETTINGS) {
+    menuitem = menupage == VOICESETTINGS ? 1 : 3;          // back on the row that opened it
+    menuoption = ITEM1 + menuitem * ITEM_GAP;
+    menupage = SPEECHSETTINGS;
+    submenu = true;
+  } else if (menupage == SPEECHSETTINGS) {
+    menuitem = 9;                                          // the main menu, on "Screen reader"
+    menuoption = ITEM10;
+    menupage = INDEX;
+    submenu = false;
   } else {
     menuitem = 0;
     menuoption = ITEM1;

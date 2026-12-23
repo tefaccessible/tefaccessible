@@ -236,7 +236,7 @@ byte amcodectcount;
 byte amgain;
 byte HighCutLevel;
 byte HighCutOffset;
-byte items[12] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7, 8};  // [SPEECHSETTINGS]=8 speech rows  // the Device page count is set by BuildMenu()
+byte items[14] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7, 8, 6, 3};  // screen reader: SPEECH 8, VOICE 6, SPEECH DETAIL 3 rows  // the Device page count is set by BuildMenu()
 byte iMSEQ;
 byte iMSset;
 byte language;
@@ -551,7 +551,6 @@ static void ShowTunerInfo() {
 
 // --- TEFAccessible screen-reader globals (ported onto v3.0.0) ---
 bool speechAFJumped = false;
-static bool frontPanelLocked = false;
 bool speechBrief = false, speechSignalAfterTune = false, speechHourly = false;
 bool speechAutoRT = false;
 bool speechHints = false;
@@ -1071,7 +1070,7 @@ void setup() {
   speechBegin(chipmodel == 1);
   applyScreenDark();
   speechAbortCheck = [] {
-    if (frontPanelLocked) return digitalRead(MODEBUTTON) == LOW && digitalRead(BANDBUTTON) == LOW;
+    if (keylock) return digitalRead(MODEBUTTON) == LOW && digitalRead(BANDBUTTON) == LOW;
     if (rotary != 0 || digitalRead(ROTARY_BUTTON) == LOW || digitalRead(MODEBUTTON) == LOW ||
         digitalRead(BANDBUTTON) == LOW || digitalRead(BWBUTTON) == LOW) return true;
     if (!keypadpresent || digitalRead(EXT_IRQ) == HIGH) return false;
@@ -1677,47 +1676,6 @@ static String speechClockText() {
   return t;
 }
 
-// ---- SPEECHSETTINGS menu (self-contained; labels are hardcoded English, spoken via SpeechCapture) ----
-byte SpeechSettingCount() { return 8; }
-String SpeechSettingLabel(byte item) {
-  switch (item) {
-    case 0: return "Speech";
-    case 1: return "Rate";
-    case 2: return "Volume";
-    case 3: return "Voice";
-    case 4: return "Signal after tuning";
-    case 5: return "Hourly time";
-    case 6: return "Speech detail";
-    case 7: return "Screen curtain";
-  }
-  return "";
-}
-String SpeechSettingValue(byte item) {
-  switch (item) {
-    case 0: return speechEnabled() ? "on" : "off";
-    case 1: return String(speechRate());
-    case 2: return String(speechVolume()) + " percent";
-    case 3: return String("Voice ") + String(speechVariant() + 1);
-    case 4: return speechSignalAfterTune ? "on" : "off";
-    case 5: return speechHourly ? "on" : "off";
-    case 6: return speechBrief ? "brief" : "full";
-    case 7: return screenDarkSet ? "on" : "off";
-  }
-  return "";
-}
-void SpeechSettingAdjust(byte item) {
-  // One EEPROM commit per change (two were causing noticeable menu lag).
-  switch (item) {
-    case 0: speechSetEnabled(!speechEnabled()); speechSaveEnabled(); break;
-    case 1: { byte i = (speechRateIndex(speechRate()) + 1) % SPEECH_RATE_COUNT; speechSetRate(speechRates[i]); speechSaveSettings(); break; }
-    case 2: { byte i = (speechVolumeIndex(speechVolume()) + 1) % SPEECH_VOLUME_COUNT; speechSetVolume(speechVolumes[i]); speechSaveSettings(); break; }
-    case 3: { byte n = speechVariantCount(); if (n) speechSetVariant((SpeechVariant)((speechVariant() + 1) % n)); speechSaveSettings(); break; }
-    case 4: speechSignalAfterTune = !speechSignalAfterTune; speechExtraSave(); break;
-    case 5: speechHourly = !speechHourly; speechExtraSave(); break;
-    case 6: speechBrief = !speechBrief; speechExtraSave(); break;
-    case 7: screenDarkSet = !screenDarkSet; saveScreenDark(); applyScreenDark(); break;
-  }
-}
 
 static String speechDemodText() {
   switch (Demod()) {
@@ -1899,32 +1857,10 @@ static bool modeBandDown() {
   return digitalRead(MODEBUTTON) == LOW && digitalRead(BANDBUTTON) == LOW;
 }
 
-static bool handleModeBandShortcut() {
+void KeyLockToggle();
+static bool handleModeBandShortcut() {          // MODE + BAND anywhere: the v3.0.0 key lock, short = speech on / off
   if (!modeBandDown()) return false;
-  const uint32_t started = millis();
-  // Match PE5PVB's hold threshold. A short chord is handled only after release.
-  while (modeBandDown() && millis() - started < 1500) delay(5);
-  const bool longPress = millis() - started >= 1500;
-  if (longPress) {
-    frontPanelLocked = !frontPanelLocked;
-    memorystore = false;
-    touch_detect = firstTouchHandled = touchrepeat = false;
-    if (!advancedRDS && !afscreen && !rdsstatscreen && !menu && !BWtune &&
-        !freqkeypadtune && !freqBandPicker && !screensavertriggered && !batteryWarningActive) {
-      ShowTuneMode();
-    }
-    if (frontPanelLocked) cueConfirm(); else cueBack();
-  }
-  while (digitalRead(MODEBUTTON) == LOW || digitalRead(BANDBUTTON) == LOW) delay(10);
-  if (longPress) {
-    rotary = 0;
-    rotarycounter = 0;
-    speak(speechTr(frontPanelLocked ? "Keys locked" : "Keys unlocked"));
-  } else {
-    toggleSpeechShortcut();
-  }
-  tottimer = screensavertimer = millis();
-  delay(100);
+  KeyLockToggle();
   return true;
 }
 
@@ -1945,6 +1881,13 @@ static String speechBandMatchText(byte b, int f) {     // a FindBandMatches resu
     if (dec.endsWith("0")) dec.remove(1);
     return String(speechBandName(b)) + ", " + String(f / 100) + (dec == "0" ? "" : "." + dec) + speechTr(" megahertz");
   }
+#ifdef HAS_AIR_BAND
+  if (b == BAND_AIR) {                                  // kHz in the tuner: say 118.005 megahertz
+    String dec = String(f % 1000 + 1000).substring(1);
+    while (dec.length() > 1 && dec.endsWith("0")) dec.remove(dec.length() - 1);
+    return String(speechBandName(b)) + ", " + String(f / 1000) + (dec == "0" ? "" : "." + dec) + speechTr(" megahertz");
+  }
+#endif
   return String(speechBandName(b)) + ", " + String(f) + speechTr(" kilohertz");
 }
 static String speechDigits(int v) { return v ? speechSpell(String(v).c_str()) : String(speechTr("empty")); }
@@ -1952,14 +1895,14 @@ static String speechDigits(int v) { return v ? speechSpell(String(v).c_str()) : 
 static String speechFreqInputText() {
   String t = speechDigits(freq_in);
   if (!freq_in) return t;
-  byte bands[5]; int freqs[5];
+  byte bands[FREQ_INPUT_BANDS]; int freqs[FREQ_INPUT_BANDS];
   byte n = FindBandMatches(freq_in, bands, freqs);
   for (byte i = 0; i < n; i++) if (bands[i] == freqInputBand) return t + ", " + speechBandMatchText(bands[i], freqs[i]);
   return t + speechTr(", not valid in ") + speechBandName(freqInputBand);
 }
 static String speechFreqInputControl(byte focus) {
-  if (focus < 5) return String(speechBandName(freqInputBands[focus])) + (freqInputBands[focus] == freqInputBand ? speechTr(", selected") : "");
-  const char *k = freqInputKeys[focus - 5];
+  if (focus < FREQ_INPUT_BANDS) return String(speechBandName(freqInputBands[focus])) + (freqInputBands[focus] == freqInputBand ? speechTr(", selected") : "");
+  const char *k = freqInputKeys[focus - FREQ_INPUT_BANDS];
   if (!strcmp(k, "X")) return speechTr("Close");
   if (!strcmp(k, "C")) return speechTr("Clear");
   if (!strcmp(k, "<-")) return speechTr("Delete");
@@ -2006,7 +1949,7 @@ void loop() {
   }
 
   handleModeBandShortcut();                 // MODE+BAND chord: short = speech on/off, long = key lock
-  if (screenDarkNow || frontPanelLocked) touch_detect = false;
+  if (screenDarkNow || keylock) touch_detect = false;
 
 #ifdef ATTAKY
   {                                                                                             // Capacitive panel, polled; same first-touch and repeat cadence as below
@@ -2450,7 +2393,7 @@ void loop() {
         if (eonmapshown) EONMapClose(); else if (millis() - counterold < 1000) AFCursorTune(); else AFCursorHome();   // Long press returns to where we started
         while (ReadButton(ROTARY_BUTTON) == LOW) delay(50);
       } else if (rdsstatscreen && !menu && !BWtune && !scandxmode) {
-        StatGroupToggle();                                                                      // The group decoder popup (discussion #992)
+        { SpeechCapture statspeak(speechEnabled()); StatGroupToggle(); }                       // The group decoder popup (discussion #992), read out
         while (ReadButton(ROTARY_BUTTON) == LOW) delay(50);
       } else if (!afscreen && !rdsstatscreen) {
         ButtonPress();
@@ -2508,7 +2451,26 @@ void loop() {
     else if (num != -1)
     {
       if (screensavertriggered) WakeToSleep(REVERSE);
-      if (!screenmute && !BWtune && !freqkeypadtune && !freqBandPicker && !menu && !advancedRDS && !rdsstatscreen && !afscreen)
+      // Screen reader on the keypad: DX reads the screen, long presses are shortcuts.
+      const bool readerFree = speechEnabled() && !memorystore && !batteryWarningActive &&
+                              !BWtune && !freqkeypadtune && !freqBandPicker && !menu && !scandxmode;
+      if (num == 128) {
+        if (readerFree) speechReaderStep(1);                                // DX: the next item on screen
+      } else if (num == 126) {
+        if (readerFree) speechWhereAmI();                                   // long DX: band, frequency, mode, station, signal
+      } else if (num >= 201 && num <= 209) {
+        if (readerFree && tunemode != TUNE_MEM && freq_in / 10 == 0) {      // the press typed this digit: take it back
+          freq_in = 0;
+          ShowFreq(0);
+          speechRecallMemory(num - 200);                                    // long 1-9: memory 1-9
+        }
+      } else if (num == 200) {
+        if (readerFree && tunemode != TUNE_MEM && freq_in == 0) speechSleepTimerStep();   // long 0: sleep timer
+      } else if (num == 213) {
+        if (speechEnabled()) speechRepeat();                                // long Enter: the last phrase again
+      } else if (num >= 200) {
+        // other long presses: nothing
+      } else if ((!screenmute || speechEnabled()) && !BWtune && !freqkeypadtune && !freqBandPicker && !menu && !advancedRDS && !rdsstatscreen && !afscreen)
       {
         NumpadProcess(num);
       } else if (freqkeypadtune) {
@@ -4545,6 +4507,9 @@ void KeyLockToggle() {
   while (ReadButton(MODEBUTTON) == LOW && ReadButton(BANDBUTTON) == LOW && millis() - start < 1500) delay(10);
   if (millis() - start < 1500) {
     while (ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW) delay(50);
+    toggleSpeechShortcut();                                                                     // short MODE + BAND: speech on / off
+    tottimer = screensavertimer = millis();
+    delay(100);
     return;
   }
   keylock = !keylock;
@@ -4552,6 +4517,9 @@ void KeyLockToggle() {
   memorystore = false;
   ShowTuneMode();
   while (ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW) delay(50);
+  rotary = 0;
+  rotarycounter = 0;
+  speak(speechTr(keylock ? "Keys locked" : "Keys unlocked"));
   delay(100);
 }
 
@@ -5227,7 +5195,11 @@ void BWSelectorOpen() {
   BuildBWSelector();
   freq_in = 0;
   BWtune = true;
-  if (speechEnabled()) speak(speechTr("Bandwidth"));
+  {                                             // "Bandwidth", then the filter under the cursor
+    SpeechCapture bwspeak(speechEnabled());
+    speechCaptureAdd(speechTr("Bandwidth"));
+    drawBWButton(BWsettemp, true);
+  }
   cueOpen();
 }
 
@@ -5838,6 +5810,7 @@ void CheckBatteryWarning() {
   tftPrint(ACENTER, textUI(329), 160, 140, ActiveColor, ActiveColorSmooth, 16);
 
   radio.tone(200, -5, 2000);
+  speak(speechTr("Battery almost empty"));
 }
 
 void DataPrint(String string) {
@@ -6780,6 +6753,7 @@ void UpdateFonts(byte mode) {
 }
 
 void cancelDXScan() {
+  speak(speechTr("D X scan stopped"));
   tunemode = scanmodeold;
   memorypos = memoryposold;
   scandxmode = false;
@@ -6918,6 +6892,7 @@ void endMenu() {
 }
 
 void startFMDXScan() {
+  speak(speechTr("Starting D X scan"));
   screensavertimer = millis();
   initdxscan = true;
   scanholdflag = false;
@@ -7318,31 +7293,41 @@ byte numval[16] = {
 
 static bool DirectFrequencyEntryActive() {
   return freq_in > 0 && tunemode != TUNE_MEM && !scandxmode &&
-         !screenmute && !screensavertriggered && !batteryWarningActive &&
+         (!screenmute || speechEnabled()) && !screensavertriggered && !batteryWarningActive &&
          !BWtune && !freqkeypadtune && !freqBandPicker && !menu &&
          !advancedRDS && !rdsstatscreen && !afscreen;
 }
 
 // P2 is noisy on some sets. Keep it out of digit scanning and accept only a
 // debounced press/release while editing; a held key at boot cannot be a click.
-static bool DXBackspaceClick(bool down, bool enabled) {
-  static bool lastDown = true, stableDown = true, armed = false;
-  static unsigned long changedAt = 0;
+// DX key (P2): 0 = nothing, 1 = click (on release), 2 = held for 700 ms (sent once, no click after).
+// enabled is false while another key is down, so chords never count as DX.
+static byte DXKeyClick(bool down, bool enabled) {
+  static bool lastDown = true, stableDown = true, armed = false, longSent = false;
+  static unsigned long changedAt = 0, downAt = 0;
   const unsigned long now = millis();
   if (!enabled) armed = false;
   if (down != lastDown) {
     lastDown = down;
     changedAt = now;
   }
-  if (now - changedAt < 20 || down == stableDown) return false;
-  stableDown = down;
-  if (down) {
-    armed = enabled;
-    return false;
+  if (now - changedAt >= 20 && down != stableDown) {
+    stableDown = down;
+    if (down) {
+      armed = enabled;
+      longSent = false;
+      downAt = now;
+      return 0;
+    }
+    const bool click = armed && enabled && !longSent;
+    armed = false;
+    return click ? 1 : 0;
   }
-  const bool click = armed && enabled;
-  armed = false;
-  return click;
+  if (stableDown && armed && enabled && !longSent && now - downAt >= 700) {
+    longSent = true;
+    return 2;
+  }
+  return 0;
 }
 
 int GetNum(void) {
@@ -7398,7 +7383,7 @@ int GetNum(void) {
   away &= ~stuckMask;
 
   uint16_t active = away & usable;        // keys pressed right now
-  const bool dxClick = DXBackspaceClick(away & 0x0004, DirectFrequencyEntryActive() && !active);
+  const byte dxEvent = DXKeyClick(away & 0x0004, !active);
 
   // Accept a state only when two consecutive samples agree (glitch filter, 25 ms poll).
   if (active != lastActive) {
@@ -7408,18 +7393,36 @@ int GetNum(void) {
 
   // A key counts once, when its line becomes active. A second key pressed while the
   // first is still down counts as well, so quick typing does not lose digits.
+  // A key held alone for 700 ms also sends 200 + its value once (long 0..9, long Enter = 213);
+  // the press itself has already counted, so quick typing stays as fast as before.
+  static unsigned long heldSince = 0;
+  static bool longSent = false;
   uint16_t newKeys = active & ~confirmed;
   confirmed = active;
   if (newKeys && !(newKeys & (newKeys - 1))) {              // exactly one new key
     byte key = 0;
     while (!(newKeys & (1 << key))) key++;
     keypadtimer = now;
+    heldSince = now;
+    longSent = false;
     return numval[key];
   }
-
-  if (dxClick) {
+  if (!active) longSent = false;
+  else if (!longSent && !(active & (active - 1)) && now - heldSince >= 700) {
+    longSent = true;
+    byte key = 0;
+    while (!(active & (1 << key))) key++;
     keypadtimer = now;
-    return 127;
+    return 200 + numval[key];
+  }
+
+  if (dxEvent == 1) {
+    keypadtimer = now;
+    return DirectFrequencyEntryActive() ? 127 : 128;        // 127 deletes a typed digit, 128 = DX click
+  }
+  if (dxEvent == 2) {
+    keypadtimer = now;
+    return 126;                                             // DX held
   }
   return -1;
 }
@@ -7548,6 +7551,8 @@ int TuneFreq(int temp) {
   }
   freqBandPicker = true;
   BuildFreqBandPicker();
+  speak(speechTr("Choose band, ") + speechBandMatchText(freqPickerBands[freqPickerSel], freqPickerFreqs[freqPickerSel]) +
+        ", " + String(freqPickerSel + 1) + speechTr(" of ") + String(count));
   return 2;
 }
 
@@ -7566,6 +7571,7 @@ void OpenFreqInput(int value) {
   touchrepeat = false;
   freqkeypadtune = true;
   BuildFreqKeypad();
+  speak(speechTr("Frequency entry, ") + String(speechBandName(freqInputBand)) + ", " + speechFreqInputText() + speechTr(", on OK"));
 }
 
 // Leaves direct frequency entry: MODE, the X key and a confirmed entry all clear the same state
@@ -7597,6 +7603,7 @@ void FreqPickerMove(bool dir) {
 
   showFreqBandPicker();
   cuePosition(freqPickerSel, freqPickerCount);
+  speak(speechBandMatchText(freqPickerBands[freqPickerSel], freqPickerFreqs[freqPickerSel]));
 }
 
 // Tunes the highlighted row and leaves the picker
@@ -7633,6 +7640,7 @@ void FreqKeypadConfirm() {
   showFreqInputStatus();
   tft.drawRect(4, 30, 312, 34, SignificantColor);
   cueError();
+  speak(speechTr("Not valid, ") + speechFreqInputText());
 }
 
 // DP-666 key while the entry screen is open.
@@ -7643,7 +7651,7 @@ void FreqInputNumber(int num) {
     if (freq_in < (AirBandAvailable() ? 100000 : 10000)) freq_in = freq_in * 10 + num;
     showFreqInputStatus();
     cueDigit(num);
-    if (speechEnabled() && speechReadDigits) speak(speechDigits(freq_in));
+    if (speechReadDigits) speak(speechFreqInputText());
   } else if (num == 13) {
     FreqKeypadConfirm();
   }
@@ -7653,7 +7661,7 @@ void FreqInputBackspace() {
   freq_in /= 10;
   showFreqInputStatus();
   cueBack();
-  if (speechEnabled() && speechReadDigits) speak(freq_in ? speechDigits(freq_in) : speechTr("empty"));
+  speak(speechTr("Deleted, ") + speechFreqInputText());
 }
 
 // Activates a control: the band buttons, then the keypad cells (7 and 11 are empty).
@@ -7664,6 +7672,7 @@ void FreqInputAction(byte focus) {
     freqInputBand = freqInputBands[focus];
     showFreqInputStatus();
     cuePosition(focus, FREQ_INPUT_BANDS);
+    speak(String(speechBandName(freqInputBand)) + ", " + speechFreqInputText());
     return;
   }
   switch (focus - FREQ_INPUT_BANDS) {
@@ -7671,7 +7680,7 @@ void FreqInputAction(byte focus) {
     case 4: case 5: case 6: FreqInputNumber(focus - FREQ_INPUT_BANDS); break;
     case 8: case 9: case 10: FreqInputNumber(focus - FREQ_INPUT_BANDS - 1); break;
     case 3: cueBack(); CancelFreqEntry(); break;
-    case 12: freq_in = 0; showFreqInputStatus(); cueBack(); break;
+    case 12: freq_in = 0; showFreqInputStatus(); cueBack(); speak(speechTr("Cleared")); break;
     case 13: FreqInputNumber(0); break;
     case 14: FreqInputBackspace(); break;
     case 15: FreqKeypadConfirm(); break;
@@ -7690,6 +7699,7 @@ void FreqInputMove(bool dir) {
   drawFreqInputControl(previous);
   drawFreqInputControl(freqKeyFocus);
   cuePosition(freqKeyFocus, FREQ_INPUT_CONTROLS);
+  speak(speechFreqInputControl(freqKeyFocus));
 }
 
 // BAND button steps through the band buttons.
@@ -7700,10 +7710,12 @@ void FreqInputCycleBand() {
   do i = (i + 1) % FREQ_INPUT_BANDS; while (!FreqInputControlVisible(i));
   freqInputBand = freqInputBands[i];
   showFreqInputStatus();
+  speak(String(speechBandName(freqInputBand)) + ", " + speechFreqInputText());
 }
 
 void NumpadBackspace() {
   if (!DirectFrequencyEntryActive()) return;
+  speechStop();
   freq_in /= 10;
   if (freq_in) ShowNum(freq_in); else ShowFreq(0);
   cueBackspace();
@@ -7717,7 +7729,8 @@ void NumpadProcess(int num) {
     }
   } else if (tunemode == TUNE_MEM) {
     if (num == 127) {
-      OpenDXModeMenu();
+      if (speechEnabled()) speechReaderStep(1);   // DX: read the next item on screen
+      else OpenDXModeMenu();
     } else if (num == 13) {
       if (freq_in > 0 && freq_in <= EE_PRESETS_CNT) {
         byte oldmemorypos = memorypos;
@@ -7733,6 +7746,7 @@ void NumpadProcess(int num) {
         } else if (IsStationEmpty()) {
           ShowNum(freq_in, SignificantColor, SignificantColorSmooth);                           // Flash and go back
           cueError();
+          speak(speechTr("Memory ") + String(freq_in) + speechTr(", empty"));
           delay(500);
           memorypos = oldmemorypos;
           ShowFreq(0);
@@ -7744,6 +7758,8 @@ void NumpadProcess(int num) {
           cueConfirm();
           store = true;
         }
+      } else if (speechEnabled()) {
+        speechReaderStep(-1);
       } else {
         ShowFreq(0);
       }
@@ -7767,10 +7783,12 @@ void NumpadProcess(int num) {
       }
       ShowNum(freq_in);
       cueDigit(num);
+      if (speechReadDigits) speak(speechTr("Memory ") + String(freq_in));
     }
   } else {
     if (num == 127) {
-      OpenDXModeMenu();
+      if (speechEnabled()) speechReaderStep(1);   // DX: read the next item on screen
+      else OpenDXModeMenu();
     } else if (num == 13) {
       if (freq_in != 0) {
         int result = TuneFreq(freq_in);
@@ -7787,9 +7805,12 @@ void NumpadProcess(int num) {
         } else if (result == 0) {
           ShowNum(freq_in, SignificantColor, SignificantColorSmooth);
           cueError();
+          speechSayNow(speechTr("Not valid, ") + speechDigits(freq_in));
           delay(1000);
           ShowFreq(0);
         }
+      } else if (speechEnabled()) {
+        speechReaderStep(-1);                      // Enter with nothing typed: the previous item
       } else {
         ShowFreq(0);
       }
@@ -7800,6 +7821,7 @@ void NumpadProcess(int num) {
       }
       ShowNum(freq_in);
       cueDigit(num);
+      if (speechReadDigits) speak(speechDigits(freq_in));
     }
   }
 }
@@ -7920,7 +7942,19 @@ uint16_t HSVtoRGB565(float h, float s, float v) {
   return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
 }
 
+// Screen reader menu texts (not in the v3.0.0 language table): textUI(1000 + n).
+static const char *const speechUITexts[] = {
+  "SCREEN READER", "Speech", "Voice", "Screen off", "Speech detail", "Signal after tuning", "Hourly time",
+  "Auto radio text", "Read after tuning", "Language", "Variant", "Rate", "Pitch", "Inflection", "Volume",
+  "Read usage hints", "Read typed digits", "Full", "Brief", "Auto, short delay", "Auto, normal delay",
+  "Auto, long delay", "On request", "English", "Polish", "Lietuviu", "Default", "f2", "Max", "rob", "robert",
+  "Sandro", "Screen reader"
+};
 const char* textUI(uint16_t number) {
+  if (number >= 1000) {
+    number -= 1000;
+    return number < sizeof(speechUITexts) / sizeof(speechUITexts[0]) ? speechUITexts[number] : "";
+  }
   if (number >= language_entrynumber) return "Overflow";
   return (const char*)pgm_read_ptr(&(myLanguage[language][number]));
 }
