@@ -39,237 +39,20 @@ Dependency Graph
 |-- LittleFS @ 3.3.12
 |-- SD @ 3.3.12
 Building in release mode
-Compiling .pio/build/esp32/libd65/Time/DateStrings.cpp.o
-Compiling .pio/build/esp32/libd65/Time/Time.cpp.o
-Compiling .pio/build/esp32/lib89e/ESP32Time/ESP32Time.cpp.o
-Compiling .pio/build/esp32/libfb9/Hash/Hash.cpp.o
-Compiling .pio/build/esp32/libfb9/Hash/sha1/sha1.c.o
-Compiling .pio/build/esp32/lib32c/Wire/Wire.cpp.o
-Compiling .pio/build/esp32/lib815/RX8010SJ/RX8010SJ.cpp.o
-Compiling .pio/build/esp32/libabd/FS/FS.cpp.o
-Compiling .pio/build/esp32/libabd/FS/vfs_api.cpp.o
-Compiling .pio/build/esp32/lib105/SPI/SPI.cpp.o
-Compiling .pio/build/esp32/lib749/SD/SD.cpp.o
-Compiling .pio/build/esp32/lib749/SD/sd_diskio.cpp.o
-Compiling .pio/build/esp32/lib749/SD/sd_diskio_crc.c.o
-Compiling .pio/build/esp32/libab3/Posix Filesystem/FileSystems.cpp.o
-Compiling .pio/build/esp32/libab3/Posix Filesystem/FileSystems/APICppFiles.cpp.o
-Compiling .pio/build/esp32/libab3/Posix Filesystem/FileSystems/APIPosix.cpp.o
-Compiling .pio/build/esp32/libd91/PNGdec/PNGdec.cpp.o
-Compiling .pio/build/esp32/libd91/PNGdec/adler32.c.o
-Compiling .pio/build/esp32/libd91/PNGdec/crc32.c.o
-Compiling .pio/build/esp32/libd91/PNGdec/infback.c.o
-Compiling .pio/build/esp32/libd91/PNGdec/inffast.c.o
-Compiling .pio/build/esp32/libd91/PNGdec/inflate.c.o
-Compiling .pio/build/esp32/libd91/PNGdec/inftrees.c.o
-Compiling .pio/build/esp32/libd91/PNGdec/s3_simd_rgb565.S.o
-Compiling .pio/build/esp32/libd91/PNGdec/zutil.c.o
-Compiling .pio/build/esp32/lib27c/EEPROM/EEPROM.cpp.o
-Compiling .pio/build/esp32/lib3b6/SPIFFS/SPIFFS.cpp.o
-Compiling .pio/build/esp32/lib1d8/LittleFS/LittleFS.cpp.o
-Compiling .pio/build/esp32/lib1c9/TFT_eSPI/TFT_eSPI.cpp.o
-Compiling .pio/build/esp32/lib94d/Network/NetworkClient.cpp.o
-Compiling .pio/build/esp32/lib94d/Network/NetworkEvents.cpp.o
-Compiling .pio/build/esp32/lib94d/Network/NetworkInterface.cpp.o
-Compiling .pio/build/esp32/lib94d/Network/NetworkManager.cpp.o
-Compiling .pio/build/esp32/lib94d/Network/NetworkServer.cpp.o
-Compiling .pio/build/esp32/lib94d/Network/NetworkUdp.cpp.o
-Compiling .pio/build/esp32/lib7c7/Hash/PBKDF2_HMACBuilder.cpp.o
-Compiling .pio/build/esp32/lib7c7/Hash/SHA1Builder.cpp.o
-Compiling .pio/build/esp32/lib7c7/Hash/SHA2Builder.cpp.o
-Compiling .pio/build/esp32/lib7c7/Hash/SHA3Builder.cpp.o
-Compiling .pio/build/esp32/lib29a/WebServer/Parsing.cpp.o
-Compiling .pio/build/esp32/lib29a/WebServer/WebServer.cpp.o
-Compiling .pio/build/esp32/lib29a/WebServer/detail/mimetable.cpp.o
-Compiling .pio/build/esp32/lib29a/WebServer/middleware/AuthenticationMiddleware.cpp.o
-Compiling .pio/build/esp32/lib29a/WebServer/middleware/CorsMiddleware.cpp.o
-Compiling .pio/build/esp32/lib29a/WebServer/middleware/LoggingMiddleware.cpp.o
-Compiling .pio/build/esp32/lib29a/WebServer/middleware/MiddlewareChain.cpp.o
-Compiling .pio/build/esp32/lib85f/WiFi/AP.cpp.o
-Compiling .pio/build/esp32/lib85f/WiFi/STA.cpp.o
-Compiling .pio/build/esp32/lib85f/WiFi/WiFi.cpp.o
-Compiling .pio/build/esp32/lib85f/WiFi/WiFiAP.cpp.o
-Compiling .pio/build/esp32/lib85f/WiFi/WiFiGeneric.cpp.o
-Compiling .pio/build/esp32/lib85f/WiFi/WiFiMulti.cpp.o
-Compiling .pio/build/esp32/lib85f/WiFi/WiFiSTA.cpp.o
-Compiling .pio/build/esp32/lib85f/WiFi/WiFiScan.cpp.o
-Compiling .pio/build/esp32/lib5db/ESPmDNS/ESPmDNS.cpp.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/common.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/compiledata.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/compiledict.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/dictionary.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/encoding.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/error.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/espeak_api.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/espeak_command.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/event.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/fifo.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/ieee80.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/intonation.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/klatt.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/langopts.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/mem_alloc.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/mem_alloc_rp2350.cpp.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/mnemonics.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/numbers.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/phoneme.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/phonemelist.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/readclause.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/setlengths.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/sonic.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/soundicon.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/spect.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/speech.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/ssml.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/synth_mbrola.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/synthdata.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/synthesize.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/tr_languages.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/translate.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/translateword.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/voices.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/libespeak-ng/wavegen.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/pcaudiolib/audio_audiotools_i2s.cpp.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/ucd/case.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/ucd/categories.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/ucd/ctype.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/ucd/proplist.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/ucd/scripts.c.o
-Compiling .pio/build/esp32/lib29e/espeak-ng/ucd/tostring.c.o
-Compiling .pio/build/esp32/lib47e/Preferences/Preferences.cpp.o
-Compiling .pio/build/esp32/lib297/AsyncUDP/AsyncUDP.cpp.o
-Compiling .pio/build/esp32/libdb6/DNSServer/DNSServer.cpp.o
 Compiling .pio/build/esp32/src/TEF6686_ESP32.ino.cpp.o
-Compiling .pio/build/esp32/src/src/JPEGdecoder.cpp.o
-Compiling .pio/build/esp32/src/src/NTPupdate.cpp.o
-Compiling .pio/build/esp32/src/src/TEF668X.cpp.o
-Compiling .pio/build/esp32/src/src/Tuner_Drv_Lithio.cpp.o
-Compiling .pio/build/esp32/src/src/Tuner_Interface.cpp.o
-Compiling .pio/build/esp32/src/src/WiFiConnect.cpp.o
-Compiling .pio/build/esp32/src/src/attaky.cpp.o
-Compiling .pio/build/esp32/src/src/audiocues.cpp.o
-Compiling .pio/build/esp32/src/src/comms.cpp.o
-Compiling .pio/build/esp32/src/src/cw.cpp.o
-Compiling .pio/build/esp32/src/src/eibi.cpp.o
 Compiling .pio/build/esp32/src/src/gui.cpp.o
-Compiling .pio/build/esp32/src/src/icons.cpp.o
-Compiling .pio/build/esp32/src/src/logbook.cpp.o
-Compiling .pio/build/esp32/src/src/rds.cpp.o
-Compiling .pio/build/esp32/src/src/rds2.cpp.o
-Compiling .pio/build/esp32/src/src/rdsraw.cpp.o
-Compiling .pio/build/esp32/src/src/rft.cpp.o
-Compiling .pio/build/esp32/src/src/rtc_rx8010.cpp.o
-Compiling .pio/build/esp32/src/src/settings_storage.cpp.o
-Compiling .pio/build/esp32/src/src/slideshow.cpp.o
-Compiling .pio/build/esp32/src/src/spectrum.cpp.o
-src/rds2.cpp: In function 'void Task(void*)':
-src/rds2.cpp:218:70: warning: '++' expression of 'volatile'-qualified type is deprecated [-Wvolatile]
-  218 |       if (rds2Capture && rds2Captured < rds2CaptureSize) rds2Capture[rds2Captured++] = words[i];
-      |                                                                      ^~~~~~~~~~~~
-src/rds2.cpp: In function 'bool Rds2Start(uint8_t)':
-src/rds2.cpp:281:15: warning: using value of assignment with 'volatile'-qualified left operand is deprecated [-Wvolatile]
-  281 |   head = tail = 0;
-      |          ~~~~~^~~
 Compiling .pio/build/esp32/src/src/speech.cpp.o
-Compiling .pio/build/esp32/src/src/tft_panel.cpp.o
-Compiling .pio/build/esp32/src/src/theme_editor.cpp.o
-Compiling .pio/build/esp32/src/src/touch.cpp.o
-Compiling .pio/build/esp32/src/src/usa_stations.cpp.o
-src/theme_editor.cpp:19:9: warning: "NAME_MAX" redefined
-   19 | #define NAME_MAX 12
-      |         ^~~~~~~~
-In file included from /Users/vytautas/.platformio/packages/toolchain-xtensa-esp-elf/xtensa-esp-elf/include/limits.h:6,
-                 from /Users/vytautas/.platformio/packages/toolchain-xtensa-esp-elf/lib/gcc/xtensa-esp-elf/14.2.0/include/limits.h:210,
-                 from /Users/vytautas/.platformio/packages/toolchain-xtensa-esp-elf/lib/gcc/xtensa-esp-elf/14.2.0/include/syslimits.h:7,
-                 from /Users/vytautas/.platformio/packages/toolchain-xtensa-esp-elf/lib/gcc/xtensa-esp-elf/14.2.0/include/limits.h:34,
-                 from /Users/vytautas/.platformio/packages/framework-arduinoespressif32-libs/esp32/include/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos/portmacro.h:62,
-                 from /Users/vytautas/.platformio/packages/framework-arduinoespressif32-libs/esp32/include/freertos/FreeRTOS-Kernel/include/freertos/portable.h:57,
-                 from /Users/vytautas/.platformio/packages/framework-arduinoespressif32-libs/esp32/include/freertos/FreeRTOS-Kernel/include/freertos/FreeRTOS.h:69,
-                 from /Users/vytautas/.platformio/packages/framework-arduinoespressif32/cores/esp32/Arduino.h:33,
-                 from src/theme_editor.h:9,
-                 from src/theme_editor.cpp:1:
-/Users/vytautas/.platformio/packages/toolchain-xtensa-esp-elf/xtensa-esp-elf/include/sys/syslimits.h:43:9: note: this is the location of the previous definition
-   43 | #define NAME_MAX                  255   /* max bytes in a file name */
-      |         ^~~~~~~~
-Building .pio/build/esp32/bootloader.bin
-Generating partitions .pio/build/esp32/partitions.bin
-esptool v5.4.0
-Creating ESP32 image...
-Merged 2 ELF sections.
-Successfully created ESP32 image.
-Compiling .pio/build/esp32/FrameworkArduino/ColorFormat.c.o
-Compiling .pio/build/esp32/FrameworkArduino/Esp.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/FirmwareMSC.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/FunctionalInterrupt.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/HEXBuilder.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/HWCDC.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/HardwareSerial.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/HashBuilder.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/IPAddress.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/MD5Builder.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/MacAddress.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/Print.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/Stream.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/StreamString.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/StringUtils.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/Tone.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/USB.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/USBCDC.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/USBHost.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/USBMSC.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/WMath.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/WString.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/base64.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/cbuf.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/chip-debug-report.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-adc.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-bt.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-cpu.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-dac.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-gpio.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-hosted.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-i2c-ng.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-i2c-slave.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-i2c.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-ldo.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-ledc.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-log-wrapper.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-matrix.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-misc.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-periman.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-psram.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-rgb-led.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-rmt.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-sigmadelta.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-spi.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-time.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-timer.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-tinyusb.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-touch-ng.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-touch.c.o
-Compiling .pio/build/esp32/FrameworkArduino/esp32-hal-uart.c.o
-Compiling .pio/build/esp32/FrameworkArduino/firmware_msc_fat.c.o
-Compiling .pio/build/esp32/FrameworkArduino/freertos_stats.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/idf_openthread_mpool_wrapper.c.o
-Compiling .pio/build/esp32/FrameworkArduino/libb64/cdecode.c.o
-Compiling .pio/build/esp32/FrameworkArduino/libb64/cencode.c.o
-Compiling .pio/build/esp32/FrameworkArduino/main.cpp.o
-Compiling .pio/build/esp32/FrameworkArduino/stdlib_noniso.c.o
-Compiling .pio/build/esp32/FrameworkArduino/wiring_pulse.c.o
-Compiling .pio/build/esp32/FrameworkArduino/wiring_shift.c.o
-Archiving .pio/build/esp32/libFrameworkArduino.a
-Indexing .pio/build/esp32/libFrameworkArduino.a
 Linking .pio/build/esp32/firmware.elf
                              Memory Type Usage Summary                              
 ┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
 ┃ Memory Type/Section   ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
 ┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
-│ Flash Data            │      1770232 │          │                │               │
-│    .rodata            │      1727388 │          │                │               │
+│ Flash Data            │      1720248 │          │                │               │
+│    .rodata            │      1677404 │          │                │               │
 │    .eh_frame          │        42588 │          │                │               │
 │    .appdesc           │          256 │          │                │               │
-│ Flash Code            │      1528924 │          │                │               │
-│    .text              │      1528924 │          │                │               │
+│ Flash Code            │      1528892 │          │                │               │
+│    .text              │      1528892 │          │                │               │
 │ DRAM                  │       124304 │    99.78 │            276 │        124580 │
 │    .bss               │        97232 │    78.05 │                │               │
 │    .data              │        27072 │    21.73 │                │               │
@@ -283,13 +66,13 @@ Linking .pio/build/esp32/firmware.elf
 │ RTC FAST              │           16 │      0.2 │           8176 │          8192 │
 │    .rtc_fast_reserved │           16 │      0.2 │                │               │
 └───────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
-Total image size: 3424308 bytes (.bin may be padded larger)
+Total image size: 3374292 bytes (.bin may be padded larger)
 Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size. The total external RAM size is not included either, because the amount of RAM connected to the chip is detected at boot and is not known during the build.
 Retrieving maximum program size .pio/build/esp32/firmware.elf
 Checking size .pio/build/esp32/firmware.elf
 Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
 RAM:   [====      ]  37.9% (used 124304 bytes from 327680 bytes)
-Flash: [========= ]  87.5% (used 3381331 bytes from 3865600 bytes)
+Flash: [========= ]  86.2% (used 3331315 bytes from 3865600 bytes)
 Building .pio/build/esp32/firmware.bin
 esptool v5.4.0
 Creating ESP32 image...
@@ -302,4 +85,4 @@ Creating binary "firmware.factory.bin" with:
  -  0xe000   | boot_app0.bin
  -  0x10000  | firmware.bin
 Successfully created combined binary image.
-========================= [SUCCESS] Took 15.80 seconds =========================
+========================= [SUCCESS] Took 8.39 seconds =========================

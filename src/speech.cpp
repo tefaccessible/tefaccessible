@@ -432,7 +432,7 @@ void speechRestoreProsody() { wantedPitch = savedPitch; wantedRange = savedRange
 void speechSetLanguage(SpeechLanguage language) {
   if (language >= SPEECH_LANGUAGE_COUNT) return;
   selectedLanguage = language;
-  const char *voice = "lt+max";
+  const char *voice = englishVoices[englishVariant];
   if (language == SPEECH_LANG_ENGLISH) voice = englishVoices[englishVariant];
   if (language == SPEECH_LANG_POLISH) voice = polishVoices[polishVariant];
   wantedVoice.store(voice, std::memory_order_relaxed);
