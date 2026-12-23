@@ -17,7 +17,8 @@
 extern bool speechHints;                 // optional UI button hints; warnings stay enabled
 const char *speechTr(const char *english); // UI language: preserve data / protocol strings
 void speechReserve();                       // first thing in setup(): eSpeak's own memory
-void speechBegin(bool tef6687);             // after identifying the tuner
+void speechBegin(bool tef6687);
+bool speechEngineSettled();                 // the voice has started, or given up             // after identifying the tuner
 void speechService();                       // from loop(): plays what has been rendered (blocks while speaking)
 void speak(const String &text);             // the newest text replaces anything not yet spoken
 void speechSayNow(const String &text);      // speaks and waits until it has been heard (before blocking work)

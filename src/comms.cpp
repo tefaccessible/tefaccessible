@@ -1182,9 +1182,18 @@ static void wifiStopServices() {
   Udp.stop();
 }
 
+bool wifiNoMemory = false;
+static const uint32_t WIFI_MIN_HEAP = 90000;     // speech build: Wi-Fi only where it leaves room for the voice and the settings
+static bool WiFiHeapOk() {
+  if (WiFi.status() == WL_CONNECTED || ESP.getFreeHeap() >= WIFI_MIN_HEAP) return true;
+  if (!wifiNoMemory) Serial.printf("[wifi] not started: free heap %u, needs %u\n", ESP.getFreeHeap(), WIFI_MIN_HEAP);
+  wifiNoMemory = true;
+  return false;
+}
+
 void tryWiFi() {
   ResetBatteryIndicator();                                                                      // The corner shows Wi-Fi or the battery
-  if (!wifi) {
+  if (!wifi || !WiFiHeapOk()) {
     _wifiConnState = 0;
     if (_wifiServicesUp) wifiStopServices();
     WiFi.mode(WIFI_OFF);
@@ -1251,6 +1260,7 @@ void wifiPoll() {
   if (_wifiServicesUp) wifiStopServices();
 
   if (millis() - _wifiConnMs >= WIFI_RECONNECT_MS) {
+    if (!WiFiHeapOk()) { _wifiConnMs = millis(); return; }
     WiFi.mode(WIFI_STA);
     setWiFiCountryWorldwide();
     WiFi.begin();

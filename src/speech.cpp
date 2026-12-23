@@ -54,6 +54,8 @@ static constexpr int MAX_SPEECH_VOLUME = speechVolumes[SPEECH_VOLUME_COUNT - 1];
 static volatile int volumePct = MAX_SPEECH_VOLUME;  // speech level, applied to the samples
 static int savedVolume = MAX_SPEECH_VOLUME;
 static volatile bool engineFailed = false;
+static volatile bool engineReady = false;
+bool speechEngineSettled() { return engineReady || engineFailed; }
 static volatile int wantedRate = 200, appliedRate = 0;
 static volatile int wantedPitch = 50, wantedRange = 100;
 static int appliedPitch = -1, appliedRange = -1;
@@ -234,6 +236,7 @@ static void synthTask(void *) {
   const char *appliedVoice = wantedVoice.load(std::memory_order_relaxed);
   ok = ok && espeak.setVoice(appliedVoice);
   DBG("[speech] eSpeak NG %s, free heap %u, largest block %u\n", ok ? "ready" : "FAILED", ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+  engineReady = ok;
   if (!ok) {                               // not enough memory: the radio carries on without the voice
     engineFailed = true;
     enabled = false;
@@ -465,6 +468,7 @@ void speechBegin(bool tef6687) {
   static StackType_t stack[STACK_BYTES];  // reserved up front: the heap is fragmented once the display is running
   static StaticTask_t tcb;
   synthHandle = xTaskCreateStaticPinnedToCore(synthTask, "speech", STACK_BYTES, nullptr, 2, stack, &tcb, 0);
+  if (!synthHandle) engineFailed = true;
   DBG("[speech] task create: %s, queue %s\n", synthHandle ? "ok" : "FAILED", textQueue ? "ok" : "FAILED");
 }
 

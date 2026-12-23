@@ -788,7 +788,7 @@ static void ShowClock24(bool known, int color, int smooth) {
   }
   clockRight = right;
   clockIconX = right - dateWidth;                                                // In line with the start of the date
-  drawIcon(clockIconX, 3, ClockIcon, ICON, ICON, known ? color : GreyoutColor);
+  // speech build: no clock pictogram
 }
 
 void showCT() {

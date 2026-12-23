@@ -1041,6 +1041,17 @@ void setup() {
       wifiDisconnects++;
     }
   });
+  speechMidPlay = [] {
+    if (band >= BAND_GAP) return;
+    const bool fast = Data_Accelerator;
+    Data_Accelerator = true;
+    radio.readRDS(showrdserrors);
+    Data_Accelerator = fast;
+  };
+  speechBegin(chipmodel == 1);
+  for (uint32_t t0 = millis(); !speechEngineSettled() && millis() - t0 < 4000;) delay(10);   // the voice takes its memory before Wi-Fi
+  Serial.printf("[boot] voice %s, heap free %u, largest %u\n", speechEngineSettled() ? "settled" : "still starting",
+                ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
   tryWiFi();
 
   radio.clearRDS(fullsearchrds);
@@ -1064,14 +1075,6 @@ void setup() {
   if (audiofeedback) radio.tone(50, -5, 2000);
   if (!usesquelch) radio.setUnMute();
 
-  speechMidPlay = [] {
-    if (band >= BAND_GAP) return;
-    const bool fast = Data_Accelerator;
-    Data_Accelerator = true;
-    radio.readRDS(showrdserrors);
-    Data_Accelerator = fast;
-  };
-  speechBegin(chipmodel == 1);
   applyScreenDark();
   speechAbortCheck = [] {
     if (keylock) return digitalRead(MODEBUTTON) == LOW && digitalRead(BANDBUTTON) == LOW;
@@ -1551,7 +1554,10 @@ static void speechAutoRTService() {      // radio text read when it changes (and
   said = rt;
   speak(rt);
 }
+extern bool wifiNoMemory;
 static void speechWifiService() {
+  static bool toldNoMemory = false;
+  if (wifiNoMemory && !toldNoMemory) { toldNoMemory = true; speak(speechTr("Wi-Fi not started, not enough memory")); }
   static int last = -1;
   int now = wifi ? (WiFi.status() == WL_CONNECTED ? 2 : 1) : 0;
   if (last == -1) { last = now; return; }
@@ -4183,10 +4189,7 @@ void ShowSignalLevel() {
 void ShowRDSLogo(bool status) {
   if (!screenmute) {
     if (status != RDSstatusold) {
-      if (LogoAvailable()) {                                                                    // An RDS2 logo is there: the slideshow pictogram instead
-        tft.fillRect(68, 5, 35, 22, BackgroundColor);
-        drawIcon(70, 5, SlideshowLogo, 30, 22, status ? RDSColor : GreyoutColor);
-      } else if (status) {
+      if (status) {                                                                             // speech build: no slideshow pictogram
         drawIcon(68, 5, RDSLogo, 35, 22, RDSColor);
       } else {
         drawIcon(68, 5, RDSLogo, 35, 22, GreyoutColor);
