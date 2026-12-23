@@ -582,7 +582,7 @@ void setup() {
 #endif
 
   setupmode = true;
-  EEPROM.begin(EE_TOTAL_CNT);
+  EEPROM.begin(EE_TEFA_SETTINGS_END);   // covers v3.0.0 bytes + relocated TEFAccessible speech block (2720+)
   speechLoadSettings();
   amWide = EEPROM.readByte(EE_AM_WIDE) == 0xA5;
   amCar = EEPROM.readByte(EE_AM_CAR) == 0xA5;
@@ -1934,6 +1934,9 @@ void loop() {
       NTPtimer = millis();
     }
   }
+
+  handleModeBandShortcut();                 // MODE+BAND chord: short = speech on/off, long = key lock
+  if (screenDarkNow || frontPanelLocked) touch_detect = false;
 
 #ifdef ATTAKY
   {                                                                                             // Capacitive panel, polled; same first-touch and repeat cadence as below
