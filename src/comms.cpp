@@ -1,3 +1,4 @@
+#include "esp_netif.h"
 #include "comms.h"
 #include "constants.h"
 #include <EEPROM.h>
@@ -1186,7 +1187,10 @@ bool wifiNoMemory = false;
 static const uint32_t WIFI_MIN_HEAP = 90000;     // speech build: Wi-Fi only where it leaves room for the voice and the settings
 static bool WiFiHeapOk() {
   if (WiFi.status() == WL_CONNECTED || ESP.getFreeHeap() >= WIFI_MIN_HEAP) return true;
-  if (!wifiNoMemory) Serial.printf("[wifi] not started: free heap %u, needs %u\n", ESP.getFreeHeap(), WIFI_MIN_HEAP);
+  if (!wifiNoMemory) {
+    Serial.printf("[wifi] not started: free heap %u, needs %u\n", ESP.getFreeHeap(), WIFI_MIN_HEAP);
+    esp_netif_init();                            // the network stack anyway: UDP sends elsewhere fail quietly instead of asserting
+  }
   wifiNoMemory = true;
   return false;
 }

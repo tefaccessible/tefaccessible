@@ -620,6 +620,7 @@ void setup() {
   softmutefm = EEPROM.readByte(EE_BYTE_SOFTMUTEFM);
   frequency_AM = EEPROM.readUInt(EE_UINT16_FREQUENCY_AM);
   language = EEPROM.readByte(EE_BYTE_LANGUAGE);
+  if (language >= sizeof(myLanguage) / sizeof(myLanguage[0])) language = 0;                    // only English and Polish in this build
   showrdserrors = EEPROM.readByte(EE_BYTE_SHOWRDSERRORS);
   TEF = EEPROM.readByte(EE_BYTE_TEF);
   displayflip = EEPROM.readByte(EE_BYTE_DISPLAYFLIP);
@@ -1050,6 +1051,7 @@ void setup() {
   };
   speechBegin(chipmodel == 1);
   for (uint32_t t0 = millis(); !speechEngineSettled() && millis() - t0 < 4000;) delay(10);   // the voice takes its memory before Wi-Fi
+  applyScreenDark();                                                                            // before Wi-Fi: the curtain frees the screen buffers
   Serial.printf("[boot] voice %s, heap free %u, largest %u\n", speechEngineSettled() ? "settled" : "still starting",
                 ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
   tryWiFi();
@@ -1277,8 +1279,10 @@ void applyScreenDark() {
     delay(5);
     analogWrite(CONTRASTPIN, 0);
     screenLinesRelease();
+    ReleaseMainSprites();                       // nothing is seen: about 36 KB of screen buffers back for Wi-Fi and the voice
   } else if (!dark && screenDarkNow) {
     screenLinesRestore();
+    RestoreMainSprites();
     tft.writecommand(0x11);                     // SLEEP OUT
     delay(120);
     tft.writecommand(0x29);                     // DISPLAY ON
@@ -6708,6 +6712,7 @@ void OpenDXModeMenu() {                                                         
 }
 
 void RestoreMainSprites() {
+  if (screenDarkSet && speechEnabled()) return;                                                // screen curtain: no buffers, drawing goes nowhere (speech still reads it)
   FrequencySprite.setColorDepth(SPRITE_BPP);
   FrequencySprite.createSpriteArena(200, 50);
   FrequencySprite.setTextDatum(TR_DATUM);

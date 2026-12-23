@@ -46,7 +46,7 @@ enum SpeechLanguage : byte {
 };
 
 // Menu language codes in EE_BYTE_LANGUAGE. English and Polish retain PE5PVB's codes.
-constexpr byte menuLanguageCodes[] = {0, 2, 0x4C};
+constexpr byte menuLanguageCodes[] = {0, 1, 0x4C};   // this build keeps English (0) and Polish (1) only
 inline SpeechLanguage menuLanguageIndex(byte code) {
   if (code == menuLanguageCodes[SPEECH_LANG_POLISH]) return SPEECH_LANG_POLISH;
   return SPEECH_LANG_ENGLISH;
