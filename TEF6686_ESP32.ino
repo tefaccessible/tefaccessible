@@ -1899,6 +1899,18 @@ static String speechFreqInputControl(byte focus) {
 // ===== end screen reader =====
 
 void loop() {
+  // --- screen reader services (run every loop) ---
+  speechWatchFrequency();
+  speechWatchEvents();
+  keepScreenDark();
+  speechSleepTimerService();
+  speechAfterTuneService();
+  speechHourlyService();
+  speechAutoRTService();
+  speechWifiService();
+  speechWatchView();
+  speechReaderLive();
+  speechService();
   morseStep();
   AboutTick();
   wifiPoll();
