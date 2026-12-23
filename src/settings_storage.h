@@ -3,7 +3,7 @@
 // Keep this layout fixed across hardware builds. PE5PVB's EEPROM ends at 2435
 // without Air Band or 2440 with it. These addresses belong to TEFAccessible.
 enum : int {
-  EE_TEFA_SETTINGS_START = 2440,
+  EE_TEFA_SETTINGS_START = 2720,   // above v3.0.0 EE_TOTAL_CNT (2719): no collision with squelch/EONTA/air/TEFBros/RDSQuiz
   EE_SPEECH_ON = EE_TEFA_SETTINGS_START,
   EE_SPEECH_RATE,
   EE_AM_WIDE,
@@ -23,6 +23,7 @@ enum : int {
   EE_SPEECH_DIGITS,
   EE_SPEECH_VARIANTS,
   EE_BYTE_KEYPAD_CURRENT_BAND,
+  EE_BYTE_FREQ_KEYPAD,
   EE_TEFA_SETTINGS_END
 };
 

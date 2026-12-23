@@ -11,6 +11,7 @@
 #define TEF_I2C_ADDR_ALT 0x65   // some modules, see discussion #820
 
 static uint8_t tefAddress = TEF_I2C_ADDR;  // the address the tuner was found on
+uint8_t Tuner_GetAddress() { return tefAddress; }
 bool Data_Accelerator = false;
 
 const unsigned char tuner_init_tab[] PROGMEM = {

@@ -6224,7 +6224,9 @@ static void ShowAbout() {
   tft.fillRoundRect(12, 8, 296, 226, 5, BackgroundColor);
   tftPrint(ACENTER, textUI(71), 155, 13, ActiveColor, ActiveColorSmooth, 28);
   tftPrint(ACENTER, "PE5PVB", 155, 38, PrimaryColor, PrimaryColorSmooth, 16);
+#ifndef SPEECH_NO_SPLASH
   SplashFinalFrame(148);
+#endif
   tftPrint(ACENTER, "github.com/PE5PVB/TEF6686_ESP32", 155, 215, ActiveColor, ActiveColorSmooth, 16);
   if (hardwaremodel == PORTABLE_TOUCH_ILI9341) {
     tft.fillRoundRect(240, 36, 60, 40, 6, FrameColor);
