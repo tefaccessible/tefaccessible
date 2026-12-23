@@ -1383,15 +1383,18 @@ static void speechWatchEvents() {
   static bool squelchSpeechReady;
   static uint32_t squelchAt = 0, coAt = 0, batAt = 0, totWarnedFor = 0;
   static String lastMIBand;
+  static byte lastDemod;
   static int lastBatStep = 100;
   if (first) {
     first = false;
     lastStep = stepsize; lastIMS = iMSset; lastEQ = EQset; lastStereo = StereoToggle; lastSeek = seek;
     lastStore = memorystore; lastTA = radio.rds.hasTA; lastCo = WAM; lastSquelch = Squelch; lastMIBand = SWMIBandstring;
+    lastDemod = Demod();
     return;
   }
   if (menu || freqkeypadtune || freqBandPicker) { lastStep = stepsize; lastSquelch = Squelch; return; }
   if (stepsize != lastStep) { lastStep = stepsize; speak(speechStepText()); }
+  if (Demod() != lastDemod && band != BAND_FM && band != BAND_OIRT) { lastDemod = Demod(); speak(speechDemodText()); }
   if (StereoToggle != lastStereo && band < BAND_GAP) { lastStereo = StereoToggle; speak(StereoToggle ? "Stereo" : "Mono"); }
   if ((iMSset != lastIMS || EQset != lastEQ) && !BWtune) {     // in the selector the buttons speak for themselves
     lastIMS = iMSset; lastEQ = EQset;
@@ -1662,6 +1665,19 @@ static String speechClockText() {
   return t;
 }
 
+static String speechDemodText() {
+  switch (Demod()) {
+    case DEMOD_USB:  return speechTr("U S B");
+    case DEMOD_LSB:  return speechTr("L S B");
+    case DEMOD_NFM:  return speechTr("narrow F M");
+    case DEMOD_CW:   return speechTr("C W");
+    case DEMOD_RTTY: return speechTr("R T T Y");
+    case DEMOD_SAM:  return speechTr("synchronous A M");
+    case DEMOD_WFM:  return speechTr("wide F M");
+    case DEMOD_PSK:  return speechTr("P S K");
+    default:         return speechTr("A M");
+  }
+}
 static String speechModeText() {
   static const char *const modes[] = {"Manual", "Auto", "Memory", "Broadcast band"};
   String t = tunemode < 4 ? speechTr(modes[tunemode]) : "";
