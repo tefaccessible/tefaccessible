@@ -2004,6 +2004,7 @@ void loop() {
   speechHourlyService();
   speechAutoRTService();
   speechWifiService();
+  if (!speechBusy()) { String eibi = EibiTakeSpeech(); if (eibi.length()) speak(eibi); }   // EiBi: after the frequency has been said
   speechWatchView();
   speechReaderLive();
   speechService();

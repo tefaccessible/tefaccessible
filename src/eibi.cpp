@@ -223,6 +223,24 @@ static void drawEntry(const EibiEntry *e, byte index, byte count) {
   tft.resetViewport();
 }
 
+#ifdef TEF_SPEECH
+// Speech build: what is on air on a newly tuned frequency, said once when the voice is free (not every cycle)
+static String eibiSpeech;
+String EibiTakeSpeech() { String t = eibiSpeech; eibiSpeech = ""; return t; }
+static void eibiQueueSpeech(const EibiEntry *e, byte count) {
+  eibiSpeech = "";
+  for (byte i = 0; i < count; i++) {
+    if (i) eibiSpeech += ". ";
+    eibiSpeech += e[i].name;
+    if (e[i].lang[0]) eibiSpeech += String(", language ") + e[i].lang;
+    if (e[i].tgt[0]) eibiSpeech += String(", target ") + e[i].tgt;
+    String w = timeWindow(e[i].start, e[i].end);
+    w.replace("-", " to ");
+    eibiSpeech += ", " + w + (w == "24h" ? "" : " U T C");
+  }
+}
+#endif
+
 void EibiShow() {
   static EibiEntry shown[EIBI_MAX_SHOWN];
   static unsigned int shownFreq = 0;
@@ -247,6 +265,9 @@ void EibiShow() {
   if (frequency_AM != shownFreq) {
     shownFreq = frequency_AM;
     changeTimer = millis();
+#ifdef TEF_SPEECH
+    eibiSpeech = "";                                                // the previous frequency's stations are not said any more
+#endif
     pending = true;
     EibiClear();                                                    // Belongs to the previous frequency, and a seek may go on for long
   }
@@ -260,7 +281,13 @@ void EibiShow() {
   }
 
   if (pending || eibiDirty || minute != shownMinute) {
+#ifdef TEF_SPEECH
+    const bool newFrequency = pending;
+#endif
     count = lookup(shownFreq, minute, dow, shown);
+#ifdef TEF_SPEECH
+    if (newFrequency) eibiQueueSpeech(shown, count);
+#endif
     index = 0;
     cycleTimer = millis();
     shownMinute = minute;
