@@ -295,9 +295,28 @@ static String forSpeech(String t) {
 
 static String lastText;                    // for "repeat"
 static String earlyText;                   // said before speechBegin() (boot messages): kept for later
-String speechTakeEarly() { String t = earlyText; earlyText = ""; return t; }
+// Said after a restart the firmware did itself (kept in RTC memory, which a software reset leaves alone)
+struct RestartMessage { uint32_t magic; char text[100]; };
+static RTC_NOINIT_ATTR RestartMessage restartMessage;
+static const uint32_t RESTART_MAGIC = 0x53504B31;   // "SPK1"
+void speechSetRestartMessage(const String &text) {
+  strlcpy(restartMessage.text, text.c_str(), sizeof restartMessage.text);
+  restartMessage.magic = RESTART_MAGIC;
+}
+String speechTakeEarly() {
+  String t = earlyText;
+  earlyText = "";
+  if (restartMessage.magic == RESTART_MAGIC) {
+    restartMessage.text[sizeof restartMessage.text - 1] = 0;
+    t += restartMessage.text;
+    restartMessage.magic = 0;
+  }
+  return t;
+}
 
+static bool voiceReleased = false;          // speechReleaseMemory(): no voice until the restart
 void speak(const String &text) {
+  if (voiceReleased) return;
   if (!textQueue && enabled) { if (earlyText.length() < 200) earlyText += forSpeech(text) + ". "; return; }
   DBG("[speech] speak(\"%s\") enabled=%d queue=%d\n", text.c_str(), enabled, textQueue != nullptr);
   if (!enabled || !textQueue) return;
@@ -313,7 +332,7 @@ void speak(const String &text) {
 }
 
 void speechSayNow(const String &text) {
-  if (!enabled || !textQueue) return;
+  if (!enabled || !textQueue || voiceReleased) return;
   speak(text);
   const uint32_t id = wantId, t0 = millis();
   while (millis() - t0 < 6000 && wantId == id && !(renderedId == id && ringFill() == 0)) {
@@ -464,6 +483,21 @@ byte speechVolumeIndex(int p) {
   return best;
 }
 
+// A job that needs more memory than is left with the voice and Wi-Fi (the EiBi schedule download): the synth task is
+// stopped and eSpeak's arena given back to the heap, in one block. The voice comes back with the next restart.
+bool speechReleaseMemory() {
+  if (!synthHandle || !arenaBuf || voiceReleased) return false;
+  speechStop();
+  for (uint32_t t0 = millis(); synthBusy && millis() - t0 < 3000;) delay(5);
+  if (synthBusy) return false;
+  voiceReleased = true;
+  vTaskSuspend(synthHandle);
+  heap_caps_free(arenaBuf);
+  arenaBuf = nullptr;
+  Serial.printf("[speech] voice stopped for memory: heap free %u, largest %u\n", ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+  return true;
+}
+
 void speechBegin(bool tef6687) {
   if (textQueue) return;
   speechWaveGen = tef6687 ? &tef6687SpeechWaveGen : &standardSpeechWaveGen;
@@ -498,7 +532,7 @@ void speechBusResume() {
 
 // ---- playback on the loop core ----------------------------------------------------------------------------------
 void speechService() {
-  if (!enabled || !textQueue) return;
+  if (!enabled || !textQueue || voiceReleased) return;
   bool rendering = synthBusy && renderWanted();
   if (ringFill() == 0 && !rendering) return;
 

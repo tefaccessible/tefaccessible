@@ -40,6 +40,8 @@ bool speechBusy();                          // something is queued, being render
 void speechStop();
 void speechRepeat();                        // the last phrase again
 String speechTakeEarly();                   // what was said before the engine started (boot messages)
+void speechSetRestartMessage(const String &text);   // said after the next software restart
+bool speechReleaseMemory();                 // voice off and its arena back to the heap, until the restart
 bool speechEnabled();
 void speechSetEnabled(bool on);
 void speechSetRate(int wordsPerMinute);     // 80 - 900 (above 450: eSpeak at 400 + sonic)

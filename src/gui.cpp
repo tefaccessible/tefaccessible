@@ -5910,7 +5910,21 @@ void DoMenu() {
       ClearPopupRedraw(352);
       EibiProgress(0);
       ReleaseMainSprites();
+#ifdef TEF_SPEECH
+      bool voiceFreed = false;                                                                 // the tables need about 29 KB, 16 KB of it in one block:
+      if (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < 32768) {                         // with the voice and Wi-Fi there is not that much
+        speechSayNow(speechTr("Downloading the schedule. The voice stops until the radio restarts."));
+        voiceFreed = speechReleaseMemory();
+      }
+#endif
       bool ok = EibiDownload(EibiProgress);
+#ifdef TEF_SPEECH
+      if (voiceFreed) {                                                                        // the voice back: restart, and say how it went
+        speechSetRestartMessage(ok ? speechTr("Schedule downloaded, ") + EibiSeason() : speechTr("Schedule download failed, error ") + String(EibiLastError()));
+        delay(300);
+        ESP.restart();
+      }
+#endif
       RestoreMainSprites();
       ClearPopupRedraw(352);
       if (ok) {
