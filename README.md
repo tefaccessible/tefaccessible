@@ -14,6 +14,9 @@ The firmware selects the speech generator mode using the tuner identified at
 startup. TEF6687 uses an active generator for offset playback. TEF6686 keeps the
 original generator mode. Both play speech at 11,025 samples per second.
 
+The `3.0-test` branch carries the screen reader on top of the official PE5PVB **v3.0.0** firmware. It is built as
+its own PlatformIO environment, so the official builds stay exactly as they are (see [Building](#building)).
+
 The `tefaccessible` branch adds Polish speech and menus to the DP-666 screen reader developed in
 [vytska69/TEF6686_ESP32](https://github.com/vytska69/TEF6686_ESP32/tree/dp666-speech).
 It starts from commit `996c4d3` of that branch. The Lithuanian menu and
@@ -38,8 +41,11 @@ the script's list.
 
 For the DP-666, answer **Y** at the BOOT prompt. Turn off the radio, hold
 **BOOT** while turning it on, then press a key in the script to start writing.
-The scripts use **921600 baud**. They also clear the diagnostic coredump
-partition. Saved settings and memory channels are kept.
+The scripts use **921600 baud**. Saved settings and memory channels are kept.
+
+**v3.0.0 (`3.0-test`):** write only the four files below, as the official v3.0.0 `flash_mac.sh` does. v3.0.0 has
+no coredump partition: `0x3C0000` is the SPIFFS partition with the EiBi schedule and the logbook, so do **not**
+write `coredump_blank.bin` there.
 
 ### Assemble a firmware package
 
@@ -55,16 +61,21 @@ its `esptool.exe`.
 | `0x8000` | `partitions.bin` |
 | `0xE000` | `boot_app0.bin` |
 | `0x10000` | `firmware.bin` |
-| `0x3C0000` | `coredump_blank.bin` |
+| `0x3C0000` | `coredump_blank.bin` (older builds only, not v3.0.0) |
 
 Use the partition layout from this branch. The PE5PVB Dev Beta used as the
 script source has the same partition layout.
 
 ## Accessibility features
 
-- **Voice**: eSpeak NG, with separate speech language and voice variant settings. Polish has Default, f2, Max, rob, robert and Sandro. English has Default, f2, Max, rob and robert. Lithuanian uses Max. English and Polish remember their selected variants. Menus are available in Polish, English and Lithuanian. Set the menu language under **Display settings → Language** and the synthesizer language under **Speech → Voice → Language**.
+- **Voice** (v3.0.0 speech build): eSpeak NG, English with the Max voice. Other voices and the Polish dictionary
+  were dropped to fit the v3.0.0 features into the 4 MB flash.
+- **Voice** (older `tefaccessible` builds): eSpeak NG, with separate speech language and voice variant settings. Polish has Default, f2, Max, rob, robert and Sandro. English has Default, f2, Max, rob and robert. Lithuanian uses Max. English and Polish remember their selected variants. Menus are available in Polish, English and Lithuanian. Set the menu language under **Display settings → Language** and the synthesizer language under **Speech → Voice → Language**.
 - **Everything is spoken**: frequency, band, mode, bandwidth, step, stereo, signal, menus with
   "N of M" position and current value, buttons, the frequency keypad, the band picker and warnings.
+- **EiBi on AM**: after tuning, the stations on air on that frequency (name, language, target, time) are said
+  once, like the RDS station name on FM. Also in the reader list (**Schedule**) and in "where am I". Downloading
+  the schedule needs the voice's memory: the voice stops, the radio restarts and says the result.
 - **RDS**: station name (PS) and programme type after tuning, radio text (manual or automatic),
   alternative frequency changes, traffic announcements (TA), clock time from the station.
 - **Events**: seek and scan, memory store, squelch, battery warnings, auto power-off, sleep timer, WiFi.
@@ -109,6 +120,34 @@ The DP-666 keypad works with the screen off.
 - The AM antenna option is renamed **AM antenna attenuation**, because that is what the TEF does.
 
 ## Building
+
+### v3.0.0 with speech (`3.0-test`)
+
+`pio run -e esp32_speech`. This environment extends the official `dp666` one; the official `esp32`, `dp666` and
+other environments are unchanged and build the official firmware byte for byte. All speech code sits behind
+`TEF_SPEECH`; with the flag off the original code is compiled.
+
+The `esp32_speech` flags:
+
+| Flag | Effect |
+|---|---|
+| `TEF_SPEECH` | the screen reader, eSpeak NG (`lib/espeak-ng`) and its settings |
+| `SPEECH_ENGLISH_ONLY` | English UI table only (`src/language_en.h`, made by `tools/make_language_en.py`) |
+| `SPEECH_SINGLE_THEME` | one theme, no theme editor |
+| `SPEECH_NO_CJK_FONTS` | one 16 px font; the screen curtain keeps the display off |
+| `SPEECH_NO_GAMES`, `SPEECH_NO_SPLASH` | no games and no splash screen |
+
+`lib/espeak-ng` is listed in `lib_ignore` of the official environments, so they never link it.
+
+**I2C at 1 MHz:** while it talks, the speech build switches the tuner bus to **1 MHz** and writes every sample to
+the TEF's wave generator (11,025 per second); 400 kHz is too slow for that. After each phrase the bus goes back
+to 400 kHz. The playback holds the tuner lock (`Tuner_Lock()`) for that time, so the core-0 tasks (RDS2, CW tone
+sampler) wait. Only `esp32_speech` does this; the official builds never change the bus speed.
+
+The speech settings are stored in EEPROM after v3.0.0's `EE_TOTAL_CNT`, so the official settings keep their
+addresses.
+
+### Older `tefaccessible` builds
 
 PlatformIO: `pio run -e esp32`. The flags in `platformio.ini` enable Polish, English and Lithuanian and omit the games and
 splash screen so that eSpeak fits in flash. To upload directly from PlatformIO, use
