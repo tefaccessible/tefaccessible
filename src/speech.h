@@ -43,14 +43,15 @@ int speechRange();
 void speechRestoreProsody();
 enum SpeechVariant : byte { SPEECH_VOICE_DEFAULT, SPEECH_VOICE_F2, SPEECH_VOICE_MAX, SPEECH_VOICE_ROB, SPEECH_VOICE_ROBERT, SPEECH_VOICE_SANDRO };
 enum SpeechLanguage : byte {
-  SPEECH_LANG_ENGLISH, SPEECH_LANG_POLISH, SPEECH_LANGUAGE_COUNT,
-  SPEECH_LANG_LITHUANIAN = SPEECH_LANGUAGE_COUNT   // removed from this build: never selected
+  SPEECH_LANG_ENGLISH, SPEECH_LANGUAGE_COUNT,     // speech build: English only, voice Max only
+  SPEECH_LANG_POLISH = SPEECH_LANGUAGE_COUNT,      // removed from this build: never selected
+  SPEECH_LANG_LITHUANIAN                           // removed from this build: never selected
 };
 
 // Menu language codes in EE_BYTE_LANGUAGE. English and Polish retain PE5PVB's codes.
-constexpr byte menuLanguageCodes[] = {0, 1, 0x4C};   // this build keeps English (0) and Polish (1) only
+constexpr byte menuLanguageCodes[] = {0, 1, 0x4C};   // this build: English (0) only
 inline SpeechLanguage menuLanguageIndex(byte code) {
-  if (code == menuLanguageCodes[SPEECH_LANG_POLISH]) return SPEECH_LANG_POLISH;
+  (void)code;
   return SPEECH_LANG_ENGLISH;
 }
 

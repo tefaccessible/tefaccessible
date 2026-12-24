@@ -42,8 +42,8 @@ static const uint32_t RATE = 11025;   // samples per second to the TEF
 static const int32_t PEAK = 24000;    // offset peak (owner's choice in the DP-666 tests)
 
 static bool enabled = true;
-static constexpr const char *englishVoices[] = {"en", "en+f2", "en+max", "en+rob", "en+robert"};
-static constexpr const char *polishVoices[] = {"pl", "pl+f2", "pl+max", "pl+rob", "pl+robert", "pl+sandro"};
+static constexpr const char *englishVoices[] = {"en+max", "en+max", "en+max", "en+max", "en+max"};   // speech build: voice Max only
+static constexpr const char *polishVoices[] = {"en+max", "en+max", "en+max", "en+max", "en+max", "en+max"};   // Polish removed
 // The previous English ('E') and Polish ('P') settings keep their EEPROM encoding.
 static constexpr byte voiceLanguageCodes[] = {'E', 'P', 'L'};
 static SpeechLanguage selectedLanguage = SPEECH_LANG_ENGLISH;
@@ -445,11 +445,11 @@ void speechSetLanguage(SpeechLanguage language) {
 }
 SpeechLanguage speechLanguage() { return selectedLanguage; }
 byte speechVariantCount() {
-  if (selectedLanguage == SPEECH_LANG_LITHUANIAN) return 1;
+  return 1;                                     // speech build: Max only
   return selectedLanguage == SPEECH_LANG_POLISH ? POLISH_VARIANT_COUNT : ENGLISH_VARIANT_COUNT;
 }
 SpeechVariant speechVariant() {
-  if (selectedLanguage == SPEECH_LANG_LITHUANIAN) return SPEECH_VOICE_DEFAULT;  // sole menu position
+  return SPEECH_VOICE_DEFAULT;                  // sole menu position (shown as Max)
   return selectedLanguage == SPEECH_LANG_POLISH ? polishVariant : englishVariant;
 }
 void speechSetVariant(SpeechVariant variant) {

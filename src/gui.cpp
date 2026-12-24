@@ -6180,7 +6180,7 @@ static String SetupValueText(byte page, byte item, byte value) {
   if (page == VOICESETTINGS && item == 0) return textUI(1023 + value);                       // English / Polish / Lietuviu
   if (page == VOICESETTINGS && item == 1) {
     if (speechLanguage() == SPEECH_LANG_LITHUANIAN) return textUI(1028);
-    return textUI(1026 + value);                                                             // Default, f2, Max, rob, robert, Sandro
+    return textUI(1028);                                                                     // speech build: Max only
   }
   if (page == VOICESETTINGS && item == 2) return String(speechRates[value]) + " WPM";
   if (page == VOICESETTINGS && (item == 3 || item == 4)) return String(value * 10);
