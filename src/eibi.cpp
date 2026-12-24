@@ -224,12 +224,11 @@ static void drawEntry(const EibiEntry *e, byte index, byte count) {
 }
 
 #ifdef TEF_SPEECH
-// Speech build: what is on air on a newly tuned frequency, said once when the voice is free (not every cycle)
-static String eibiSpeech, eibiNow;
-String EibiTakeSpeech() { String t = eibiSpeech; eibiSpeech = ""; return t; }
-String EibiNowText() { return eibiNow; }                             // for the screen reader's list (DX)
+// Speech build: what is on air on this frequency, as one text for the screen reader
+static String eibiNow;
+String EibiNowText() { return eibiNow; }                             // the screen reader says it like the station name on FM
 static void eibiQueueSpeech(const EibiEntry *e, byte count) {
-  eibiSpeech = "";
+  String eibiSpeech;
   for (byte i = 0; i < count; i++) {
     if (i) eibiSpeech += ". ";
     eibiSpeech += e[i].name;
@@ -269,8 +268,7 @@ void EibiShow() {
     shownFreq = frequency_AM;
     changeTimer = millis();
 #ifdef TEF_SPEECH
-    eibiSpeech = "";                                                // the previous frequency's stations are not said any more
-    eibiNow = "";
+    eibiNow = "";                                                   // the previous frequency's stations are not said any more
 #endif
     pending = true;
     EibiClear();                                                    // Belongs to the previous frequency, and a seek may go on for long
@@ -285,13 +283,9 @@ void EibiShow() {
   }
 
   if (pending || eibiDirty || minute != shownMinute) {
-#ifdef TEF_SPEECH
-    const bool newFrequency = pending;
-#endif
     count = lookup(shownFreq, minute, dow, shown);
 #ifdef TEF_SPEECH
-    if (newFrequency) eibiQueueSpeech(shown, count);
-    else { String keep = eibiSpeech; eibiQueueSpeech(shown, count); eibiSpeech = keep; }   // the list follows the clock, said only on tuning
+    eibiQueueSpeech(shown, count);                                  // also when the clock moves on: the list follows it
 #endif
     index = 0;
     cycleTimer = millis();

@@ -1394,18 +1394,18 @@ static uint32_t speechTunedAt = 0;
 static void speechWatchFrequency() {
   static uint32_t lastKey = 0, changedAt = 0;
   static byte lastBand = 255, lastMode = 255, lastMem = 255;
-  static bool pending = true, wasAway = false, psPending = false;
+  static bool pending = true, wasAway = false, psPending = false, eibiPending = false;
   static String psSeen;
   static uint32_t psSince = 0;
   if (speechTuneDelayIdx == 3 || scandxmode) {
-    pending = psPending = false; speechTunedAt = 0; wasAway = true; return;
+    pending = psPending = eibiPending = false; speechTunedAt = 0; wasAway = true; return;
   }
   const bool away = menu || BWtune || freqkeypadtune || freqBandPicker;
   if (away) { wasAway = true; return; }
   if (wasAway) { wasAway = false; pending = true; changedAt = millis() - speechTuneDelay(); }   // back on the main screen
   const uint32_t key = (uint32_t)tunemode << 28 ^ (uint32_t)memorypos << 20 ^ band * 1000000UL +
                        (band == BAND_OIRT ? frequency_OIRT : band == BAND_FM ? frequency : frequency_AM);
-  if (key != lastKey) { lastKey = key; changedAt = millis(); pending = true; psPending = band < BAND_GAP; psSeen = ""; return; }
+  if (key != lastKey) { lastKey = key; changedAt = millis(); pending = true; psPending = band < BAND_GAP; eibiPending = band > BAND_GAP; psSeen = ""; return; }
   if (pending && millis() - changedAt >= speechTuneDelay() && !seek) {
     pending = false;
     String s;
@@ -1438,6 +1438,15 @@ static void speechWatchFrequency() {
       speak(ps);
     }
     if (millis() - changedAt > 30000) psPending = false;
+  }
+  // A M: the EiBi stations on air, once per tuning, as the station name on F M
+  if (eibiPending && !pending && band > BAND_GAP) {
+    const String eibi = EibiNowText();
+    if (eibi.length() && millis() - changedAt > 1000 && !speechBusy()) {
+      eibiPending = false;
+      speak(eibi);
+    }
+    if (millis() - changedAt > 30000) eibiPending = false;
   }
 }
 
@@ -1632,6 +1641,8 @@ static String speechStateText() {
     String ps = radio.rds.stationName; ps.trim();
     if (ps.length()) t += ", " + ps;
     t += Stereostatus ? ", stereo" : ", mono";
+  } else if (EibiNowText().length()) {
+    t += ", " + EibiNowText();                                                        // A M: the stations on air (EiBi)
   }
   t += speechTr(", signal ") + speechSignalText();
   return t;
@@ -1859,18 +1870,6 @@ static const SpeechItem *speechItems(byte &count) {
   return speechMainItems;
 }
 
-// EiBi on AM: the stations on air are said after the frequency (a speak() would replace the frequency if it came first)
-static void speechEibiService() {
-  static uint32_t busyAt = 0, tunedAt = 0;
-  static unsigned int tunedTo = 0;
-  if (band < BAND_GAP) { EibiTakeSpeech(); return; }
-  if (frequency_AM != tunedTo) { tunedTo = frequency_AM; tunedAt = millis(); }
-  if (speechBusy()) { busyAt = millis(); return; }
-  if (millis() - tunedAt < speechTuneDelay() + 600 || millis() - busyAt < 300) return;
-  String eibi = EibiTakeSpeech();
-  if (eibi.length() && speechTuneDelayIdx != 3) speak(eibi);
-}
-
 static int speechFocus = -1;                 // item in focus on the current view, -1 = none
 static const SpeechItem *speechFocusList = nullptr;
 static String speechFocusValue;
@@ -2018,7 +2017,6 @@ void loop() {
   speechHourlyService();
   speechAutoRTService();
   speechWifiService();
-  speechEibiService();
   speechWatchView();
   speechReaderLive();
   speechService();
