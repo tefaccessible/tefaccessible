@@ -882,6 +882,11 @@ void setup() {
   tft.fillScreen(BackgroundColor);
 
   SPIFFS.begin(true);
+  {                                                                                             // diagnostics: what fills the file area (read only)
+    Serial.printf("[spiffs] total %u, used %u\n", (unsigned)SPIFFS.totalBytes(), (unsigned)SPIFFS.usedBytes());
+    fs::File root = SPIFFS.open("/");
+    for (fs::File f = root.openNextFile(); f; f = root.openNextFile()) Serial.printf("[spiffs] %s %u\n", f.path(), (unsigned)f.size());
+  }
 
   RestoreMainSprites();
 
