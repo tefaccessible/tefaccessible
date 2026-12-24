@@ -540,6 +540,10 @@ void speechService() {
   while (synthBusy && renderWanted() && ringFill() < RATE / 5 && millis() - w0 < 400) delay(1);
   if (ringFill() == 0) return;
 
+  // v3.0.0 shares the tuner bus with tasks on core 0 (RDS2, CW tone sampler, ...) under Tuner_Lock(): the playback
+  // drives the I2C controller directly, so it holds that lock for its whole length (recursive: speechMidPlay's RDS
+  // reads take it again on this task)
+  Tuner_Lock();
   const bool wasMuted = radio.mute;
   uint8_t b[15];
   Wire.setClock(1000000);
@@ -585,6 +589,7 @@ void speechService() {
   setInput(0);                             // back to the radio
   if (wasMuted) devTEF_Audio_Set_Mute(1);
   Wire.setClock(400000);
+  Tuner_Unlock();
   DBG("[speech] played %lu samples, muted=%d\n", (unsigned long)n, wasMuted);
 }
 
