@@ -33,7 +33,6 @@ Dependency Graph
 |-- Wire @ 3.3.12
 |-- ESPmDNS @ 3.3.12
 |-- espeak-ng @ 1.52.0
-|-- Preferences @ 3.3.12
 |-- DNSServer @ 3.3.12
 |-- SPI @ 3.3.12
 |-- LittleFS @ 3.3.12
@@ -41,20 +40,21 @@ Dependency Graph
 Building in release mode
 Compiling .pio/build/esp32/src/TEF6686_ESP32.ino.cpp.o
 Compiling .pio/build/esp32/src/src/gui.cpp.o
+Compiling .pio/build/esp32/src/src/theme_editor.cpp.o
 Linking .pio/build/esp32/firmware.elf
                              Memory Type Usage Summary                              
 ┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
 ┃ Memory Type/Section   ┃ Used [bytes] ┃ Used [%] ┃ Remain [bytes] ┃ Total [bytes] ┃
 ┡━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
-│ Flash Data            │      1554096 │          │                │               │
-│    .rodata            │      1511192 │          │                │               │
-│    .eh_frame          │        42648 │          │                │               │
+│ Flash Data            │      1524728 │          │                │               │
+│    .rodata            │      1483096 │          │                │               │
+│    .eh_frame          │        41376 │          │                │               │
 │    .appdesc           │          256 │          │                │               │
-│ Flash Code            │      1529444 │          │                │               │
-│    .text              │      1529444 │          │                │               │
-│ DRAM                  │       124312 │    99.78 │            268 │        124580 │
-│    .bss               │        97240 │    78.05 │                │               │
-│    .data              │        27072 │    21.73 │                │               │
+│ Flash Code            │      1509284 │          │                │               │
+│    .text              │      1509284 │          │                │               │
+│ DRAM                  │       124016 │    99.55 │            564 │        124580 │
+│    .bss               │        96992 │    77.86 │                │               │
+│    .data              │        27024 │    21.69 │                │               │
 │ IRAM                  │        97947 │    74.73 │          33125 │        131072 │
 │    .text              │        96919 │    73.94 │                │               │
 │    .vectors           │         1028 │     0.78 │                │               │
@@ -65,13 +65,13 @@ Linking .pio/build/esp32/firmware.elf
 │ RTC FAST              │           16 │      0.2 │           8176 │          8192 │
 │    .rtc_fast_reserved │           16 │      0.2 │                │               │
 └───────────────────────┴──────────────┴──────────┴────────────────┴───────────────┘
-Total image size: 3208692 bytes (.bin may be padded larger)
+Total image size: 3159116 bytes (.bin may be padded larger)
 Note: The reported total sizes may be smaller than those in the technical reference manual due to reserved memory and application configuration. The total flash size available for the application is not included by default, as it cannot be reliably determined due to the presence of other data like the bootloader, partition table, and application partition size. The total external RAM size is not included either, because the amount of RAM connected to the chip is detected at boot and is not known during the build.
 Retrieving maximum program size .pio/build/esp32/firmware.elf
 Checking size .pio/build/esp32/firmware.elf
 Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
-RAM:   [====      ]  37.9% (used 124312 bytes from 327680 bytes)
-Flash: [========  ]  81.9% (used 3165655 bytes from 3865600 bytes)
+RAM:   [====      ]  37.8% (used 124016 bytes from 327680 bytes)
+Flash: [========  ]  80.6% (used 3117351 bytes from 3865600 bytes)
 Building .pio/build/esp32/firmware.bin
 esptool v5.4.0
 Creating ESP32 image...
@@ -84,4 +84,4 @@ Creating binary "firmware.factory.bin" with:
  -  0xe000   | boot_app0.bin
  -  0x10000  | firmware.bin
 Successfully created combined binary image.
-========================= [SUCCESS] Took 8.65 seconds =========================
+========================= [SUCCESS] Took 8.24 seconds =========================
