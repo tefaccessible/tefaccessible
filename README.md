@@ -52,8 +52,8 @@ write `coredump_blank.bin` there.
 Copy the scripts from [`flash/`](flash) into the same directory as the image
 files. Include `bootloader.bin`, `partitions.bin`, and `firmware.bin` from the
 TefAccessible build and `boot_app0.bin` from its ESP32 framework package.
-Include the original PE5PVB Dev Beta `coredump_blank.bin` and, for Windows,
-its `esptool.exe`.
+For Windows, include the PE5PVB `esptool.exe`. The scripts do not write a
+coredump image any more (v3.0.0 layout).
 
 | Address | File |
 |---|---|

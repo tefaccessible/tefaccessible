@@ -115,11 +115,13 @@ fi
 # per file, updated on the same line; its exit status is kept through the pipe.
 echo
 echo "Uploading software..."
-labels=(bootloader partitions boot_app0 firmware coredump)
+# v3.0.0 layout: no coredump partition, SPIFFS (EiBi schedule, logbook) starts at 0x3c0000 and is kept,
+# as in the official v3.0.0 script
+labels=(bootloader partitions boot_app0 firmware)
 ${ESPTOOL} --chip esp32 --port "${SERIAL_PORT}" --baud 921600 --before default_reset \
     --after hard_reset write_flash -z --flash_mode dio --flash_freq 80m --flash_size 4MB \
     0x1000 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 firmware.bin \
-    0x3c0000 coredump_blank.bin 2>&1 | {
+    2>&1 | {
     i=0; last=""; finished=0; label="data"
     while IFS= read -r line; do
         if [[ ${line} =~ Writing\ at\ .*\ ([0-9]+)\.([0-9])%\ [^/]+/([^\ ]+) ]]; then
