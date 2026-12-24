@@ -5563,7 +5563,12 @@ void doTuneMode() {
       break;
 
     case TUNE_MEM:
-      if (!bandforbidden) tunemode = TUNE_MAN;
+      if (bandforbidden) {                                                                      // speech build: the memory sat in a band switched off in the settings;
+        band = (band == BAND_FM && bandFM == FM_BAND_OIRT) ? BAND_OIRT : BAND_FM;               // leave memory mode to FM instead of staying stuck there silently
+        SelectBand();
+        bandforbidden = 0;
+      }
+      tunemode = TUNE_MAN;
       break;
   }
   ShowTuneMode();
