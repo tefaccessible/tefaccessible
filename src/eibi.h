@@ -17,6 +17,7 @@ void EibiInvalidate();                             // the main screen was rebuil
 void EibiClear();                                  // band change: wipe the station info from the screen
 #ifdef TEF_SPEECH
 String EibiTakeSpeech();                           // speech build: stations of a newly tuned frequency, once
+String EibiNowText();                              // speech build: stations on air on this frequency now
 #endif
 void EibiShow();                                   // call regularly from GetData() while on an AM band
 

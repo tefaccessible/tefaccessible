@@ -1795,6 +1795,7 @@ static const SpeechItem speechMainItems[] = {
   {"Frequency", []() -> String {
     return String(speechBandName(band)) + ", " + speechFrequencyText(); }, false},
   {"Signal", []() -> String { return speechSignalText(); }, false},
+  {"Schedule", []() -> String { return speechOr(EibiNowText(), EibiAvailable() ? speechTr("nothing on air") : speechTr("no EiBi schedule")); }, false},
   {"Reception", []() -> String { return String(!StereoToggle ? speechTr("mono forced") : Stereostatus ? "stereo" : "mono"); }, true},
   {"P I", []() -> String { return speechPIText(); }, true},
   {"PS", []() -> String { return speechOr(radio.rds.stationName, speechTr("none")); }, true},
@@ -1858,6 +1859,18 @@ static const SpeechItem *speechItems(byte &count) {
   return speechMainItems;
 }
 
+// EiBi on AM: the stations on air are said after the frequency (a speak() would replace the frequency if it came first)
+static void speechEibiService() {
+  static uint32_t busyAt = 0, tunedAt = 0;
+  static unsigned int tunedTo = 0;
+  if (band < BAND_GAP) { EibiTakeSpeech(); return; }
+  if (frequency_AM != tunedTo) { tunedTo = frequency_AM; tunedAt = millis(); }
+  if (speechBusy()) { busyAt = millis(); return; }
+  if (millis() - tunedAt < speechTuneDelay() + 600 || millis() - busyAt < 300) return;
+  String eibi = EibiTakeSpeech();
+  if (eibi.length() && speechTuneDelayIdx != 3) speak(eibi);
+}
+
 static int speechFocus = -1;                 // item in focus on the current view, -1 = none
 static const SpeechItem *speechFocusList = nullptr;
 static String speechFocusValue;
@@ -1869,6 +1882,7 @@ static void speechReaderStep(int dir) {
   if (items != speechFocusList) { speechFocusList = items; speechFocus = dir > 0 ? -1 : 0; }
   for (byte tries = 0; tries < count; tries++) {           // skip the RDS items on AM
     speechFocus = (speechFocus + dir + count) % count;
+    if (band < BAND_GAP && !strcmp(items[speechFocus].name, "Schedule")) continue;       // EiBi: A M only
     if (!items[speechFocus].rdsOnly || band < BAND_GAP) break;
   }
   speechFocusValue = items[speechFocus].value();
@@ -2004,7 +2018,7 @@ void loop() {
   speechHourlyService();
   speechAutoRTService();
   speechWifiService();
-  if (!speechBusy()) { String eibi = EibiTakeSpeech(); if (eibi.length()) speak(eibi); }   // EiBi: after the frequency has been said
+  speechEibiService();
   speechWatchView();
   speechReaderLive();
   speechService();

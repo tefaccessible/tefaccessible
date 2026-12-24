@@ -225,8 +225,9 @@ static void drawEntry(const EibiEntry *e, byte index, byte count) {
 
 #ifdef TEF_SPEECH
 // Speech build: what is on air on a newly tuned frequency, said once when the voice is free (not every cycle)
-static String eibiSpeech;
+static String eibiSpeech, eibiNow;
 String EibiTakeSpeech() { String t = eibiSpeech; eibiSpeech = ""; return t; }
+String EibiNowText() { return eibiNow; }                             // for the screen reader's list (DX)
 static void eibiQueueSpeech(const EibiEntry *e, byte count) {
   eibiSpeech = "";
   for (byte i = 0; i < count; i++) {
@@ -238,6 +239,8 @@ static void eibiQueueSpeech(const EibiEntry *e, byte count) {
     w.replace("-", " to ");
     eibiSpeech += ", " + w + (w == "24h" ? "" : " U T C");
   }
+  eibiNow = eibiSpeech;
+  Serial.printf("[eibi] %u kHz: %u on air\n", frequency_AM, count);
 }
 #endif
 
@@ -267,6 +270,7 @@ void EibiShow() {
     changeTimer = millis();
 #ifdef TEF_SPEECH
     eibiSpeech = "";                                                // the previous frequency's stations are not said any more
+    eibiNow = "";
 #endif
     pending = true;
     EibiClear();                                                    // Belongs to the previous frequency, and a seek may go on for long
@@ -287,6 +291,7 @@ void EibiShow() {
     count = lookup(shownFreq, minute, dow, shown);
 #ifdef TEF_SPEECH
     if (newFrequency) eibiQueueSpeech(shown, count);
+    else { String keep = eibiSpeech; eibiQueueSpeech(shown, count); eibiSpeech = keep; }   // the list follows the clock, said only on tuning
 #endif
     index = 0;
     cycleTimer = millis();
