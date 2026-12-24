@@ -215,7 +215,7 @@ struct SpeechText { uint32_t id; char s[200]; };
 
 static const uint32_t MIN_BLOCK = 8192, MIN_FREE = 24576;
 
-static const size_t ARENA_BYTES = 52 * 1024;   // eSpeak's own memory (see mem_alloc.c); measured: 38 KB kept + 6.5 KB per phrase
+static const size_t ARENA_BYTES = 60 * 1024;   // 52 KB for eSpeak + 8 KB for sonic (rates above 450), reserved before Wi-Fi   // eSpeak's own memory (see mem_alloc.c); measured: 38 KB kept + 6.5 KB per phrase
 static uint8_t *arenaBuf = nullptr;
 
 // At the very start of setup(), while the heap is still in one piece.

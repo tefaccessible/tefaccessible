@@ -1417,6 +1417,8 @@ static int SpeedUp(short *outbuf, int length_in, int length_out, int end_of_text
 	if (length_in > 0) {
 		if (sonicSpeedupStream == NULL)
 			sonicSpeedupStream = sonicCreateStream(22050, 1);
+		if (sonicSpeedupStream == NULL)          // out of memory: no speed-up this time
+			return 0;
 		if (sonicGetSpeed(sonicSpeedupStream) != sonicSpeed)
 			sonicSetSpeed(sonicSpeedupStream, sonicSpeed);
 

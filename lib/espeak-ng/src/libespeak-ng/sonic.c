@@ -121,16 +121,14 @@ static short sincTable[SINC_TABLE_SIZE] = {
    microcontrollers. */
 #ifndef SONIC_NO_MALLOC
 
-/* Just call calloc. */
-static void* sonicCalloc(int num, int size) { return calloc(num, size); }
-
-/* Just call realloc */
+/* DP-666 speech build: eSpeak's own arena first (reserved before Wi-Fi), then the heap. */
+#include "mem_alloc.h"
+static void* sonicCalloc(int num, int size) { return espeak_calloc(num, size); }
 static void* sonicRealloc(void* p, int oldNum, int newNum, int size) {
-  return realloc(p, newNum * size);
+  (void)oldNum;
+  return espeak_realloc(p, newNum * size);
 }
-
-/* Just call free. */
-static void sonicFree(void* p) { free(p); }
+static void sonicFree(void* p) { espeak_free(p); }
 
 #else
 
@@ -465,13 +463,14 @@ static int enlargeOutputBufferIfNeeded(sonicStream stream, int numSamples) {
   int outputBufferSize = stream->outputBufferSize;
 
   if (stream->numOutputSamples + numSamples > outputBufferSize) {
-    stream->outputBufferSize += (outputBufferSize >> 1) + numSamples;
-    stream->outputBuffer = (short*)sonicRealloc(
-        stream->outputBuffer, outputBufferSize, stream->outputBufferSize,
-        sizeof(short) * stream->numChannels);
-    if (stream->outputBuffer == NULL) {
-      return 0;
+    int newSize = outputBufferSize + (outputBufferSize >> 1) + numSamples;
+    short* grown = (short*)sonicRealloc(stream->outputBuffer, outputBufferSize, newSize,
+                                        sizeof(short) * stream->numChannels);
+    if (grown == NULL) {
+      return 0;                                  /* out of memory: keep the old buffer and its size */
     }
+    stream->outputBuffer = grown;
+    stream->outputBufferSize = newSize;
   }
   return 1;
 }
@@ -481,13 +480,14 @@ static int enlargeInputBufferIfNeeded(sonicStream stream, int numSamples) {
   int inputBufferSize = stream->inputBufferSize;
 
   if (stream->numInputSamples + numSamples > inputBufferSize) {
-    stream->inputBufferSize += (inputBufferSize >> 1) + numSamples;
-    stream->inputBuffer = (short*)sonicRealloc(
-        stream->inputBuffer, inputBufferSize, stream->inputBufferSize,
-        sizeof(short) * stream->numChannels);
-    if (stream->inputBuffer == NULL) {
-      return 0;
+    int newSize = inputBufferSize + (inputBufferSize >> 1) + numSamples;
+    short* grown = (short*)sonicRealloc(stream->inputBuffer, inputBufferSize, newSize,
+                                        sizeof(short) * stream->numChannels);
+    if (grown == NULL) {
+      return 0;                                  /* out of memory: keep the old buffer and its size */
     }
+    stream->inputBuffer = grown;
+    stream->inputBufferSize = newSize;
   }
   return 1;
 }
@@ -890,10 +890,15 @@ static int moveNewSamplesToPitchBuffer(sonicStream stream,
   int pitchBufferSize = stream->pitchBufferSize;
 
   if (stream->numPitchSamples + numSamples > pitchBufferSize) {
-    stream->pitchBufferSize += (pitchBufferSize >> 1) + numSamples;
-    stream->pitchBuffer = (short*)sonicRealloc(
-        stream->pitchBuffer, pitchBufferSize, stream->pitchBufferSize,
-        sizeof(short) * numChannels);
+    int newSize = pitchBufferSize + (pitchBufferSize >> 1) + numSamples;
+    short* grown = (short*)sonicRealloc(stream->pitchBuffer, pitchBufferSize, newSize,
+                                        sizeof(short) * numChannels);
+    if (grown == NULL) {                         /* out of memory: drop these samples, no crash */
+      stream->numOutputSamples = originalNumOutputSamples;
+      return 0;
+    }
+    stream->pitchBuffer = grown;
+    stream->pitchBufferSize = newSize;
   }
   memcpy(stream->pitchBuffer + stream->numPitchSamples * numChannels,
          stream->outputBuffer + originalNumOutputSamples * numChannels,
