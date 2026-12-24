@@ -12,9 +12,14 @@
 
 #define THEME_FACTORY 17                                                                        // Factory themes in Theme[]
 #define THEME_SLOTS   3                                                                         // Custom theme slots
-#define THEME_EDITOR  0                                                                          // speech build: one theme only                                             // Entry of the theme list that opens the editor
+#ifdef SPEECH_SINGLE_THEME
+#define THEME_EDITOR  0                                                                          // one theme only
+#else
+#define THEME_EDITOR  (THEME_FACTORY + THEME_SLOTS)                                             // Entry of the theme list that opens the editor
+#endif
 
-// Speech build: one theme (Essence), no theme list and no theme editor; the calls stay as constants
+#ifdef SPEECH_SINGLE_THEME
+// TEFAccessible speech build: one theme (Essence), no theme list and no editor; the calls stay as constants
 extern byte CurrentTheme;
 inline void ThemeLoad() { CurrentTheme = 0; }
 inline void ThemeReset() {}
@@ -26,6 +31,18 @@ inline void ThemeApply() {}
 inline void ThemeNext(bool) { CurrentTheme = 0; }
 inline bool ThemeMenuClose() { return false; }
 inline void ThemeMenuLeave() {}
+#else
+void ThemeLoad();                                                                               // Setup: read the slots, fall back to Essence when the stored theme is empty
+void ThemeReset();                                                                              // Factory reset: forget the slots
+bool ThemeAvailable(byte n);                                                                    // Factory theme, filled slot or the editor entry
+const char* ThemeName(byte n);
+byte ThemeShown();                                                                              // The theme on screen; the editor entry keeps the theme before it
+byte ThemeBase();                                                                               // Factory theme whose colours doTheme() starts from
+void ThemeApply();                                                                              // End of doTheme(): a custom theme puts its own colours in
+void ThemeNext(bool dir);                                                                       // Theme list: next or previous available entry
+bool ThemeMenuClose();                                                                          // Theme item closes on the editor entry: run the editor, true when it did
+void ThemeMenuLeave();                                                                          // Theme item left on the editor entry without opening it: back to the theme shown
+#endif
 
 extern TFTPanel tft;
 extern FontSprite FrequencySprite;

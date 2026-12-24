@@ -1,3 +1,4 @@
+#ifdef TEF_SPEECH   // TEFAccessible speech build only
 #include "settings_storage.h"
 #include <EEPROM.h>
 #include "constants.h"
@@ -73,3 +74,4 @@ bool beginSettingsStorage() {
   // Use the existing size if a later build has appended further settings.
   return ok && EEPROM.begin(size);
 }
+#endif  // TEF_SPEECH

@@ -1,10 +1,12 @@
 #include "gui.h"
 #include "speech.h"
+#ifdef TEF_SPEECH
 extern bool speechBrief, speechHints, speechReadDigits, speechSignalAfterTune, speechHourly, speechAutoRT, screenDarkSet;
 extern byte speechTuneDelayIdx;
 extern void speechExtraSave();
 extern void saveScreenDark();
 extern void applyScreenDark();
+#endif
 #include "menugraphics.h"
 #include "spectrum.h"
 #include "theme_editor.h"
@@ -1806,7 +1808,11 @@ void ShowOneLine(byte position, byte item, bool selected) {
         case INDEX:
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          SPK(FullLineSprite).drawString(textUI(1032), 152, 2);
+#ifdef TEF_SPEECH
+          SPK(FullLineSprite).drawString(textUI(1032), 152, 2);                              // "Screen reader" in place of the games
+#else
+          FullLineSprite.drawString(removeNewline(textUI(386)), 152, 2);
+#endif
           break;
 
         case MAINSETTINGS:
@@ -2905,7 +2911,11 @@ void ShowOneButton(byte item, bool selected) {
         case INDEX:
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-          SPK(PSSprite).drawString(shortLine(textUI(1032)), 75, 8);
+#ifdef TEF_SPEECH
+          SPK(PSSprite).drawString(shortLine(textUI(1032)), 75, 8);                          // "Screen reader" in place of the games
+#else
+          PSSprite.drawString(shortLine(removeNewline(textUI(386))), 75, 8);
+#endif
           break;
 
         case MAINSETTINGS:
@@ -3645,7 +3655,9 @@ void MenuUpDown(bool dir) {
 
     if (hardwaremodel == PORTABLE_TOUCH_ILI9341) ShowOneButton(menuitem, true); else ShowOneLine(menuoption, menuitem, true);
     cuePosition(menuitem, items[menupage]);
+#ifdef TEF_SPEECH
     if (!speechBrief) speechCaptureAdd(String(menuitem + 1) + speechTr(" of ") + String(items[menupage]));   // position in the list
+#endif
   } else {
     const byte previousAudiofeedback = audiofeedback;
     switch (ThemeBase()) {
@@ -4869,6 +4881,7 @@ void showMenuOpenTouchButtons() {
 
 void DoMenu() {
   SpeechCapture speechMenu(true);
+#ifdef TEF_SPEECH
   if (!menuopen && menupage == SPEECHSETTINGS && (menuitem == 1 || menuitem == 3)) {   // Voice >, Speech detail >
     cueOpen();
     menupage = menuitem == 1 ? VOICESETTINGS : SPEECHDETAILSETTINGS;
@@ -4878,6 +4891,7 @@ void DoMenu() {
     BuildMenu();
     return;
   }
+#endif
   if (!menuopen && menupage == MAINSETTINGS && menuitem == 0) {
     cueOpen();
     menupage = DEVICESETTINGS;
@@ -4932,7 +4946,11 @@ void DoMenu() {
           case ITEM8: target = DXMODE; break;
           case ITEM9: target = AUTOMEM; break;
 
-          case ITEM10: target = SPEECHSETTINGS; break;
+#ifdef TEF_SPEECH
+          case ITEM10: target = SPEECHSETTINGS; break;                                         // the screen reader in place of the games
+#else
+          case ITEM10: OpenGames(); break;
+#endif
         }
         if (target != INDEX) {
           menupage = target;
@@ -5584,7 +5602,9 @@ void DoMenu() {
               // the portal blocks until it is done: say how to reach it first
               speechSayNow(String(textUI(53)) + speechTr(" T E F underscore ") + String(ESP_getChipId()) + ", " + textUI(54) +
                            ", at 192.168.4.1. Press mode to exit.");
+#ifdef TEF_SPEECH
               { extern void wifiPortalPrepare(); wifiPortalPrepare(); }
+#endif
               wc.startConfigurationPortal(MODEBUTTON);
               XDRGTK_key = XDRGTK_key_input.getValue();
               RabbitearsUser = RabbitearsUser_input.getValue();
@@ -5989,7 +6009,9 @@ void DrawSquelchMode(TFT_eSprite &spr, int x, int y, uint8_t datum) {
 
 void Infoboxprint(const char* input) {
   speechCaptureAdd(input);   // inside a menu: read with the rest
+#ifdef TEF_SPEECH
   if (!speechCapturing()) speak(input);
+#endif
   String text = input;
   int newlineIndex = text.indexOf('\n');
 
@@ -6031,6 +6053,7 @@ String removeNewline(String inputString) {
 
 // A button of the bandwidth selector. The picture is 70 x 30; a smaller button takes its four corners
 void drawButton(const char* text, int x, int y, int w, int h, bool active, bool selected, bool showUnderline) {
+#ifdef TEF_SPEECH
   SpeechCapture speechButton(selected);   // the focused button is read: label, and "on" when it is the current one
   if (selected) {
     String said = text;
@@ -6043,6 +6066,7 @@ void drawButton(const char* text, int x, int y, int w, int h, bool active, bool 
     speechCaptureAdd(active ? said + speechTr(", on") : toggle ? said + speechTr(", off") : said);
   }
   SpeechCapture speechButtonRest(false);   // the label drawn below is already said
+#endif
   const uint16_t outline = selected ? PrimaryColor : BackgroundColor;
   tft.drawRect(x - 2, y - 2, w + 4, h + 4, outline);
   tft.drawRect(x - 1, y - 1, w + 2, h + 2, outline);
@@ -6086,22 +6110,32 @@ String shortLine(String text) {
 static byte setupValue;
 static bool meterCalibrationActive;
 
+#ifdef TEF_SPEECH
 static bool IsSpeechPage(byte page) {
   return page == SPEECHSETTINGS || page == VOICESETTINGS || page == SPEECHDETAILSETTINGS;
 }
 bool IsSetupPage(byte page) {
   return page == DEVICESETTINGS || IsSpeechPage(page);
 }
+#else
+bool IsSetupPage(byte page) {
+  return page == DEVICESETTINGS;
+}
+#endif
 int SetupMenuTitle(byte page) {
   if (page == DEVICESETTINGS) return 335;
+#ifdef TEF_SPEECH
   if (page == SPEECHSETTINGS) return 1000;                // "SCREEN READER"
   if (page == VOICESETTINGS) return 1002;                 // "Voice"
   if (page == SPEECHDETAILSETTINGS) return 1004;          // "Speech detail"
+#endif
   return 189 + page - 1;
 }
 enum DeviceRowId { DEV_MODEL, DEV_REVERSE, DEV_OPTICAL, DEV_INVERT, DEV_FLIP, DEV_ARS, DEV_METER, DEV_CALIBRATE, DEV_RESET, DEV_SPI, DEV_ABOUT, DEV_NONE };
 static byte DeviceRow(byte item) {                       // Row id of the n-th row on the page, DEV_NONE past the end
+#ifdef TEF_SPEECH
   if (IsSpeechPage(menupage)) return DEV_NONE;            // the screen reader pages share the editor, not these rows
+#endif
   static const byte rows[] = {DEV_MODEL, DEV_REVERSE, DEV_OPTICAL, DEV_INVERT, DEV_FLIP, DEV_ARS, DEV_METER, DEV_CALIBRATE, DEV_RESET, DEV_SPI, DEV_ABOUT};
   for (byte r : rows) {
 #ifdef ATTAKY
@@ -6127,15 +6161,18 @@ int SetupMenuLabel(byte page, byte item) {
   if (page == MAINSETTINGS && item == 0) return 334;
   static const int device[] = {108, 338, 339, 341, 340, 350, 342, 283, 343, 81, 70};
   if (page == DEVICESETTINGS && DeviceRow(item) != DEV_NONE) return device[DeviceRow(item)];
+#ifdef TEF_SPEECH
   static const int speechPage[] = {1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008};
   static const int voicePage[] = {1009, 1010, 1011, 1012, 1013, 1014};
   static const int detailPage[] = {1004, 1015, 1016};
   if (page == SPEECHSETTINGS && item < 8) return speechPage[item];
   if (page == VOICESETTINGS && item < 6) return voicePage[item];
   if (page == SPEECHDETAILSETTINGS && item < 3) return detailPage[item];
+#endif
   return 0;
 }
 static byte SetupCurrentValue(byte page, byte item) {
+#ifdef TEF_SPEECH
   if (page == SPEECHSETTINGS) {
     switch (item) {
       case 0: return speechEnabled();
@@ -6163,6 +6200,7 @@ static byte SetupCurrentValue(byte page, byte item) {
       case 2: return speechReadDigits;
     }
   }
+#endif
   if (page == DEVICESETTINGS) {
     switch (DeviceRow(item)) {
       case DEV_MODEL: return hardwaremodel;
@@ -6177,6 +6215,7 @@ static byte SetupCurrentValue(byte page, byte item) {
   return 0;
 }
 static String SetupValueText(byte page, byte item, byte value) {
+#ifdef TEF_SPEECH
   if (page == VOICESETTINGS && item == 0) return textUI(1023 + value);                       // English / Polish / Lietuviu
   if (page == VOICESETTINGS && item == 1) {
     if (speechLanguage() == SPEECH_LANG_LITHUANIAN) return textUI(1028);
@@ -6187,6 +6226,7 @@ static String SetupValueText(byte page, byte item, byte value) {
   if (page == VOICESETTINGS && item == 5) return String(speechVolumes[value]) + "%";
   if (page == SPEECHSETTINGS && item == 7) return textUI(1019 + value);                      // three delays, then On request
   if (page == SPEECHDETAILSETTINGS && item == 0) return textUI(value ? 1018 : 1017);         // Brief / Full
+#endif
   if (page == DEVICESETTINGS && DeviceRow(item) == DEV_MODEL) return textUI(109 + value);
   if (SetupIsAction(page, item)) return textUI(value ? 345 : 344);
   if (page == DEVICESETTINGS && DeviceRow(item) == DEV_METER) return textUI(349);
@@ -6198,7 +6238,9 @@ static String SetupValueText(byte page, byte item, byte value) {
   return textUI(value ? 31 : 30);
 }
 String SetupMenuValue(byte page, byte item) {
+#ifdef TEF_SPEECH
   if (page == SPEECHSETTINGS && (item == 1 || item == 3)) return ">";
+#endif
   if (!IsSetupPage(page) || SetupIsAction(page, item) || DeviceRow(item) == DEV_METER || DeviceRow(item) == DEV_ABOUT) return "";
   return SetupValueText(page, item, SetupCurrentValue(page, item));
 }
@@ -6210,9 +6252,11 @@ static void DrawSetupValue() {
   OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
   OneBigLineSprite.setTextDatum(TC_DATUM);
   SPK(OneBigLineSprite).drawString(SetupValueText(menupage, menuitem, setupValue), 135, 0);
+#ifdef TEF_SPEECH
   if (menupage == SPEECHDETAILSETTINGS && menuitem == 0) {
     speechCaptureAdd(speechTr(setupValue ? "Without menu position and programme type" : "With menu position and programme type"));
   }
+#endif
   OneBigLineSprite.pushSprite(24, 118);
 }
 String FitSetupText(String text, int width) {
@@ -6261,6 +6305,7 @@ void DrawTouchCalibrationScreen() {
   DrawSetupTitle(textUI(282), 120, ActiveColor, ActiveColorSmooth);
 }
 static byte SetupValueCount() {
+#ifdef TEF_SPEECH
   if (menupage == VOICESETTINGS) {
     switch (menuitem) {
       case 0: return SPEECH_LANGUAGE_COUNT;
@@ -6272,6 +6317,7 @@ static byte SetupValueCount() {
   }
   if (menupage == SPEECHSETTINGS && menuitem == 7) return 4;
   if (IsSpeechPage(menupage)) return 2;
+#endif
   if (DeviceRow(menuitem) == DEV_MODEL) return RADIO_HARDWARE_CNT;
   if (DeviceRow(menuitem) == DEV_SPI) return SPI_SPEED_COUNT;
   return 2;
@@ -6279,7 +6325,11 @@ static byte SetupValueCount() {
 static void CueSetupValue() {
   if (meterCalibrationActive) return;
   const byte count = SetupValueCount();
+#ifdef TEF_SPEECH
   if (count == 2 && menupage != VOICESETTINGS) cueOnOff(setupValue); else cuePosition(setupValue, count);
+#else
+  if (count == 2) cueOnOff(setupValue); else cuePosition(setupValue, count);
+#endif
 }
 // Contributors as on GitHub (the list of the repository, by number of commits), after the names that were here before
 static const char *const contributors[] = {
@@ -6378,21 +6428,25 @@ void AdjustSetupMenu(bool dir) {
   if (meterCalibrationActive || DeviceRow(menuitem) == DEV_ABOUT) return;
   const byte count = SetupValueCount();
   setupValue = (setupValue + (dir ? 1 : count - 1)) % count;
+#ifdef TEF_SPEECH
   if (menupage == VOICESETTINGS) {                         // heard straight away; MODE drops it again
     if (menuitem == 2) speechSetRate(speechRates[setupValue]);
     if (menuitem == 3) speechSetPitch(setupValue * 10);
     if (menuitem == 4) speechSetRange(setupValue * 10);
     if (menuitem == 5) speechSetVolume(speechVolumes[setupValue]);
   }
+#endif
   DrawSetupValue();
   CueSetupValue();
 }
 void CancelSetupMenu() {
+#ifdef TEF_SPEECH
   if (menupage == VOICESETTINGS) {                         // a value tried while browsing is dropped unless accepted
     speechSetRate(speechSavedRate());
     speechRestoreVolume();
     speechRestoreProsody();
   }
+#endif
   aboutShown = false;
   if (meterCalibrationActive) analogWrite(SMETERPIN, 0);
   meterCalibrationActive = false;
@@ -6405,6 +6459,7 @@ void AcceptSetupMenu() {
     BuildMenu();
     return;
   }
+#ifdef TEF_SPEECH
   if (menupage == SPEECHSETTINGS) {
     switch (menuitem) {
       case 0: speechSetEnabled(setupValue); speechSaveEnabled(); applyScreenDark(); break;
@@ -6430,6 +6485,7 @@ void AcceptSetupMenu() {
     }
     speechSaveSettings();                                  // also makes these the values MODE goes back to
   }
+#endif
   if (menupage == DEVICESETTINGS) {
     switch (DeviceRow(menuitem)) {
       case DEV_MODEL: hardwaremodel = setupValue; break;
@@ -6489,6 +6545,7 @@ void BackSetupMenu() {
   CancelSetupMenu();
   if (menuopen) {
     menuopen = false;
+#ifdef TEF_SPEECH
   } else if (menupage == VOICESETTINGS || menupage == SPEECHDETAILSETTINGS) {
     menuitem = menupage == VOICESETTINGS ? 1 : 3;          // back on the row that opened it
     menuoption = ITEM1 + menuitem * ITEM_GAP;
@@ -6499,6 +6556,7 @@ void BackSetupMenu() {
     menuoption = ITEM10;
     menupage = INDEX;
     submenu = false;
+#endif
   } else {
     menuitem = 0;
     menuoption = ITEM1;

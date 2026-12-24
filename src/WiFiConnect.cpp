@@ -401,8 +401,12 @@ void WiFiConnect::handleRoot() {
   page += F("</title>");
   sendPart(page);
   server->sendContent_P(TPL_STYLE);
+#ifdef TEF_SPEECH
+  page += F("</head><body><div class='w'><h1>");                              // speech build: no logo, less memory for the portal
+#else
   page += F("</head><body><div class='w'>"
-    "<h1>");
+    "<img class='logo' src='/logo.png' alt='FMDX'><h1>");
+#endif
   page += _apName;
   page += F("</h1><div class='msg'>");
   page += textUI(301);
@@ -424,8 +428,12 @@ void WiFiConnect::handleWifi() {
   page += F("</title>");
   sendPart(page);
   server->sendContent_P(TPL_STYLE);
+#ifdef TEF_SPEECH
+  page += F("</head><body><div class='w'><h1>");                              // speech build: no logo, less memory for the portal
+#else
   page += F("</head><body><div class='w'>"
-    "<h1>");
+    "<img class='logo' src='/logo.png' alt='FMDX'><h1>");
+#endif
   page += _apName;
   page += F("</h1>");
 
@@ -619,8 +627,12 @@ void WiFiConnect::handleWifiSave() {
   page += F("</title>");
   sendPart(page);
   server->sendContent_P(TPL_STYLE);
+#ifdef TEF_SPEECH
+  page += F("</head><body><div class='w'><h1>");                              // speech build: no logo, less memory for the portal
+#else
   page += F("</head><body><div class='w'>"
-    "<h1>");
+    "<img class='logo' src='/logo.png' alt='FMDX'><h1>");
+#endif
   page += _apName;
   page += F("</h1><div class='cd'>");
 
@@ -668,7 +680,11 @@ void WiFiConnect::handleWifiSave() {
 }
 
 void WiFiConnect::handleLogo() {
+#ifdef TEF_SPEECH
   server->send(404, "text/plain", "");                                         // speech build: no logo, less memory for the portal
+#else
+  server->send_P(200, "image/png", (const char*)logo_png, sizeof(logo_png));
+#endif
 }
 
 void WiFiConnect::handleNotFound() {

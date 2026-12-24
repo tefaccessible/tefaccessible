@@ -1,5 +1,7 @@
-#include "esp_netif.h"
 #include "comms.h"
+#ifdef TEF_SPEECH
+#include "esp_netif.h"
+#endif
 #include "constants.h"
 #include <EEPROM.h>
 #include <ESPmDNS.h>
@@ -1183,6 +1185,7 @@ static void wifiStopServices() {
   Udp.stop();
 }
 
+#ifdef TEF_SPEECH
 bool wifiNoMemory = false;
 static const uint32_t WIFI_MIN_HEAP = 90000;     // speech build: Wi-Fi only where it leaves room for the voice and the settings
 static bool WiFiHeapOk() {
@@ -1204,10 +1207,15 @@ void wifiPortalPrepare() {
   delay(100);
   Serial.printf("[wifi] portal: heap free %u, largest %u\n", ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
 }
+#endif
 
 void tryWiFi() {
   ResetBatteryIndicator();                                                                      // The corner shows Wi-Fi or the battery
+#ifdef TEF_SPEECH
   if (!wifi || !WiFiHeapOk()) {
+#else
+  if (!wifi) {
+#endif
     _wifiConnState = 0;
     if (_wifiServicesUp) wifiStopServices();
     WiFi.mode(WIFI_OFF);
@@ -1261,7 +1269,9 @@ void wifiPoll() {
       } else {
         _wifiConnState = 0;
         _wifiConnMs = millis();  // start of the wait before the next round
+#ifdef TEF_SPEECH
         WiFi.mode(WIFI_OFF);     // speech build: the radio part off while waiting, its ~50 KB back for the voice
+#endif
       }
     }
     return;
@@ -1275,7 +1285,9 @@ void wifiPoll() {
   if (_wifiServicesUp) wifiStopServices();
 
   if (millis() - _wifiConnMs >= WIFI_RECONNECT_MS) {
+#ifdef TEF_SPEECH
     if (!WiFiHeapOk()) { _wifiConnMs = millis(); return; }
+#endif
     WiFi.mode(WIFI_STA);
     setWiFiCountryWorldwide();
     WiFi.begin();

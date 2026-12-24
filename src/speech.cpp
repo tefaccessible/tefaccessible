@@ -1,3 +1,4 @@
+#ifdef TEF_SPEECH   // TEFAccessible speech build only
 // Built-in voice through the TEF668x wave generator offset (see speech.h).
 //
 // How it was found (DeepElec DP-666, 2026-11-28): the ESP32 has no audio output on that board and the TEF I2S
@@ -596,3 +597,4 @@ SpeechCapture::~SpeechCapture() {
   if (!active) return;
   if (--captureDepth == 0 && captureText.length()) speak(captureText);
 }
+#endif  // TEF_SPEECH

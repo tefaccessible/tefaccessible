@@ -274,10 +274,7 @@ byte SelectorMode(byte index);
 byte BWOption(byte sel);
 void drawBWButton(byte sel, bool selected);
 byte &Demod();
-extern const uint16_t popupbackground[];
-// Blind build: one theme only. The alternate-theme (_wo) backgrounds alias to the main ones (data dropped).
-#define popupbackground_wo popupbackground
-#define configurationbackground_wo configurationbackground                                  // menugraphics.h, only once in the flash
+extern const uint16_t popupbackground[], popupbackground_wo[];                                  // menugraphics.h, only once in the flash
 void BuildFreqKeypad();
 String AirFrequencyText(unsigned int freq);
 bool AMBandEnabled(byte b);

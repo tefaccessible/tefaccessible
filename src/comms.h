@@ -124,7 +124,9 @@ void Communication();
 void XDRGTKRoutine();
 void passwordcrypt();
 void tryWiFi();
+#ifdef TEF_SPEECH
 void wifiPortalPrepare();
+#endif
 void wifiPoll();
 
 extern void DataPrint(String string);

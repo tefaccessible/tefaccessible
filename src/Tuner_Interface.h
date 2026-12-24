@@ -6,7 +6,9 @@ enum { PATCH_NORMAL = 0, PATCH_AIR = 1, PATCH_SSB = 2, PATCH_NFM = 4, PATCH_POLA
 bool Tuner_Patch(byte TEF, byte variant = PATCH_NORMAL, bool fast = false);
 void Tuner_Patch_Mode(byte TEF, byte variant);
 void Tuner_Write_Memory(uint16_t address, uint16_t value);
+#ifdef TEF_SPEECH
 uint8_t Tuner_GetAddress();   // detected I2C address (0x64/0x65), for the speech wave-generator writes
+#endif
 bool Tuner_Read_Memory(uint16_t address, uint16_t &value);
 void Tuner_Set_KHz(byte TEF, byte khz);
 #define MPX_SAMPLES 512

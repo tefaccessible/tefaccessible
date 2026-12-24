@@ -2,6 +2,18 @@
 #define SPEECH_H
 #include <Arduino.h>
 
+#ifndef TEF_SPEECH
+// Regular builds: the screen reader hooks in the shared code compile to nothing (arguments are not evaluated).
+#define SPK(sprite) (sprite)
+#define speak(...) ((void)0)
+#define speechSayNow(...) ((void)0)
+#define speechCaptureAdd(...) ((void)0)
+#define speechStop() ((void)0)
+#define speechTr(english) (english)
+constexpr bool speechEnabled() { return false; }
+struct SpeechCapture { explicit SpeechCapture(bool) {} };
+#else  // TEF_SPEECH
+
 // Diagnostics on the serial port only with -DSPEECH_DEBUG (the port also carries XDR-GTK / RDS Spy data).
 #ifdef SPEECH_DEBUG
 #define DBG(...) Serial.printf(__VA_ARGS__)
@@ -109,4 +121,5 @@ template <class S> struct SpeechSprite {
 };
 #define SPK(sprite) SpeechSprite<decltype(sprite)>{sprite}
 
+#endif  // TEF_SPEECH
 #endif

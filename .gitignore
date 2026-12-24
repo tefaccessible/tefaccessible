@@ -26,3 +26,4 @@ lib/espeak-ng/src/data/**
 !lib/espeak-ng/src/data/intonations.h
 !lib/espeak-ng/src/data/phonindex.h
 !lib/espeak-ng/src/data/lang/gmw/en.h
+build.log
