@@ -1186,13 +1186,23 @@ static void wifiStopServices() {
 bool wifiNoMemory = false;
 static const uint32_t WIFI_MIN_HEAP = 90000;     // speech build: Wi-Fi only where it leaves room for the voice and the settings
 static bool WiFiHeapOk() {
-  if (WiFi.status() == WL_CONNECTED || ESP.getFreeHeap() >= WIFI_MIN_HEAP) return true;
+  // measured only while Wi-Fi is off: once it runs, it holds its own memory and the number would never be reached again
+  if (WiFi.getMode() != WIFI_OFF || ESP.getFreeHeap() >= WIFI_MIN_HEAP) { wifiNoMemory = false; return true; }
   if (!wifiNoMemory) {
     Serial.printf("[wifi] not started: free heap %u, needs %u\n", ESP.getFreeHeap(), WIFI_MIN_HEAP);
     esp_netif_init();                            // the network stack anyway: UDP sends elsewhere fail quietly instead of asserting
   }
   wifiNoMemory = true;
   return false;
+}
+
+// The settings portal: the normal connection fully off first, so the access point, its DNS and web server get the memory
+void wifiPortalPrepare() {
+  _wifiConnState = 0;
+  if (_wifiServicesUp) wifiStopServices();
+  WiFi.mode(WIFI_OFF);
+  delay(100);
+  Serial.printf("[wifi] portal: heap free %u, largest %u\n", ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
 }
 
 void tryWiFi() {
@@ -1251,6 +1261,7 @@ void wifiPoll() {
       } else {
         _wifiConnState = 0;
         _wifiConnMs = millis();  // start of the wait before the next round
+        WiFi.mode(WIFI_OFF);     // speech build: the radio part off while waiting, its ~50 KB back for the voice
       }
     }
     return;

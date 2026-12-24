@@ -5584,6 +5584,7 @@ void DoMenu() {
               // the portal blocks until it is done: say how to reach it first
               speechSayNow(String(textUI(53)) + speechTr(" T E F underscore ") + String(ESP_getChipId()) + ", " + textUI(54) +
                            ", at 192.168.4.1. Press mode to exit.");
+              { extern void wifiPortalPrepare(); wifiPortalPrepare(); }
               wc.startConfigurationPortal(MODEBUTTON);
               XDRGTK_key = XDRGTK_key_input.getValue();
               RabbitearsUser = RabbitearsUser_input.getValue();

@@ -124,6 +124,7 @@ void Communication();
 void XDRGTKRoutine();
 void passwordcrypt();
 void tryWiFi();
+void wifiPortalPrepare();
 void wifiPoll();
 
 extern void DataPrint(String string);
