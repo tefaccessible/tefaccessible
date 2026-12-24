@@ -39,8 +39,7 @@ Dependency Graph
 |-- SD @ 3.3.12
 Building in release mode
 Compiling .pio/build/esp32/src/TEF6686_ESP32.ino.cpp.o
-Compiling .pio/build/esp32/src/src/gui.cpp.o
-Compiling .pio/build/esp32/src/src/speech.cpp.o
+Generating partitions .pio/build/esp32/partitions.bin
 Linking .pio/build/esp32/firmware.elf
                              Memory Type Usage Summary                              
 ┏━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
@@ -72,16 +71,4 @@ Checking size .pio/build/esp32/firmware.elf
 Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
 RAM:   [====      ]  36.0% (used 117872 bytes from 327680 bytes)
 Flash: [========  ]  79.2% (used 3062799 bytes from 3865600 bytes)
-Building .pio/build/esp32/firmware.bin
-esptool v5.4.0
-Creating ESP32 image...
-Merged 4 ELF sections.
-Successfully created ESP32 image.
-Creating binary "firmware.factory.bin" with:
-    Offset   | File
- -  0x1000   | bootloader.bin
- -  0x8000   | partitions.bin
- -  0xe000   | boot_app0.bin
- -  0x10000  | firmware.bin
-Successfully created combined binary image.
-========================= [SUCCESS] Took 8.51 seconds =========================
+========================= [SUCCESS] Took 7.90 seconds =========================
