@@ -1052,6 +1052,7 @@ void setup() {
   speechBegin(chipmodel == 1);
   for (uint32_t t0 = millis(); !speechEngineSettled() && millis() - t0 < 4000;) delay(10);   // the voice takes its memory before Wi-Fi
   applyScreenDark();                                                                            // before Wi-Fi: the curtain frees the screen buffers
+  { extern float speechBatteryVolts(); if (batterydetect) speechBatteryVolts(); }               // the battery once before Wi-Fi takes its ADC
   Serial.printf("[boot] voice %s, heap free %u, largest %u\n", speechEngineSettled() ? "settled" : "still starting",
                 ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
   tryWiFi();
@@ -1461,9 +1462,9 @@ static void speechWatchEvents() {
     speak(Squelch <= -100 ? String(speechTr("Squelch off")) : Squelch >= 920 ? String(speechTr("Squelch stereo")) : speechTr("Squelch ") + String(SquelchShow));
   }
   // battery: once at 20 % and at 10 %
-  if (batterydetect && millis() - batAt > 30000) {
+  if (batterydetect && millis() - batAt > 30000 && WiFi.getMode() == WIFI_OFF) {             // ADC2: no reading under Wi-Fi
     batAt = millis();
-    float v = analogReadMilliVolts(BATTERY_PIN) * 0.002;
+    float v = speechBatteryVolts();
     int pct = constrain((v - BATTERY_LOW_VALUE) / (BATTERY_FULL_VALUE - BATTERY_LOW_VALUE), 0.0, 1.0) * 100;
     int stepNow = pct <= 10 ? 10 : pct <= 20 ? 20 : 100;
     if (stepNow < lastBatStep) speak(speechTr("Battery ") + String(pct) + speechTr(" percent"));
@@ -1650,10 +1651,18 @@ static String speechSignalText() {
   if (band < BAND_GAP && CN > 0) s += ", C N " + String(CN) + " dB";
   return s;
 }
+// The battery pin is on ADC2, which the Wi-Fi driver takes: read only while Wi-Fi is off, keep the last value
+static float speechBatV = -1;
+float speechBatteryVolts() {
+  if (WiFi.getMode() == WIFI_OFF) speechBatV = analogReadMilliVolts(BATTERY_PIN) * 0.002;
+  return speechBatV;
+}
 static String speechBatteryText() {
-  float v = analogReadMilliVolts(BATTERY_PIN) * 0.002;
+  float v = speechBatteryVolts();
+  if (v < 0) return speechTr("Battery cannot be measured while Wi-Fi is on");
   int pct = constrain((v - BATTERY_LOW_VALUE) / (BATTERY_FULL_VALUE - BATTERY_LOW_VALUE), 0.0, 1.0) * 100;
-  return String(pct / 5 * 5) + speechTr(" percent, ") + String(v, 1) + speechTr(" volt");
+  return String(pct / 5 * 5) + speechTr(" percent, ") + String(v, 1) + speechTr(" volt") +
+         (WiFi.getMode() != WIFI_OFF ? speechTr(", measured before Wi-Fi") : "");
 }
 static String speechAFText() {
   String s; int n = 0;

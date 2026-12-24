@@ -493,17 +493,20 @@ bool EibiDownload(void (*progress)(byte percent)) {
   eibiDetail = "heap " + String(ESP.getFreeHeap() / 1024) + "/" + String(ESP.getMaxAllocHeap() / 1024) + " KB";
   if (WiFi.status() != WL_CONNECTED) { eibiError = 1; return false; }
 
-  eibiChecked = false;                                              // status is re-read afterwards
-  SPIFFS.remove(EIBI_FILE);                                         // no room for two schedules
-  SPIFFS.remove(EIBI_TEMP);
-  if (EibiFreeBytes() < EIBI_MIN_FREE) { eibiError = 2; return false; }
-
-  StringTable tables[4];
+  // speech build: memory first, and only then the old schedule goes. Before, a failed allocation came after
+  // the delete (schedule lost) and freed the uninitialised tables (crash, free() outside heap areas).
+  StringTable tables[4] = {};
   if (!tables[TBL_NAME].init(16384, 1500) || !tables[TBL_ITU].init(1024, 255) || !tables[TBL_LANG].init(2048, 2047) || !tables[TBL_TGT].init(1024, 255)) {
     for (byte i = 0; i < 4; i++) tables[i].release();
     eibiError = 3;
+    eibiDetail = "not enough memory, " + eibiDetail;
     return false;
   }
+
+  eibiChecked = false;                                              // status is re-read afterwards
+  SPIFFS.remove(EIBI_FILE);                                         // no room for two schedules
+  SPIFFS.remove(EIBI_TEMP);
+  if (EibiFreeBytes() < EIBI_MIN_FREE) { for (byte i = 0; i < 4; i++) tables[i].release(); eibiError = 2; return false; }
 
   bool ok = false;
   WiFiClient client;
