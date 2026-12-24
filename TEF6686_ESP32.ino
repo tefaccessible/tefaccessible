@@ -1280,9 +1280,12 @@ void applyScreenDark() {
     analogWrite(CONTRASTPIN, 0);
     screenLinesRelease();
     ReleaseMainSprites();                       // nothing is seen: about 36 KB of screen buffers back for Wi-Fi and the voice
+    OneBigLineSprite.deleteSprite();            // and 8 KB more (drawing into it is a no-op, speech still captures the text)
   } else if (!dark && screenDarkNow) {
     screenLinesRestore();
     RestoreMainSprites();
+    OneBigLineSprite.setColorDepth(SPRITE_BPP);
+    OneBigLineSprite.createSprite(270, 30);
     tft.writecommand(0x11);                     // SLEEP OUT
     delay(120);
     tft.writecommand(0x29);                     // DISPLAY ON
@@ -1930,8 +1933,8 @@ void loop() {
     static uint32_t heapLogAt = 0;
     if (millis() - heapLogAt > 5000) {
       heapLogAt = millis();
-      Serial.printf("[heap] free %u, largest %u, lowest ever %u\n", ESP.getFreeHeap(),
-                    heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), ESP.getMinFreeHeap());
+      Serial.printf("[heap] free %u, largest %u, lowest ever %u; voice arena lowest free %u, stack left %u\n", ESP.getFreeHeap(),
+                    heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), ESP.getMinFreeHeap(), speechArenaLowest(), speechStackLeft());
     }
   }
   // --- screen reader services (run every loop) ---

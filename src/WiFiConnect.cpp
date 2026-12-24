@@ -402,7 +402,7 @@ void WiFiConnect::handleRoot() {
   sendPart(page);
   server->sendContent_P(TPL_STYLE);
   page += F("</head><body><div class='w'>"
-    "<img class='logo' src='/logo.png' alt='FMDX'><h1>");
+    "<h1>");
   page += _apName;
   page += F("</h1><div class='msg'>");
   page += textUI(301);
@@ -425,7 +425,7 @@ void WiFiConnect::handleWifi() {
   sendPart(page);
   server->sendContent_P(TPL_STYLE);
   page += F("</head><body><div class='w'>"
-    "<img class='logo' src='/logo.png' alt='FMDX'><h1>");
+    "<h1>");
   page += _apName;
   page += F("</h1>");
 
@@ -620,7 +620,7 @@ void WiFiConnect::handleWifiSave() {
   sendPart(page);
   server->sendContent_P(TPL_STYLE);
   page += F("</head><body><div class='w'>"
-    "<img class='logo' src='/logo.png' alt='FMDX'><h1>");
+    "<h1>");
   page += _apName;
   page += F("</h1><div class='cd'>");
 
@@ -668,7 +668,7 @@ void WiFiConnect::handleWifiSave() {
 }
 
 void WiFiConnect::handleLogo() {
-  server->send_P(200, "image/png", (const char*)logo_png, sizeof(logo_png));
+  server->send(404, "text/plain", "");                                         // speech build: no logo, less memory for the portal
 }
 
 void WiFiConnect::handleNotFound() {

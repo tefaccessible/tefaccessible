@@ -219,6 +219,8 @@ static const size_t ARENA_BYTES = 60 * 1024;   // 52 KB for eSpeak + 8 KB for so
 static uint8_t *arenaBuf = nullptr;
 
 // At the very start of setup(), while the heap is still in one piece.
+size_t speechArenaLowest() { return espeak_ArenaMinFree(); }
+
 void speechReserve() {
   if (!arenaBuf) arenaBuf = (uint8_t *)heap_caps_malloc(ARENA_BYTES, MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
   DBG("[speech] arena %s (%u bytes)\n", arenaBuf ? "reserved" : "NOT reserved", (unsigned)ARENA_BYTES);
@@ -331,6 +333,7 @@ int speechRate() { return wantedRate; }
 
 static const uint32_t STACK_BYTES = 16384;
 static TaskHandle_t synthHandle = nullptr;
+unsigned speechStackLeft() { return synthHandle ? (unsigned)uxTaskGetStackHighWaterMark(synthHandle) : 0; }
 
 // 0xC0..0xFF encode stable IDs, three bits per language. Append new IDs here,
 // independently of the order in the menu.
