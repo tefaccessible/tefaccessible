@@ -1,5 +1,5 @@
-# DP-666 speech build, 4 MB: nvs 16 KB, app 3200 KB, spiffs 832 KB (the EiBi schedule needs room; the app is about 3 MB)
+# 4 MB models: nvs 16 KB, app 3776 KB, spiffs 256 KB (no coredump partition, its room went to SPIFFS)
 # Name      ,Type ,SubType  ,Offset   ,Size
 nvs         ,data ,nvs      ,0x9000   ,0x4000
-app         ,app  ,factory  ,0x10000  ,0x320000
-spiffs      ,data ,spiffs   ,0x330000 ,0xD0000
+app         ,app  ,factory  ,0x10000  ,0x3B0000
+spiffs      ,data ,spiffs   ,0x3C0000 ,0x40000
