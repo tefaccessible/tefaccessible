@@ -12,6 +12,8 @@
 #define speechTr(english) (english)
 constexpr bool speechEnabled() { return false; }
 struct SpeechCapture { explicit SpeechCapture(bool) {} };
+#define speechCaptureClear() ((void)0)
+inline unsigned speechStackLeft() { return 0; }
 #else  // TEF_SPEECH
 
 // Diagnostics on the serial port only with -DSPEECH_DEBUG (the port also carries XDR-GTK / RDS Spy data).
@@ -89,6 +91,7 @@ byte speechRateIndex(int wpm);
 void speechLoadSettings();       // at start-up, after EEPROM.begin()
 void speechSaveSettings();
 void speechSaveEnabled();
+void speechSaveVoiceOnly();
 int speechSavedRate();
 
 // Called while speaking, about every 10 ms: true stops the voice (knob turned, button pressed).
@@ -104,6 +107,7 @@ void speechBusResume();
 // redrawn unselected). shortLine() reports the full text it shortened, so the voice says the whole label.
 bool speechCapturing();                     // a SpeechCapture(true) is collecting
 void speechCaptureAdd(const String &text);
+void speechCaptureClear();
 void speechNoteShortened(const String &full, const String &shown);
 
 class SpeechCapture {

@@ -158,6 +158,7 @@ int AFCursorNetwork();
 void EONMapOpen();
 void AFBListOpen();
 void EONMapClose();
+String AFPopupSpeech(); // Snapshot of the visible AF-B / EON mapping rows.
 extern bool eonmapshown;
 extern unsigned int frequency;
 void BuildAFScreen();
@@ -176,6 +177,8 @@ void StatCursorMove(bool up);
 void StatCursorDraw();
 void StatGroupToggle();
 void StatGroupClose();
+String RDSStatSpeech();
+String RDSStatData(byte format); // 0=hex, 1=binary, 2=decimal, 3=text; popup snapshot only.
 void StatTouch(uint16_t x, uint16_t y);
 
 extern void ShowRDSLogo(bool RDSstatus);

@@ -24,6 +24,10 @@ enum : int {
   EE_SPEECH_VARIANTS,
   EE_BYTE_KEYPAD_CURRENT_BAND,
   EE_BYTE_FREQ_KEYPAD,
+  EE_SPEECH_TRAFFIC,
+  EE_LT_MIGRATION_VERSION,
+  EE_SPEECH_CO_CHANNEL,           // Appended: one global voice switch, never a tuner setting.
+  EE_SPEECH_DECODED,              // Appended: read CW/RTTY/PSK text automatically (on unless 0xD6).
   EE_TEFA_SETTINGS_END
 };
 

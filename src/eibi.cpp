@@ -3,6 +3,7 @@
 #include "comms.h"
 #include "NTPupdate.h"
 #include "constants.h"
+#include "speech.h"
 #include <WiFi.h>
 #include <FS.h>
 using fs::FS;
@@ -226,17 +227,33 @@ static void drawEntry(const EibiEntry *e, byte index, byte count) {
 #ifdef TEF_SPEECH
 // Speech build: what is on air on this frequency, as one text for the screen reader
 static String eibiNow;
-String EibiNowText() { return eibiNow; }                             // the screen reader says it like the station name on FM
+static uint16_t eibiSpeechStart[EIBI_MAX_SHOWN], eibiSpeechEnd[EIBI_MAX_SHOWN];
+static unsigned int eibiSpeechFrequency;
+static byte eibiSpeechCount;
+static bool eibiSpeechCurrent() {
+  return band > BAND_GAP && band != BAND_AIR && eibiSpeechFrequency == frequency_AM && eibiNow.length();
+}
+String EibiNowText() { return eibiSpeechCurrent() ? eibiNow : String(""); }
+byte EibiSpeechEntryCount() { return eibiSpeechCurrent() ? eibiSpeechCount : 0; }
+String EibiSpeechEntry(byte index) {
+  if (index >= EibiSpeechEntryCount()) return speechTr("none");
+  return String(index + 1) + speechTr(" of ") + String(eibiSpeechCount) + ", " + eibiNow.substring(eibiSpeechStart[index], eibiSpeechEnd[index]);
+}
 static void eibiQueueSpeech(const EibiEntry *e, byte count) {
   String eibiSpeech;
-  for (byte i = 0; i < count; i++) {
+  eibiSpeechCount = min(count, byte(EIBI_MAX_SHOWN));
+  eibiSpeechFrequency = frequency_AM;
+  for (byte i = 0; i < eibiSpeechCount; i++) {
     if (i) eibiSpeech += ". ";
+    eibiSpeechStart[i] = eibiSpeech.length();
     eibiSpeech += e[i].name;
-    if (e[i].lang[0]) eibiSpeech += String(", language ") + e[i].lang;
-    if (e[i].tgt[0]) eibiSpeech += String(", target ") + e[i].tgt;
+    if (e[i].lang[0]) eibiSpeech += String(speechTr(", language ")) + e[i].lang;
+    if (e[i].tgt[0]) eibiSpeech += String(speechTr(", target ")) + e[i].tgt;
     String w = timeWindow(e[i].start, e[i].end);
-    w.replace("-", " to ");
-    eibiSpeech += ", " + w + (w == "24h" ? "" : " U T C");
+    const bool allDay = w == "24h";
+    if (allDay) w = speechTr("24 hours"); else w.replace("-", speechTr(" to "));
+    eibiSpeech += ", " + w + (allDay ? "" : " U T C");
+    eibiSpeechEnd[i] = eibiSpeech.length();
   }
   eibiNow = eibiSpeech;
   Serial.printf("[eibi] %u kHz: %u on air\n", frequency_AM, count);

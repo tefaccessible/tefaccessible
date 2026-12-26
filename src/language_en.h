@@ -75,7 +75,7 @@ static const char* const myLanguage[1][387] PROGMEM = {
     "Audio output", // 67
     "Allow tuning without\ndeactivating screensaver", // 68
     "Invert display colors", // 69
-    "About software", // 70
+    "System info", // 70
     "Main code:", // 71
     "Contributors:", // 72
     "Unknown", // 73

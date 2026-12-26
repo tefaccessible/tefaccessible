@@ -2,6 +2,7 @@
 #include "spectrum.h"
 #include "gui.h"
 #include "constants.h"
+#include "speech.h"
 #include "pins.h"
 #include "icons.h"
 #include "rds2.h"
@@ -235,6 +236,7 @@ bool LogoShow() {
   const bool ok = isPng ? DrawPng() : JPEGdecoder(path, tft, 320, 240);
   tft.setSwapBytes(swap);
   if (!ok) LogoClose();
+  else speak(speechTr("Station logo. Press BW for filters, or MODE to return."));
   return ok;
 }
 

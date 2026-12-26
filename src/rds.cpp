@@ -5,6 +5,7 @@
 #include "constants.h"
 #include "rtc_rx8010.h"
 #include "icons.h"
+#include "speech.h"
 extern void drawIcon(int x, int y, const uint8_t *mask, int w, int h, int color);
 #include <TimeLib.h>
 
@@ -1210,6 +1211,7 @@ void AFBListOpen() {
   afbscroll = 0;
   eonmapshown = true;
   AFBListDraw();
+  speak(AFPopupSpeech());
 }
 
 // Two pairs per row in HF order, then the AF method A list five per row with the announced
@@ -1256,11 +1258,54 @@ void EONMapOpen() {
   eonmapscroll = 0;
   eonmapshown = true;
   EONMapDraw();
+  speak(AFPopupSpeech());
+}
+
+String AFPopupSpeech() {
+  if (!eonmapshown) return speechTr("none");
+  String text;
+  if (afblistmode) {
+    text = speechTr("AF method B, visible frequencies in megahertz. ");
+    byte row = 0, spoken = 0;
+    for (byte i = 0; i < radio.afb_counter && spoken < 6; ++i) {
+      byte rows = (radio.afb[i].count + 4) / 5;
+      if (!rows) rows = 1;
+      for (byte r = 0; r < rows && spoken < 6; ++r, ++row) {
+        if (row < afbscroll) continue;
+        text += EONMapFreq(radio.afb[i].hf) + ": ";
+        for (byte k = r * 5; k < radio.afb[i].count && k < (r + 1) * 5; ++k)
+          text += EONMapFreq(radio.afb[i].af[k]) + ", ";
+        text += ". ";
+        ++spoken;
+      }
+    }
+    if (!spoken) text += speechTr("none");
+  } else {
+    const int i = EONMapIndex();
+    if (i < 0) return speechTr("none");
+    text = String(radio.eon[i].picode) + " " + radio.eon[i].ps + ". " + speechTr("Frequency mapping, megahertz. ");
+    const byte pairs = (radio.eon[i].mapcount + 1) / 2;
+    byte afrows = (radio.eon[i].afan + 4) / 5;
+    if (!afrows && radio.eon[i].afacount) afrows = 1;
+    if (!(pairs + afrows)) text += speechTr("none");
+    for (byte row = eonmapscroll, n = 0; row < pairs + afrows && n < 6; ++row, ++n) {
+      if (row < pairs) {
+        for (byte k = row * 2; k < radio.eon[i].mapcount && k < (row + 1) * 2; ++k)
+          text += EONMapFreq(radio.eon[i].maphf[k]) + speechTr(" to ") + EONMapFreq(radio.eon[i].mapmf[k]) + ". ";
+      } else {
+        text += "A F: ";
+        for (byte k = (row - pairs) * 5; k < radio.eon[i].afan && k < (row - pairs + 1) * 5; ++k)
+          text += EONMapFreq(radio.eon[i].afa[k]) + ", ";
+      }
+    }
+  }
+  return text;
 }
 
 void EONMapClose() {
   eonmapshown = false;
   BuildAFScreen();
+  speak(speechTr("AF details closed"));
 }
 
 static void EONMapRefresh() {
@@ -1549,6 +1594,34 @@ static String StatBits(uint16_t v, byte bits) {
   String s;
   for (int i = bits - 1; i >= 0; i--) s += (v >> i) & 1 ? '1' : '0';
   return s;
+}
+
+String RDSStatSpeech() {
+  if (statgroup >= STAT_NONE) return speechTr("No R D S group selected");
+  const unsigned long count = radio.rds.blockcounter[statgroup];
+  const float percent = radio.processed_rdsblocks ? count * 100.0f / radio.processed_rdsblocks : 0;
+  return String(speechTr("Group ")) + String(statgroup / 2) + (statgroup & 1 ? " B, " : " A, ") +
+         String(count) + speechTr(" received, ") + String(percent, 1) + speechTr(" percent");
+}
+String RDSStatData(byte format) {
+  if (!statpopup || statgroup >= STAT_NONE || !statcountold) return speechTr("none");
+  const uint16_t blocks[] = {statA, statB, statC, statD};
+  String text;
+  if (format == 3) {
+    char raw[4] = {char(statC >> 8), char(statC), char(statD >> 8), char(statD)};
+    text = radio.rdsBytesToUTF8(raw, 4);
+    text.trim();
+    return text.length() ? text : String(speechTr("none"));
+  }
+  for (byte i = 0; i < 4; ++i) {
+    text += String(char('A' + i)) + ": ";
+    const String value = format == 0 ? StatHex(blocks[i]) : format == 1 ? StatBits(blocks[i], 16) : String(blocks[i]);
+    if (format < 2) {
+      for (unsigned j = 0; j < value.length(); ++j) { text += value[j]; text += ' '; }
+    } else text += value;
+    text += ". ";
+  }
+  return text;
 }
 
 // The live rows of the popup: count, hex, the three blocks in binary, decimal and ASCII.

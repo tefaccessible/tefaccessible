@@ -34,6 +34,17 @@ static byte row = 0;
 static uint16_t width = 0;                                         // Pixels of the line that is written
 static bool redraw = false, shown = false;
 static String details;                                            // What the place of the PTY shows
+String CWDecoderDetails() { return details; }
+
+String CWDecodedText() {
+  String result;
+  for (byte i = 0; i < CW_LINES; ++i) if (text[i][0]) {
+    if (result.length()) result += " ";
+    result += text[i];
+  }
+  return result;
+}
+
 
 static void drawRow(byte line, bool clear) {
   if (clear) tft.fillRect(1, 181 + line * CW_ROW, 318, CW_ROW, BackgroundColor);
@@ -77,8 +88,45 @@ static void restoreBoxes() {
   shown = false;
 }
 
+#ifdef TEF_SPEECH
+// Decoded characters waiting for the voice; the oldest words go when it is full.
+static char speechBuf[128];
+static size_t speechLen = 0;
+static void speechKeep(char c) {
+  if (c == ' ' && (speechLen == 0 || speechBuf[speechLen - 1] == ' ')) return;
+  if (speechLen >= sizeof speechBuf - 1) {
+    const char *space = strchr(speechBuf, ' ');
+    const size_t cut = space ? size_t(space - speechBuf) + 1 : speechLen;
+    memmove(speechBuf, speechBuf + cut, speechLen - cut + 1);
+    speechLen -= cut;
+  }
+  speechBuf[speechLen++] = c;
+  speechBuf[speechLen] = 0;
+}
+size_t CWSpeechPending() { return speechLen; }
+void CWSpeechDrop() { speechLen = 0; speechBuf[0] = 0; }
+String CWSpeechTake(bool all) {
+  size_t cut = speechLen;
+  if (!all) {
+    const char *space = strrchr(speechBuf, ' ');
+    if (!space) return "";
+    cut = size_t(space - speechBuf) + 1;
+  }
+  String out;
+  out.reserve(cut);
+  for (size_t i = 0; i < cut; ++i) out += speechBuf[i];
+  memmove(speechBuf, speechBuf + cut, speechLen - cut + 1);
+  speechLen -= cut;
+  out.trim();
+  return out;
+}
+#endif
+
 // A word that does not fit goes to the next line, and at the bottom all lines move up
 static void add(char c) {
+#ifdef TEF_SPEECH
+  speechKeep(c);
+#endif
   size_t len = strlen(text[row]);
   if (c == ' ' && (len == 0 || text[row][len - 1] == ' ')) return;
   text[row][len] = c;

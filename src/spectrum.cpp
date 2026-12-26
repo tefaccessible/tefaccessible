@@ -3,6 +3,7 @@
 #include "constants.h"
 #include "pins.h"
 #include "audiocues.h"
+#include "speech.h"
 
 // Spectrum view. The band is swept one point per loop pass: tune, wait for the tuner to settle,
 // read the level, draw the column. Audio stays muted while a sweep runs. The plot of 292 x 59
@@ -161,6 +162,24 @@ static bool mpxFull;                                                            
 static bool polarView;                                                                          // Polar stereo: the lines and the pilot value at 31.25 kHz
 static unsigned long lastInfo;
 static String previousInfo;
+#ifdef TEF_SPEECH
+static bool spectrumSpeechPending;
+static String SpectrumSpeechText() {
+  if (mpx) {
+    return String(speechTr("M P X spectrum, ")) + "C N " + String(CN) + speechTr(" decibels") +
+      speechTr(", pilot ") + String(pilotKHz, 1) + speechTr(" kilohertz") +
+      ", R D S " + String(rdsKHz, 1) + speechTr(" kilohertz") +
+      speechTr(", M P X power ") + String(mpxPower, 1) + " d B r, " +
+      speechTr(hold ? "Peak hold on" : "Peak hold off");
+  }
+  return String(speechTr("Spectrum, ")) + Label(range.lo) + speechTr(" to ") + Label(range.hi) +
+    speechTr(OnFM() ? " megahertz" : " kilohertz") +
+    speechTr(", selected frequency ") + Label(Current()) + speechTr(OnFM() ? " megahertz" : " kilohertz") +
+    speechTr(", zoom level ") + String(zoom + 1) + ", " +
+    speechTr(autoscale ? "Automatic scale" : "Fixed scale") + ", " +
+    speechTr(hold ? "Peak hold on" : "Peak hold off");
+}
+#endif
 extern mem presets[];
 
 // The frequency scale of the MPX plot, in the measurement strip
@@ -1026,7 +1045,20 @@ static void Tile(int x, int y, int w, int h, const String &s, bool on, bool othe
 // Short wave metre band grid: a tile per band (the amateur bands in another colour), the encoder
 // or BAND moves, its push or a tap picks the band and tunes to the last frequency used there, or
 // to its lower edge. MODE leaves the grid. Returns true when a band was chosen.
+#ifdef TEF_SPEECH
+static String SWBandSpeech(int index) {
+  const ShortBand &b = swbands[index];
+  return String(b.meters) + speechTr(" metres") +
+         speechTr(b.amateur ? ", amateur band, " : ", broadcast band, ") +
+         String(b.lo) + speechTr(" to ") + String(b.hi) + speechTr(" kilohertz");
+}
+#endif
 static bool ChooseSW() {
+#ifdef TEF_SPEECH
+  // Only the focused tile is spoken; drawing the complete grid must stay silent.
+  SpeechCapture noGridCapture(false);
+  speechStop();
+#endif
   int index = SWIndex(Current()), old = -1;
   if (index < 0) index = 7;                                                                     // 49 m
   bool finger = TouchDown();
@@ -1034,28 +1066,44 @@ static bool ChooseSW() {
   tftPrint(ALEFT, "SW", 8, 10, ActiveColor, ActiveColorSmooth, 16);
   for (;;) {
     if (old != index) {
+#ifdef TEF_SPEECH
+      const bool opening = old < 0;
+#endif
       for (int i = 0; i < SW_BANDS; i++) if (old < 0 || i == old || i == index) Tile((i % 5) * 64, 36 + (i / 5) * 30, 64, 30, String(swbands[i].meters) + " m", i == index, swbands[i].amateur);
       old = index;
       tft.fillRect(40, 4, 280, 28, BackgroundColor);
       tftPrint(ARIGHT, String(swbands[index].lo) + " - " + String(swbands[index].hi) + " kHz", 312, 10, PrimaryColor, PrimaryColorSmooth, 16);
+#ifdef TEF_SPEECH
+      String text = SWBandSpeech(index);
+      if (opening && speechHints) text += speechTr(". Turn to choose a band, press to tune. MODE returns.");
+      speak(text);
+#endif
     }
     SpectrumKey k = Poll();
+    if (k != KEY_NONE) speechStop();
     if (k == KEY_BACK) return false;
     if (k == KEY_NEXT || k == KEY_BAND || k == KEY_HOLDBAND) index = (index + 1) % SW_BANDS;
     if (k == KEY_PREV) index = (index + SW_BANDS - 1) % SW_BANDS;
     if (k == KEY_CLICK) break;
     uint16_t x, y;
     if (TouchRead(x, y)) {
-      if (finger) continue;
+      if (finger) { delay(5); continue; }
       finger = true;
-      if (y < 36) return false;
+      if (y < 36) { speechStop(); return false; }
       if (y >= 186) continue;
       if ((y - 36) / 30 * 5 + x / 64 >= SW_BANDS) continue;
       index = (y - 36) / 30 * 5 + x / 64;
       break;
     }
     finger = false;
+#ifdef TEF_SPEECH
+    // ChooseSW blocks the main loop, so service the queued voice here. Keep
+    // rotations/button events for Poll(); playback's abort hook never consumes them.
+    if (old == index && !Buttons() && rotary == 0) speechService();
+#endif
+    delay(5);
   }
+  speechStop();
   const ShortBand &s = swbands[index];
   int f = s.last;
   Tune(f >= s.lo && f <= s.hi ? f : s.lo);
@@ -1077,6 +1125,9 @@ bool SpectrumSWGrid() {
 // Common start: the keys still held from the opening chord are ignored until released, so the
 // sweep starts on the press itself.
 static void Show() {
+#ifdef TEF_SPEECH
+  spectrumSpeechPending = true;
+#endif
   ignoreKeys = true;
   rotary = 0;
   touchrepeat = false;
@@ -1169,6 +1220,9 @@ void SpectrumDXSample() {
 
 bool SpectrumLoop() {
   if (!spectrumvisible) return false;
+#ifdef TEF_SPEECH
+  if (Buttons() || rotary) spectrumSpeechPending = true;
+#endif
   if (screenmute) {                                                                             // Screen switched off during a sweep
     Hide();
     Restore();
@@ -1177,6 +1231,7 @@ bool SpectrumLoop() {
   if (Buttons() || rotary) screensavertimer = tottimer = millis();
   if (!Input()) {
     Close();
+    speak(speechTr("Spectrum closed"));
     return true;
   }
   if (!spectrumvisible) return true;                                                            // Closed from the touch handler
@@ -1185,6 +1240,14 @@ bool SpectrumLoop() {
     if (running) Tick();
     return true;
   }
+#ifdef TEF_SPEECH
+  // The tuner must be back on the listening frequency, not in a sweep point,
+  // before speech takes over its audio generator and services RDS.
+  if (spectrumSpeechPending && !Buttons() && rotary == 0) {
+    spectrumSpeechPending = false;
+    speak(SpectrumSpeechText());
+  }
+#endif
   return false;
 }
 

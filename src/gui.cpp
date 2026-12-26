@@ -1,6 +1,9 @@
 #include "gui.h"
 #include "speech.h"
 #ifdef TEF_SPEECH
+extern bool speechTrafficAnnouncements;
+extern bool speechCoChannelAnnouncements;
+extern bool speechDecodedAuto;
 extern bool speechBrief, speechHints, speechReadDigits, speechSignalAfterTune, speechHourly, speechAutoRT, screenDarkSet;
 extern byte speechTuneDelayIdx;
 extern void speechExtraSave();
@@ -21,6 +24,10 @@ extern void applyScreenDark();
 #include <Wire.h>
 #include <EEPROM.h>
 #include <cstring>
+#include <SPIFFS.h>
+#include <esp_heap_caps.h>
+#include <esp_ota_ops.h>
+#include <esp_timer.h>
 
 // UTC offset of the clock: whole hours in NTPoffset, the minutes in NTPoffsetmin
 long NTPoffsetSeconds() {
@@ -661,14 +668,14 @@ void BuildRDSStatScreen() {
     tft.drawLine(160, 50, 160, 218, FrameColor);
     tft.drawLine(240, 50, 240, 218, FrameColor);
 
-    tftPrint(ALEFT, "kHz", 205, 4, ActiveColor, ActiveColorSmooth, 28);
+    tftPrint(ALEFT, speechTr("kHz"), 205, 4, ActiveColor, ActiveColorSmooth, 28);
 
-    tftPrint(ALEFT, "ERRORS", 3, 34, ActiveColor, ActiveColorSmooth, 16);
-    tftPrint(ALEFT, "A:", 66, 34, ActiveColor, ActiveColorSmooth, 16);
-    tftPrint(ALEFT, "B:", 104, 34, ActiveColor, ActiveColorSmooth, 16);
-    tftPrint(ALEFT, "C:", 142, 34, ActiveColor, ActiveColorSmooth, 16);
-    tftPrint(ALEFT, "D:", 180, 34, ActiveColor, ActiveColorSmooth, 16);
-    tftPrint(ALEFT, "BER", 250, 34, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ALEFT, speechTr("ERRORS"), 3, 34, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ALEFT, speechTr("A:"), 66, 34, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ALEFT, speechTr("B:"), 104, 34, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ALEFT, speechTr("C:"), 142, 34, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ALEFT, speechTr("D:"), 180, 34, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ALEFT, speechTr("BER"), 250, 34, ActiveColor, ActiveColorSmooth, 16);
 
     const uint16_t xcol[4] = {10, 90, 170, 250};
     const uint16_t rowY[8] = {56, 76, 96, 116, 136, 156, 176, 196};
@@ -693,8 +700,8 @@ void BuildRDSStatScreen() {
     const uint16_t pctX[4] = {70, 150, 230, 310};
     for (uint8_t c = 0; c < 4; c++) {
       for (uint8_t y = 56; y < 216; y += 20) {
-        tftPrint(ARIGHT, "0.0", pctX[c] - 10, y, GreyoutColor, BackgroundColor, 16);
-        tftPrint(ACENTER, "%", pctX[c], y, GreyoutColor, BackgroundColor, 16);
+        tftPrint(ARIGHT, speechTr("0.0"), pctX[c] - 10, y, GreyoutColor, BackgroundColor, 16);
+        tftPrint(ACENTER, speechTr("%"), pctX[c], y, GreyoutColor, BackgroundColor, 16);
       }
     }
 
@@ -743,7 +750,7 @@ void BuildAFScreen() {
   tft.drawLine(105, 30, 105, 0, FrameColor);
   tft.drawLine(162, 30, 162, 0, FrameColor);
   tft.drawLine(248, 30, 248, 0, FrameColor);
-  tftPrint(ALEFT, "kHz", 205, 4, ActiveColor, ActiveColorSmooth, 28);
+  tftPrint(ALEFT, speechTr("kHz"), 205, 4, ActiveColor, ActiveColorSmooth, 28);
   tftPrint(ACENTER, textUI(33), 160, 222, ActiveColor, ActiveColorSmooth, 16);
   if (afpagenr == 1) {
     if (!radio.rds.hasAF) tftPrint(ALEFT, textUI(87), 6, 48, PrimaryColor, PrimaryColorSmooth, 16);
@@ -3229,37 +3236,37 @@ void BuildAdvancedRDS() {
   tft.drawLine(210, 191, 320, 191, FrameColor);
   tft.drawLine(248, 30, 248, 0, FrameColor);
 
-  tftPrint(ALEFT, "ERRORS", 3, 34, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ARIGHT, "MHz", 310, 35, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("ERRORS"), 3, 34, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ARIGHT, speechTr("MHz"), 310, 35, ActiveColor, ActiveColorSmooth, 16);
   tftPrint(ARIGHT, unitString[unit], 310, 51, ActiveColor, ActiveColorSmooth, 16);
   if (radio.rds.region == 0) {
-    tftPrint(ALEFT, "PI", 216, 81, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ALEFT, speechTr("PI"), 216, 81, ActiveColor, ActiveColorSmooth, 16);
   } else {
-    tftPrint(ALEFT, "PI:", 216, 72, ActiveColor, ActiveColorSmooth, 16);
-    tftPrint(ALEFT, "ID:", 216, 89, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ALEFT, speechTr("PI:"), 216, 72, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ALEFT, speechTr("ID:"), 216, 89, ActiveColor, ActiveColorSmooth, 16);
   }
-  tftPrint(ALEFT, "PS", 3, 81, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "PTY", 3, 109, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "RT+", 3, 147, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "AF", 3, 199, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "EON", 3, 174, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "RT", 3, 222, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("PS"), 3, 81, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("PTY"), 3, 109, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("RT+"), 3, 147, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("AF"), 3, 199, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("EON"), 3, 174, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("RT"), 3, 222, ActiveColor, ActiveColorSmooth, 16);
 
-  tftPrint(ALEFT, "A:", 66, 34, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "B:", 104, 34, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "C:", 142, 34, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "D:", 180, 34, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "ECC", 214, 193, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "LIC", 214, 208, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "PIN", 214, 223, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ARIGHT, "Dynamic PTY", 300, 130, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("A:"), 66, 34, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("B:"), 104, 34, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("C:"), 142, 34, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("D:"), 180, 34, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("ECC"), 214, 193, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("LIC"), 214, 208, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("PIN"), 214, 223, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ARIGHT, speechTr("Dynamic PTY"), 300, 130, ActiveColor, ActiveColorSmooth, 16);
   #ifdef DEEPELEC_DP_66X
-    tftPrint(ARIGHT, "Art. head", 300, 145, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ARIGHT, speechTr("Art. head"), 300, 145, ActiveColor, ActiveColorSmooth, 16);
   #else
-    tftPrint(ARIGHT, "Artificial head", 300, 145, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ARIGHT, speechTr("Artificial head"), 300, 145, ActiveColor, ActiveColorSmooth, 16);
   #endif
-  tftPrint(ARIGHT, "Compressed", 300, 160, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ARIGHT, "Has stereo", 300, 175, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ARIGHT, speechTr("Compressed"), 300, 160, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ARIGHT, speechTr("Has stereo"), 300, 175, ActiveColor, ActiveColorSmooth, 16);
 
   tft.fillCircle(86, 41, 5, SignificantColor);
   tft.fillCircle(124, 41, 5, SignificantColor);
@@ -3273,7 +3280,7 @@ void BuildAdvancedRDS() {
 
   for (int i = 0; i < 33; i++) tft.fillCircle((6 * i) + 10, 133, 2, GreyoutColor);
 
-  tftPrint(ALEFT, "kHz", 205, 4, ActiveColor, ActiveColorSmooth, 28);
+  tftPrint(ALEFT, speechTr("kHz"), 205, 4, ActiveColor, ActiveColorSmooth, 28);
 
   drawIcon(68, 5, RDSLogo, 35, 22, GreyoutColor);
   drawIcon(249, 4, Speaker, 28, 24, GreyoutColor);
@@ -3284,15 +3291,15 @@ void BuildAdvancedRDS() {
     drawIcon(32, 5, Stereo, 32, 22, GreyoutColor);
   }
 
-  tftPrint(ALEFT, "TP", 2, 51, GreyoutColor, BackgroundColor, 16);
-  tftPrint(ALEFT, "TA", 24, 51, GreyoutColor, BackgroundColor, 16);
-  tftPrint(ALEFT, "AF", 50, 51, GreyoutColor, BackgroundColor, 16);
-  tftPrint(ALEFT, "-B", 68, 51, GreyoutColor, BackgroundColor, 16);
-  tftPrint(ALEFT, "TMC", 88, 51, GreyoutColor, BackgroundColor, 16);
-  tftPrint(ALEFT, "RT+", 123, 51, GreyoutColor, BackgroundColor, 16);
-  if (eontaactive) tftPrint(ALEFT, "EON", 153, 51, ActiveColor, ActiveColorSmooth, 16); else tftPrint(ALEFT, "EON", 153, 51, GreyoutColor, BackgroundColor, 16);
-  tftPrint(ALEFT, "S", 185, 51, GreyoutColor, BackgroundColor, 16);
-  tftPrint(ALEFT, "M", 196, 51, GreyoutColor, BackgroundColor, 16);
+  tftPrint(ALEFT, speechTr("TP"), 2, 51, GreyoutColor, BackgroundColor, 16);
+  tftPrint(ALEFT, speechTr("TA"), 24, 51, GreyoutColor, BackgroundColor, 16);
+  tftPrint(ALEFT, speechTr("AF"), 50, 51, GreyoutColor, BackgroundColor, 16);
+  tftPrint(ALEFT, speechTr("-B"), 68, 51, GreyoutColor, BackgroundColor, 16);
+  tftPrint(ALEFT, speechTr("TMC"), 88, 51, GreyoutColor, BackgroundColor, 16);
+  tftPrint(ALEFT, speechTr("RT+"), 123, 51, GreyoutColor, BackgroundColor, 16);
+  if (eontaactive) tftPrint(ALEFT, speechTr("EON"), 153, 51, ActiveColor, ActiveColorSmooth, 16); else tftPrint(ALEFT, speechTr("EON"), 153, 51, GreyoutColor, BackgroundColor, 16);
+  tftPrint(ALEFT, speechTr("S"), 185, 51, GreyoutColor, BackgroundColor, 16);
+  tftPrint(ALEFT, speechTr("M"), 196, 51, GreyoutColor, BackgroundColor, 16);
 
   RDSstatusold = !RDSstatusold;
   ShowFreq(0);
@@ -3356,11 +3363,11 @@ void DrawModScale(bool active) {
       bool high = segments > 54;
       if (high ? (segments - 53) % 10 == 0 : (segments + 1) % 6 == 0) tft.fillRect(22 + 2 * segments, 141, 2, 2, active ? (high ? BarSignificantColor : ModBarInsignificantColor) : GreyoutColor);
     }
-    tftPrint(ALEFT, "10", 24, 144, color, smooth, 16);
-    tftPrint(ALEFT, "30", 54, 144, color, smooth, 16);
-    tftPrint(ALEFT, "50", 84, 144, color, smooth, 16);
-    tftPrint(ALEFT, "70", 114, 144, color, smooth, 16);
-    tftPrint(ALEFT, "100", 160, 144, color, smooth, 16);
+    tftPrint(ALEFT, speechTr("10"), 24, 144, color, smooth, 16);
+    tftPrint(ALEFT, speechTr("30"), 54, 144, color, smooth, 16);
+    tftPrint(ALEFT, speechTr("50"), 84, 144, color, smooth, 16);
+    tftPrint(ALEFT, speechTr("70"), 114, 144, color, smooth, 16);
+    tftPrint(ALEFT, speechTr("100"), 160, 144, color, smooth, 16);
   }
 }
 
@@ -3400,24 +3407,24 @@ void BuildDisplay() {
     }
   }
 
-  if (usesquelch || autosquelch) tftPrint(ALEFT, "SQ:", 197, 147, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "US:", 259, 147, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "MP:", 259, 165, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "CN:", 197, 165, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ARIGHT, "dB", 255, 165, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ARIGHT, "%", 316, 165, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ARIGHT, "%", 316, 147, ActiveColor, ActiveColorSmooth, 16);
+  if (usesquelch || autosquelch) tftPrint(ALEFT, speechTr("SQ:"), 197, 147, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("US:"), 259, 147, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("MP:"), 259, 165, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("CN:"), 197, 165, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ARIGHT, speechTr("dB"), 255, 165, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ARIGHT, speechTr("%"), 316, 165, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ARIGHT, speechTr("%"), 316, 147, ActiveColor, ActiveColorSmooth, 16);
 
-  tftPrint(ACENTER, "S", 7, 101, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "1", 21, 115, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "3", 41, 115, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "5", 61, 115, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "7", 81, 115, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "9", 101, 115, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "+10", 127, 115, ActiveColor, ActiveColorSmooth, 16);
-  tftPrint(ALEFT, "+30", 160, 115, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ACENTER, speechTr("S"), 7, 101, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("1"), 21, 115, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("3"), 41, 115, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("5"), 61, 115, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("7"), 81, 115, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("9"), 101, 115, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("+10"), 127, 115, ActiveColor, ActiveColorSmooth, 16);
+  tftPrint(ALEFT, speechTr("+30"), 160, 115, ActiveColor, ActiveColorSmooth, 16);
 
-  tftPrint(ARIGHT, "kHz", 246, 4, ActiveColor, ActiveColorSmooth, 28);
+  tftPrint(ARIGHT, speechTr("kHz"), 246, 4, ActiveColor, ActiveColorSmooth, 28);
   tftPrint(ARIGHT, unitString[unit], 316, 128, ActiveColor, ActiveColorSmooth, 16);
 
   drawIcon(68, 5, RDSLogo, 35, 22, GreyoutColor);
@@ -3492,7 +3499,7 @@ static void ClearPopupOK(int x, int y) {                 // OK button on the tou
   if (hardwaremodel != PORTABLE_TOUCH_ILI9341) return;
   tft.fillRoundRect(x, y, 60, 40, 6, FrameColor);
   tft.drawRoundRect(x, y, 60, 40, 6, ActiveColor);
-  tftPrint(ACENTER, "OK", x + 30, y + 8, (ThemeBase() == 7 ? White : ActiveColor), ActiveColorSmooth, 28);
+  tftPrint(ACENTER, speechTr("OK"), x + 30, y + 8, (ThemeBase() == 7 ? White : ActiveColor), ActiveColorSmooth, 28);
 }
 
 static void ClearPromptOpen(int title) {                 // No / Yes prompt before a clear action
@@ -3511,6 +3518,7 @@ static void ClearPromptToggle() {
 }
 
 static void EibiProgress(byte percent) {                 // value row of the EiBi download popup
+  SpeechCapture progressOnly(false); // Do not accumulate every percentage in the outer menu utterance.
   switch (ThemeBase()) {
     case 7: OneBigLineSprite.pushImage(-11, -88, 292, 170, popupbackground_wo); break;
     default: OneBigLineSprite.pushImage(-11, -88, 292, 170, popupbackground); break;
@@ -4875,8 +4883,16 @@ void showMenuOpenTouchButtons() {
     tft.fillTriangle(266, 160, 266, 188, 280, 174, (ThemeBase() == 7 ? White : ActiveColor));
     tft.fillRoundRect(130, 154, 60, 40, 6, FrameColor);
     tft.drawRoundRect(130, 154, 60, 40, 6, ActiveColor);
-    tftPrint(ACENTER, "OK", 160, 162, (ThemeBase() == 7 ? White : ActiveColor), ActiveColorSmooth, 28);
+    tftPrint(ACENTER, speechTr("OK"), 160, 162, (ThemeBase() == 7 ? White : ActiveColor), ActiveColorSmooth, 28);
   }
+}
+
+static void ReadConfirmedMenuItem() {
+  speechCaptureClear();
+  SpeechCapture confirmation(true);
+  if (IsSetupPage(menupage)) speechCaptureAdd(removeNewline(textUI(SetupMenuLabel(menupage, menuitem))) + ", " + SetupMenuValue(menupage, menuitem));
+  else if (hardwaremodel == PORTABLE_TOUCH_ILI9341) ShowOneButton(menuitem, true);
+  else ShowOneLine(menuoption, menuitem, true);
 }
 
 void DoMenu() {
@@ -5573,7 +5589,7 @@ void DoMenu() {
               tftPrint(ACENTER, textUI(53), 155, 58, ActiveColor, ActiveColorSmooth, 28);
               tftPrint(ACENTER, "TEF_" + String(ESP_getChipId()), 155, 98, PrimaryColor, PrimaryColorSmooth, 28);
               tftPrint(ACENTER, textUI(54), 155, 138, ActiveColor, ActiveColorSmooth, 28);
-              tftPrint(ACENTER, "http://192.168.4.1", 155, 174, PrimaryColor, PrimaryColorSmooth, 16);
+              tftPrint(ACENTER, speechTr("http://192.168.4.1"), 155, 174, PrimaryColor, PrimaryColorSmooth, 16);
               char key [9];
               XDRGTK_key.toCharArray(key, 9);
               char rabbitearsuser [9];
@@ -5804,7 +5820,7 @@ void DoMenu() {
             if (hardwaremodel == PORTABLE_TOUCH_ILI9341) {
               tft.fillRoundRect(240, 36, 60, 40, 6, FrameColor);
               tft.drawRoundRect(240, 36, 60, 40, 6, ActiveColor);
-              tftPrint(ACENTER, "OK", 270, 44, (ThemeBase() == 7 ? White : ActiveColor), ActiveColorSmooth, 28);
+              tftPrint(ACENTER, speechTr("OK"), 270, 44, (ThemeBase() == 7 ? White : ActiveColor), ActiveColorSmooth, 28);
             }
             break;
 
@@ -5908,6 +5924,8 @@ void DoMenu() {
       cleardone = true;
       cueConfirm();
       ClearPopupRedraw(352);
+      WaitSetupControlsReleased();
+      speechSayNow(speechTr("Downloading the schedule"));
       EibiProgress(0);
       ReleaseMainSprites();
 #ifdef TEF_SPEECH
@@ -5926,6 +5944,8 @@ void DoMenu() {
       }
 #endif
       RestoreMainSprites();
+      speechCaptureClear();
+      speechCaptureAdd(ok ? speechTr("Schedule downloaded") : speechTr("Schedule download failed"));
       ClearPopupRedraw(352);
       if (ok) {
         SPK(OneBigLineSprite).drawString(EibiSeason(), 135, 0);
@@ -5944,7 +5964,7 @@ void DoMenu() {
           case 7: OneBigLineSprite.pushImage(-11, -118, 292, 170, popupbackground_wo); break;
           default: OneBigLineSprite.pushImage(-11, -118, 292, 170, popupbackground); break;
         }
-        SPK(OneBigLineSprite).drawString("Error " + String(EibiLastError()) + " " + (EibiErrorDetail().length() ? EibiErrorDetail() : String(EibiFreeBytes() / 1024) + " KB free"), 135, 0);
+        SPK(OneBigLineSprite).drawString(String(speechTr("Error ")) + String(EibiLastError()) + " " + (EibiErrorDetail().length() ? EibiErrorDetail() : String(EibiFreeBytes() / 1024) + speechTr(" kilobytes free")), 135, 0);
         OneBigLineSprite.pushSprite(24, 148);
         ClearPopupOK(240, 36);
       }
@@ -5966,7 +5986,9 @@ void DoMenu() {
     if (scanstart >= scanstop) scanstart = scanstop - 1;
     if (scanstop <= scanstart) scanstop = scanstart + 1;
 
+    WaitSetupControlsReleased();
     BuildMenu();
+    ReadConfirmedMenuItem();
   }
 }
 
@@ -6077,6 +6099,24 @@ void drawButton(const char* text, int x, int y, int w, int h, bool active, bool 
     else if (said == "Upper SB") said = speechTr("Upper sideband");
     else if (said == "Lower SB") said = speechTr("Lower sideband");
     else if (said == "Both SB") said = speechTr("Both sidebands");
+    else if (said == "AGC fast") said = speechTr("Automatic gain control, fast");
+    else if (said == "AGC slow") said = speechTr("Automatic gain control, slow");
+    else if (said == "Search") said = speechTr("Find and centre the decoder signal");
+    else if (said == "45/170") said = String("45.45") + speechTr(" baud, shift ") + "170" + speechTr(" hertz");
+    else if (said == "50/450") said = String("50") + speechTr(" baud, shift ") + "450" + speechTr(" hertz");
+    else if (said == "75/170") said = String("75") + speechTr(" baud, shift ") + "170" + speechTr(" hertz");
+    else if (said.endsWith(" Hz")) said = String(speechTr("Decoder tone, ")) + said.substring(0, said.length() - 3) + speechTr(" hertz");
+    else if (said.length() && said[0] >= '0' && said[0] <= '9') said = String(speechTr("Filter width, ")) + said + speechTr(" kilohertz");
+    else if (said == "Auto") said = speechTr("Automatic bandwidth");
+    else if (said == "AM") said = speechTr("A M");
+    else if (said == "SAM") said = speechTr("synchronous A M");
+    else if (said == "USB") said = speechTr("U S B");
+    else if (said == "LSB") said = speechTr("L S B");
+    else if (said == "NFM") said = speechTr("narrow F M");
+    else if (said == "WFM") said = speechTr("wide F M");
+    else if (said == "CW") said = speechTr("C W");
+    else if (said == "RTTY") said = speechTr("R T T Y");
+    else if (said == "PSK") said = "P S K 31";
     speechCaptureAdd(active ? said + speechTr(", on") : toggle ? said + speechTr(", off") : said);
   }
   SpeechCapture speechButtonRest(false);   // the label drawn below is already said
@@ -6176,12 +6216,12 @@ int SetupMenuLabel(byte page, byte item) {
   static const int device[] = {108, 338, 339, 341, 340, 350, 342, 283, 343, 81, 70};
   if (page == DEVICESETTINGS && DeviceRow(item) != DEV_NONE) return device[DeviceRow(item)];
 #ifdef TEF_SPEECH
-  static const int speechPage[] = {1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008};
+  static const int speechPage[] = {1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1033, 1034};
   static const int voicePage[] = {1009, 1010, 1011, 1012, 1013, 1014};
-  static const int detailPage[] = {1004, 1015, 1016};
-  if (page == SPEECHSETTINGS && item < 8) return speechPage[item];
+  static const int detailPage[] = {1004, 1015, 1016, 1035};
+  if (page == SPEECHSETTINGS && item < 10) return speechPage[item];
   if (page == VOICESETTINGS && item < 6) return voicePage[item];
-  if (page == SPEECHDETAILSETTINGS && item < 3) return detailPage[item];
+  if (page == SPEECHDETAILSETTINGS && item < 4) return detailPage[item];
 #endif
   return 0;
 }
@@ -6195,6 +6235,8 @@ static byte SetupCurrentValue(byte page, byte item) {
       case 5: return speechHourly;
       case 6: return speechAutoRT;
       case 7: return speechTuneDelayIdx;
+      case 8: return speechTrafficAnnouncements;
+      case 9: return speechCoChannelAnnouncements;
     }
   }
   if (page == VOICESETTINGS) {
@@ -6212,6 +6254,7 @@ static byte SetupCurrentValue(byte page, byte item) {
       case 0: return speechBrief;
       case 1: return speechHints;
       case 2: return speechReadDigits;
+      case 3: return speechDecodedAuto;
     }
   }
 #endif
@@ -6345,75 +6388,97 @@ static void CueSetupValue() {
   if (count == 2) cueOnOff(setupValue); else cuePosition(setupValue, count);
 #endif
 }
-// Contributors as on GitHub (the list of the repository, by number of commits), after the names that were here before
-static const char *const contributors[] = {
-  "ohmytime", "HyperDX", "MCelliotG", "andimik", "DXHR05", "NoobishSVK", "yo2ldk", "Justin_Peng(Portable)", "Overland DX",
-  "elektronik232", "KOTYA8", "mrwish7", "lxsxl", "leryfm", "marsel90-1", "lawendel", "KB8U",
-  "kazek", "flyoob", "jayyysmith1103", "dxsphere", "asherrf", "DitraXp", "AmateurAudioDude", "djgraco", "Chuterix", "kkonradpl",
-  "KubaPro010", "barteqcz", "ModesevenTM", "ryanginn", "fmslobozia", "StefCoders", "LucasGallone", "josepacelli", "simsnet",
-  "zeevy", "clorenz", "Koishii"
-};
-static const byte CONTRIBUTORS = sizeof(contributors) / sizeof(contributors[0]);
-static const int TICKER_Y = 60, TICKER_GAP = 34, TICKER_MS = 8;                               // One pixel every 14 ms
+// Read-only diagnostics. Sample only on entry or a deliberate encoder step;
+// no periodic redraw/speech allocations while the user is listening.
 static bool aboutShown;
-static int tickerLeft, tickerWidth, tickerTotal, tickerOffset;
-static int tickerPos[CONTRIBUTORS + 1], tickerItemWidth[CONTRIBUTORS + 1];                    // Item 0 is the heading
-static unsigned long tickerAt;
-
-static const char *TickerText(byte item) {
-  return item ? contributors[item - 1] : textUI(72);
+static byte systemInfoRow;
+static const char *const systemInfoLabels[] = {
+  "Firmware version", "Processor", "Physical Flash", "Firmware used",
+  "Firmware partition free", "RAM heap total", "RAM heap used", "RAM heap free",
+  "Largest free RAM block", "Lowest free RAM since boot", "PSRAM total",
+  "PSRAM free", "File storage total", "File storage used", "File storage free",
+  "TTS stack minimum free", "Uptime", "Authors"
+};
+static constexpr byte SYSTEM_INFO_COUNT = sizeof(systemInfoLabels) / sizeof(systemInfoLabels[0]);
+static String SystemBytes(size_t bytes) {
+  // Bytes avoid rounding small, diagnostically important blocks to zero.
+  return String((unsigned long)bytes) + speechTr(" bytes");
 }
-
-// The names run through in FONT28, endlessly; the heading is part of the line
-void AboutTick() {
-  if (!aboutShown) return;
-  if (millis() - tickerAt < TICKER_MS) return;
-  tickerAt = millis();                                                                         // One pixel a step: a slow pass of the loop slows it down, it does not skip
-  if (++tickerOffset >= tickerTotal - tickerWidth) tickerOffset = -tickerWidth;                 // The next round starts as the first: the heading comes in from the right
-  const int offset = tickerOffset;
-  OneBigLineSprite.fillSprite(BackgroundColor);
-  OneBigLineSprite.setTextDatum(TL_DATUM);
-  for (byte copy = 0; copy < 2; copy++) {
-    for (byte item = 0; item <= CONTRIBUTORS; item++) {
-      int x = tickerPos[item] - offset + copy * tickerTotal;
-      if (x >= tickerWidth || x + tickerItemWidth[item] + TICKER_GAP <= 0) continue;
-      if (item) OneBigLineSprite.setTextColor(PrimaryColor, PrimaryColorSmooth, false);
-      else OneBigLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
-      SPK(OneBigLineSprite).drawString(TickerText(item), x, 0);
-      OneBigLineSprite.fillCircle(x + tickerItemWidth[item] + TICKER_GAP / 2, 15, 3, ActiveColor);
+static String SystemInfoValue(byte row) {
+  constexpr uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+  switch (row) {
+    case 0: return VERSION;
+    case 1: return ESP.getChipModel() + String(", ") + String(ESP.getCpuFreqMHz()) + " MHz";
+    case 2: return SystemBytes(ESP.getFlashChipSize());
+    case 3: return SystemBytes(ESP.getSketchSize());
+    case 4: {
+      const esp_partition_t *app = esp_ota_get_running_partition();
+      if (!app) return speechTr("unavailable");
+      const size_t used = ESP.getSketchSize();
+      return SystemBytes(app->size > used ? app->size - used : 0);
     }
+    case 5: return SystemBytes(heap_caps_get_total_size(caps));
+    case 6: {
+      const size_t total = heap_caps_get_total_size(caps);
+      const size_t free = heap_caps_get_free_size(caps);
+      return SystemBytes(total > free ? total - free : 0);
+    }
+    case 7: return SystemBytes(heap_caps_get_free_size(caps));
+    case 8: return SystemBytes(heap_caps_get_largest_free_block(caps));
+    case 9: return SystemBytes(heap_caps_get_minimum_free_size(caps));
+    case 10: return ESP.getPsramSize() ? SystemBytes(ESP.getPsramSize()) : String(speechTr("not installed"));
+    case 11: return ESP.getPsramSize() ? SystemBytes(ESP.getFreePsram()) : String(speechTr("not installed"));
+    case 12: return SPIFFS.totalBytes() ? SystemBytes(SPIFFS.totalBytes()) : String(speechTr("unavailable"));
+    case 13: return SPIFFS.totalBytes() ? SystemBytes(SPIFFS.usedBytes()) : String(speechTr("unavailable"));
+    case 14: {
+      const size_t total = SPIFFS.totalBytes();
+      const size_t used = SPIFFS.usedBytes();
+      return total ? SystemBytes(total > used ? total - used : 0) : String(speechTr("unavailable"));
+    }
+    case 15: {
+      const unsigned free = speechStackLeft();
+      return free ? SystemBytes(free) : String(speechTr("unavailable"));
+    }
+    case 16: {
+      const uint64_t minutes = esp_timer_get_time() / 60000000ULL;
+      return String((unsigned long)(minutes / 60)) + speechTr(" hours, ") + String((unsigned)(minutes % 60)) + speechTr(" minutes");
+    }
+    case 17: return "PE5PVB, TEFAccessible";
   }
-  tft.setViewport(tickerLeft, TICKER_Y, tickerWidth, 30, false);                               // Not over the OK button of the touch model
-  OneBigLineSprite.pushSprite(tickerLeft, TICKER_Y);
-  tft.resetViewport();
+  return speechTr("unavailable");
 }
-
+static void DrawSystemInfo(bool opening) {
+  // Read before allocating the display/speech Strings so RAM values measure the
+  // running radio, rather than this page's temporary formatting buffers.
+  const String value = SystemInfoValue(systemInfoRow);
+  const String label = speechTr(systemInfoLabels[systemInfoRow]);
+  {
+    SpeechCapture noDrawSpeech(false);
+    tft.drawRoundRect(10, 6, 300, 230, 5, ActiveColor);
+    tft.fillRoundRect(12, 8, 296, 226, 5, BackgroundColor);
+    tftPrint(ACENTER, textUI(70), 160, 14, ActiveColor, ActiveColorSmooth, 16);
+    tftPrint(ACENTER, String(systemInfoRow + 1) + " / " + String(SYSTEM_INFO_COUNT), 160, 40, PrimaryColor, PrimaryColorSmooth, 16);
+    DrawSetupTitle(label, 43, PrimaryColor, PrimaryColorSmooth);
+    tftPrint(ACENTER, value, 160, 122, ActiveColor, ActiveColorSmooth, 16);
+    showMenuOpenTouchButtons();
+    tftPrint(ACENTER, speechTr("Turn to browse, press to return"), 160, 210, PrimaryColor, PrimaryColorSmooth, 16);
+  }
+  speechCaptureClear();
+  if (opening) speechCaptureAdd(textUI(70));
+  speechCaptureAdd(label + ", " + value);
+}
+// Kept for the existing loop hook; system information is refreshed on demand.
+void AboutTick() {}
 static void ShowAbout() {
-  tft.drawRoundRect(10, 6, 300, 230, 5, ActiveColor);
-  tft.fillRoundRect(12, 8, 296, 226, 5, BackgroundColor);
-  tftPrint(ACENTER, textUI(71), 155, 13, ActiveColor, ActiveColorSmooth, 28);
-  tftPrint(ACENTER, "PE5PVB", 155, 38, PrimaryColor, PrimaryColorSmooth, 16);
-#ifndef SPEECH_NO_SPLASH
-  SplashFinalFrame(148);
-#endif
-  tftPrint(ACENTER, "github.com/PE5PVB/TEF6686_ESP32", 155, 215, ActiveColor, ActiveColorSmooth, 16);
-  if (hardwaremodel == PORTABLE_TOUCH_ILI9341) {
-    tft.fillRoundRect(240, 36, 60, 40, 6, FrameColor);
-    tft.drawRoundRect(240, 36, 60, 40, 6, ActiveColor);
-    tftPrint(ACENTER, "OK", 270, 44, (ThemeBase() == 7 ? White : ActiveColor), ActiveColorSmooth, 28);
-  }
-  tickerTotal = 0;
-  for (byte item = 0; item <= CONTRIBUTORS; item++) {
-    tickerPos[item] = tickerTotal;
-    tickerItemWidth[item] = OneBigLineSprite.textWidth(TickerText(item));
-    tickerTotal += tickerItemWidth[item] + TICKER_GAP;
-  }
-  tickerWidth = hardwaremodel == PORTABLE_TOUCH_ILI9341 ? 216 : 270;
-  tickerLeft = hardwaremodel == PORTABLE_TOUCH_ILI9341 ? 20 : 25;
-  tickerAt = 0;
-  tickerOffset = -tickerWidth;                                                                  // Starts empty, the heading comes in from the right
+  systemInfoRow = 0;
   aboutShown = true;
-  AboutTick();
+  DrawSystemInfo(true);
+}
+static void AdjustSystemInfo(bool dir) {
+  if (!aboutShown) return;
+  systemInfoRow = (systemInfoRow + (dir ? 1 : SYSTEM_INFO_COUNT - 1)) % SYSTEM_INFO_COUNT;
+  DrawSystemInfo(false);
+  cuePosition(systemInfoRow, SYSTEM_INFO_COUNT);
 }
 
 void OpenSetupMenu() {
@@ -6439,8 +6504,16 @@ void OpenSetupMenu() {
   CueSetupValue();
 }
 void AdjustSetupMenu(bool dir) {
-  if (meterCalibrationActive || DeviceRow(menuitem) == DEV_ABOUT) return;
+  if (DeviceRow(menuitem) == DEV_ABOUT) {
+    AdjustSystemInfo(dir);
+    return;
+  }
+  if (meterCalibrationActive) return;
   const byte count = SetupValueCount();
+#ifdef TEF_SPEECH
+  if (menupage == VOICESETTINGS && menuitem == 5) setupValue = constrain(int(setupValue) + (dir ? 1 : -1), 0, int(count) - 1);
+  else
+#endif
   setupValue = (setupValue + (dir ? 1 : count - 1)) % count;
 #ifdef TEF_SPEECH
   if (menupage == VOICESETTINGS) {                         // heard straight away; MODE drops it again
@@ -6473,6 +6546,13 @@ void AcceptSetupMenu() {
     BuildMenu();
     return;
   }
+  WaitSetupControlsReleased();
+#ifdef TEF_SPEECH
+  const bool disablingSpeech = menupage == SPEECHSETTINGS && menuitem == 0 && !setupValue && speechEnabled();
+#else
+  const bool disablingSpeech = false;
+#endif
+  if (disablingSpeech) { speechCaptureClear(); speechSayNow(String(textUI(SetupMenuLabel(menupage, menuitem))) + ", " + textUI(30)); }
 #ifdef TEF_SPEECH
   if (menupage == SPEECHSETTINGS) {
     switch (menuitem) {
@@ -6482,11 +6562,14 @@ void AcceptSetupMenu() {
       case 5: speechHourly = setupValue; speechExtraSave(); break;
       case 6: speechAutoRT = setupValue; speechExtraSave(); break;
       case 7: speechTuneDelayIdx = setupValue; speechExtraSave(); break;
+      case 8: speechTrafficAnnouncements = setupValue; speechExtraSave(); break;
+      case 9: speechCoChannelAnnouncements = setupValue; speechExtraSave(); break;
     }
   } else if (menupage == SPEECHDETAILSETTINGS) {
     if (menuitem == 0) speechBrief = setupValue;
     else if (menuitem == 1) speechHints = setupValue;
     else if (menuitem == 2) speechReadDigits = setupValue;
+    else if (menuitem == 3) speechDecodedAuto = setupValue;
     speechExtraSave();
   } else if (menupage == VOICESETTINGS) {
     switch (menuitem) {
@@ -6553,6 +6636,7 @@ void AcceptSetupMenu() {
   CancelSetupMenu();
   menuopen = false;
   BuildMenu();
+  if (disablingSpeech) speechCaptureClear(); else ReadConfirmedMenuItem();
 }
 void BackSetupMenu() {
   cueBack();

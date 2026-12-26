@@ -8,6 +8,7 @@
 //
 // eSpeak NG: espeak-ng/espeak-ng through pschatzmann/arduino-espeak-ng (GPLv3); voice data in speech_data.h.
 #include "speech.h"
+#include "speech_ring.h"
 #include "speech_locale.h"
 #include "settings_storage.h"
 extern byte language;
@@ -118,7 +119,7 @@ static void setInput(int16_t source) { devTEF_Set_Cmd(TEF_AUDIO, Cmd_Set_Input, 
 
 // ---- ring buffer: core 0 writes, core 1 reads -------------------------------------------------------------------
 static const uint32_t RB = 4096;    // 0.37 s: eSpeak renders 3-4 times faster than real time
-static int16_t ring[RB];
+// PCM samples use the LT IRAM ring, with aligned 32-bit accesses.
 static volatile uint32_t ringHead = 0, ringTail = 0;
 static volatile uint32_t wantId = 0, renderId = 0;   // the text that should be heard / the text being rendered
 static volatile bool synthBusy = false;
@@ -133,7 +134,7 @@ static void ringPush(int16_t s) {
     vTaskDelay(1);
   }
   if (!renderWanted()) return;
-  ring[ringHead % RB] = s;
+  speechRingWrite(ringHead, s);
   __sync_synchronize();
   ringHead = ringHead + 1;
 }
@@ -212,7 +213,9 @@ static TefSink sink;
 static file_systems::FileSystemMemory speechFs{"/mem"};
 static ESpeakFiles espeak(sink, "/mem/data");
 static QueueHandle_t textQueue = nullptr;
-struct SpeechText { uint32_t id; char s[200]; };
+// One bounded queue item: enough for LT labels and all three decoded-text rows.
+// Costs 184 more queue bytes and 184 more bytes on each caller/task stack.
+struct SpeechText { uint32_t id; char s[384]; };
 
 static const uint32_t MIN_BLOCK = 8192, MIN_FREE = 24576;
 
@@ -223,6 +226,7 @@ static uint8_t *arenaBuf = nullptr;
 size_t speechArenaLowest() { return espeak_ArenaMinFree(); }
 
 void speechReserve() {
+  if (!speechRingReserve()) { engineFailed = true; return; }
   if (!arenaBuf) arenaBuf = (uint8_t *)heap_caps_malloc(ARENA_BYTES, MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
   DBG("[speech] arena %s (%u bytes)\n", arenaBuf ? "reserved" : "NOT reserved", (unsigned)ARENA_BYTES);
 }
@@ -325,6 +329,12 @@ void speak(const String &text) {
   SpeechText item;
   item.id = wantId + 1;
   strlcpy(item.s, t.c_str(), sizeof item.s);
+  if (t.length() >= sizeof item.s) {
+    // A byte limit must never leave half a UTF-8 character.
+    size_t end = sizeof item.s - 1;
+    while (end && (static_cast<unsigned char>(t[end]) & 0xC0) == 0x80) --end;
+    item.s[end] = 0;
+  }
   lastText = t;
   wantId = item.id;                        // the rest of anything older is dropped
   ringTail = ringHead;
@@ -442,6 +452,7 @@ void speechSaveSettings() {
   savedRange = wantedRange;
   EEPROM.commit();
 }
+void speechSaveVoiceOnly() { EEPROM.writeByte(EE_SPEECH_VOICE, voiceLanguageCodes[selectedLanguage]); EEPROM.commit(); }
 void speechSaveEnabled() {
   EEPROM.writeByte(EE_SPEECH_ON, enabled ? 0xA5 : 0x5A);
   EEPROM.commit();
@@ -500,6 +511,7 @@ bool speechReleaseMemory() {
 
 void speechBegin(bool tef6687) {
   if (textQueue) return;
+  speechRingLog();
   speechWaveGen = tef6687 ? &tef6687SpeechWaveGen : &standardSpeechWaveGen;
   DBG("[speech] begin: free heap %u, largest block %u\n", ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
   textQueue = xQueueCreate(1, sizeof(SpeechText));
@@ -562,7 +574,7 @@ void speechService() {
   for (;;) {
     if (wantId != myId) break;
     int16_t s = 0;
-    if (ringFill()) { s = ring[ringTail % RB]; __sync_synchronize(); ringTail = ringTail + 1; }
+    if (ringFill()) { s = speechRingRead(ringTail); __sync_synchronize(); ringTail = ringTail + 1; }
     else if (!(synthBusy && renderWanted())) break;
     b[5] = (uint8_t)(s >> 8); b[6] = (uint8_t)s;
     lastSample = s;
@@ -597,6 +609,7 @@ void speechService() {
 static String captureText, shortFull, shortShown;
 static int captureDepth = 0, muteDepth = 0;
 
+void speechCaptureClear() { captureText = ""; shortFull = ""; shortShown = ""; }
 bool speechCapturing() { return captureDepth > 0 && muteDepth == 0; }
 
 void speechNoteShortened(const String &full, const String &shown) { shortFull = full; shortShown = shown; }

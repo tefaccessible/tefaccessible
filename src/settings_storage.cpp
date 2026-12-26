@@ -36,6 +36,20 @@ void migrateLegacySettings(uint8_t *data, size_t oldSize) {
   if ((oldSize != legacyBaseEnd && oldSize != legacyTefEnd) ||
       data[EE_BYTE_CHECKBYTE] != EE_CHECKBYTE_VALUE) return;
 
+  // Working LT 0.16 stored EN/LT voices and its TA flag in the old score area.
+  const bool fromLT016 = (oldSize == 2431 || oldSize == 2436) &&
+      (data[2303] == 0xA5 || data[2303] == 0x5A) && data[2306] >= 5 && data[2306] <= 100 && data[2315] < 23 &&
+      (data[2309] == 0x17 || data[2309] == 0);
+  if (fromLT016) {
+    const int from[] = {2303,2304,2305,2306,2307,2308,2310,2311,2312,2313,2315,2316};
+    const int to[] = {EE_SPEECH_ON,EE_SPEECH_RATE,EE_AM_WIDE,EE_SPEECH_VOLUME,EE_AM_CAR,EE_SCREEN_DARK,
+      EE_SPEECH_BRIEF,EE_SPEECH_SIGNAL,EE_SPEECH_HOURLY,EE_SPEECH_AUTO_RT,EE_SPEECH_RATE_IDX,EE_SPEECH_TRAFFIC};
+    for (unsigned i=0;i<sizeof(from)/sizeof(from[0]);++i) data[to[i]]=data[from[i]];
+    data[EE_SPEECH_VOICE] = data[2309] == 0x17 ? 'L' : 'E';
+    data[EE_SPEECH_TUNE_DELAY] = 0x80 + (data[2314] <= 2 ? data[2314] : 1);
+    data[EE_LT_MIGRATION_VERSION] = 1;
+    return;
+  }
   for (int addr = legacySpeechStart; addr < legacySpeechEnd; ++addr) {
     // The accessible builds used the no-Air-Band score area for these fields.
     // With Air Band, bytes before Snake's table can be stock radio settings.

@@ -3,6 +3,7 @@
 #include "esp_netif.h"
 #endif
 #include "constants.h"
+#include "speech.h"
 #include <EEPROM.h>
 #include <ESPmDNS.h>
 #include <lwip/sockets.h>
@@ -268,6 +269,7 @@ void Communication() {
     if (wificonnected && !RemoteClient.connected()) {
       wificonnected = false;
       RDSSPYTCP = false;
+      if (XDRGTKTCP) speak(speechTr("X D R G T K disconnected"));
       XDRGTKTCP = false;
     }
 
@@ -284,6 +286,7 @@ void Communication() {
             SelectBand();
           }
           XDRGTKTCP = true;
+          speak(speechTr("X D R G T K connected over Wi-Fi"));
           if (XDRGTKMuteScreen) MuteScreen(1);
           TcpPrint("o1,0\n");
           TcpPrint("G" + String(!EQset) + String(!iMSset) + "\n");
@@ -333,6 +336,7 @@ void Communication() {
         else if (band == BAND_OIRT) Serial.print("T" + String(frequency_OIRT * 10 + radio.getKHz(frequency_OIRT)) + "\n");
         else Serial.print("T" + String(frequency_AM) + "\n");
         Serial.print("G" + String(!EQset) + String(!iMSset) + "\n");
+        if (!XDRGTKUSB) speak(speechTr("X D R G T K connected over U S B"));
         XDRGTKUSB = true;
         if (XDRGTKMuteScreen) MuteScreen(1);
       } else if (data_str.charAt(0) == 's') {
@@ -1057,6 +1061,7 @@ void XDRGTKRoutine() {
         break;
 
       case 'X':
+        if (XDRGTKTCP || XDRGTKUSB) speak(speechTr("X D R G T K disconnected"));
         XDRGTKTCP = false;
         XDRGTKUSB = false;
         store = true;
