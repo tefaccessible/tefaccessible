@@ -255,7 +255,7 @@ byte amgain;
 byte HighCutLevel;
 byte HighCutOffset;
 #ifdef TEF_SPEECH
-byte items[14] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7, 10, 6, 4};  // SPEECH 10, VOICE 6, SPEECH DETAIL 4; Device count is set by BuildMenu().
+byte items[14] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7, 10, 5, 4};  // SPEECH 10, VOICE 5, SPEECH DETAIL 4; Device count is set by BuildMenu().
 #else
 byte items[11] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7};  // the Device page count is set by BuildMenu()
 #endif
@@ -1176,13 +1176,10 @@ void setup() {
     }
   });
 #ifdef TEF_SPEECH
-  speechMidPlay = [] {
-    if (band >= BAND_GAP) return;
-    const bool fast = Data_Accelerator;
-    Data_Accelerator = true;
-    radio.readRDS(showrdserrors);
-    Data_Accelerator = fast;
-  };
+  // No RDS reads while the voice plays: decoding raw RDS between two voice samples made the voice tremble on FM.
+  // The tuner reports the bits lost meanwhile, and the RDS decoder of v3.0.0 picks up again after the voice,
+  // keeping what it knows of the station.
+  speechMidPlay = nullptr;
   speechBegin(chipmodel == 1);
   for (uint32_t t0 = millis(); !speechEngineSettled() && millis() - t0 < 4000;) delay(10);   // the voice takes its memory before Wi-Fi
   applyScreenDark();                                                                            // before Wi-Fi: the curtain frees the screen buffers
