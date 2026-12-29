@@ -6,8 +6,9 @@
 // A 7-byte {mode, offset} command written straight into the I2C controller at 1 MHz takes about 86 us, so 11025
 // samples per second fit (11671 measured); Arduino Wire reaches about 6300.
 //
-// eSpeak NG: espeak-ng/espeak-ng through pschatzmann/arduino-espeak-ng (GPLv3); voice data in speech_data.h.
+// The synthesizer itself is behind speech_engine.h.
 #include "speech.h"
+#include "speech_engine.h"
 #include "speech_ring.h"
 #include "speech_locale.h"
 #include "settings_storage.h"
@@ -28,10 +29,6 @@ const char *speechTr(const char *english) {
 #include "soc/i2c_struct.h"
 #include "esp_cpu.h"
 #include "esp_heap_caps.h"
-#include "FileSystems.h"
-#include "espeak.h"
-#include "libespeak-ng/mem_alloc.h"
-#include "speech_data.h"
 #include "TEF668X.h"
 #include "Tuner_Interface.h"
 
@@ -40,17 +37,13 @@ extern TEF6686 radio;
 bool (*speechAbortCheck)() = nullptr;
 void (*speechMidPlay)() = nullptr;
 
-static const uint32_t RATE = 11025;   // samples per second to the TEF
+static const uint32_t RATE = SPEECH_SAMPLE_RATE;   // samples per second to the TEF
 static const int32_t PEAK = 24000;    // offset peak (owner's choice in the DP-666 tests)
 
 static bool enabled = true;
-static constexpr const char *englishVoices[] = {"en+max", "en+max", "en+max", "en+max", "en+max"};   // speech build: voice Max only
-static constexpr const char *polishVoices[] = {"en+max", "en+max", "en+max", "en+max", "en+max", "en+max"};   // Polish removed
 // The previous English ('E') and Polish ('P') settings keep their EEPROM encoding.
 static constexpr byte voiceLanguageCodes[] = {'E', 'P', 'L'};
-static SpeechLanguage selectedLanguage = SPEECH_LANG_ENGLISH;
-static SpeechVariant englishVariant = SPEECH_VOICE_MAX, polishVariant = SPEECH_VOICE_SANDRO;
-static std::atomic<const char *> wantedVoice{englishVoices[SPEECH_VOICE_MAX]};
+static std::atomic<SpeechLanguage> selectedLanguage{SPEECH_LANG_ENGLISH};
 static constexpr int MIN_SPEECH_VOLUME = speechVolumes[0];
 static constexpr int MAX_SPEECH_VOLUME = speechVolumes[SPEECH_VOLUME_COUNT - 1];
 static volatile int volumePct = MAX_SPEECH_VOLUME;  // speech level, applied to the samples
@@ -58,9 +51,8 @@ static int savedVolume = MAX_SPEECH_VOLUME;
 static volatile bool engineFailed = false;
 static volatile bool engineReady = false;
 bool speechEngineSettled() { return engineReady || engineFailed; }
-static volatile int wantedRate = 200, appliedRate = 0;
+static volatile int wantedRate = 200;
 static volatile int wantedPitch = 50, wantedRange = 100;
-static int appliedPitch = -1, appliedRange = -1;
 static int savedPitch = 50, savedRange = 100;
 
 // ---- TEF wave generator -----------------------------------------------------------------------------------------
@@ -118,12 +110,12 @@ static bool fastWrite(uint8_t addr, const uint8_t *b, uint8_t len) {
 static void setInput(int16_t source) { devTEF_Set_Cmd(TEF_AUDIO, Cmd_Set_Input, 5, source); }
 
 // ---- ring buffer: core 0 writes, core 1 reads -------------------------------------------------------------------
-static const uint32_t RB = 4096;    // 0.37 s: eSpeak renders 3-4 times faster than real time
+static const uint32_t RB = 4096;    // 0.37 s
 // PCM samples use the LT IRAM ring, with aligned 32-bit accesses.
 static volatile uint32_t ringHead = 0, ringTail = 0;
 static volatile uint32_t wantId = 0, renderId = 0;   // the text that should be heard / the text being rendered
 static volatile bool synthBusy = false;
-static volatile uint32_t renderedId = 0;   // the last text eSpeak has finished
+static volatile uint32_t renderedId = 0;   // the last text the synthesizer has finished
 
 static inline uint32_t ringFill() { return ringHead - ringTail; }
 static inline bool renderWanted() { return renderId == wantId; }
@@ -139,149 +131,39 @@ static void ringPush(int16_t s) {
   ringHead = ringHead + 1;
 }
 
-// ---- eSpeak output: 22050 Hz -> 11025 Hz, high-passed and levelled ---------------------------------------------
-class TefSink : public Print {
- public:
-  TefSink() {
-    const float omega = 2 * PI * 250.0f / 22050.0f;
-    const float c = cosf(omega);
-    const float alpha = sinf(omega) / sqrtf(2.0f);
-    const float a0 = 1 + alpha;
-    hpB0 = (1 + c) / (2 * a0);
-    hpA1 = -2 * c / a0;
-    hpA2 = (1 - alpha) / a0;
+// ---- samples from the synthesizer: level and ceiling ------------------------------------------------------------
+static bool emitSample(int16_t s) {
+  if (!renderWanted()) return false;       // superseded: the rest of this text is not needed
+  const int32_t o = constrain((int32_t)s, -PEAK, PEAK) * volumePct / 100;
+  ringPush((int16_t)o);
+  return renderWanted();
+}
 
-    const float fc = 4920.0f / 22050.0f;   // 63-tap windowed-sinc low-pass for the 2:1 decimation
-    float sum = 0;
-    for (int i = 0; i <= HALF; i++) {
-      float n = i - HALF;
-      float sinc = n == 0 ? 2 * fc : sinf(2 * PI * fc * n) / (PI * n);
-      float win = 0.54f - 0.46f * cosf(2 * PI * i / (TAPS - 1));
-      h[i] = sinc * win;
-      sum += (i == HALF ? h[i] : 2 * h[i]);
-    }
-    for (float &v : h) v /= sum;
-  }
-  void reset() { haveLow = false; phase = 0; hpX = hpY = 0; env = 0; for (float &v : hist) v = 0; pos = 0; }
-  size_t write(uint8_t b) override { return write(&b, 1); }
-  size_t write(const uint8_t *buf, size_t len) override {
-    if (!renderWanted()) return len;       // superseded: drop the rest of this text
-    for (size_t i = 0; i < len; i++) {
-      if (!haveLow) { low = buf[i]; haveLow = true; continue; }
-      haveLow = false;
-      sample((int16_t)(low | (buf[i] << 8)));
-    }
-    return len;
-  }
-
- private:
-  static const int TAPS = 63;
-  static const int HALF = TAPS / 2;
-  float h[HALF + 1], hist[TAPS] = {0};
-  int pos = 0, phase = 0;
-  uint8_t low = 0; bool haveLow = false;
-  float hpB0, hpA1, hpA2;
-  float hpX = 0, hpY = 0, env = 0;
-
-  void sample(int16_t s) {
-    float x = hpB0 * s;
-    float y = x + hpX;   // 250 Hz Butterworth high-pass, 12 dB/oct
-    hpX = hpY - 2 * x - hpA1 * y;
-    hpY = x - hpA2 * y;
-    hist[pos] = y; pos = (pos + 1) % TAPS;
-    if (++phase & 1) return;               // every second output: 11025/s
-    float acc = 0;
-    int p = pos, q = pos == 0 ? TAPS - 1 : pos - 1;
-    for (int i = 0; i < HALF; i++) {
-      acc += h[i] * (hist[p] + hist[q]);
-      if (++p == TAPS) p = 0;
-      if (--q < 0) q = TAPS - 1;
-    }
-    acc += h[HALF] * hist[p];
-    float a = fabsf(acc);                  // leveller: fast attack, slow release, then a hard ceiling
-    env = a > env ? a : env * 0.9995f;
-    float gain = PEAK * 0.85f / (env > 1500 ? env : 1500);
-    if (gain > 6) gain = 6;
-    int32_t o = (int32_t)(acc * gain);
-    if (o > PEAK) o = PEAK; else if (o < -PEAK) o = -PEAK;
-    o = o * volumePct / 100;
-    ringPush((int16_t)o);
-  }
-};
-
-static TefSink sink;
-static file_systems::FileSystemMemory speechFs{"/mem"};
-static ESpeakFiles espeak(sink, "/mem/data");
 static QueueHandle_t textQueue = nullptr;
 // One bounded queue item: enough for LT labels and all three decoded-text rows.
 // Costs 184 more queue bytes and 184 more bytes on each caller/task stack.
 struct SpeechText { uint32_t id; char s[384]; };
 
-static const uint32_t MIN_BLOCK = 8192, MIN_FREE = 24576;
-
-static const size_t ARENA_BYTES = 52 * 1024;   // measured on the radio: at most 45 KB used (lowest free 16 KB of 60); more spills to the heap
-static uint8_t *arenaBuf = nullptr;
-
 // At the very start of setup(), while the heap is still in one piece.
-size_t speechArenaLowest() { return espeak_ArenaMinFree(); }
-
 void speechReserve() {
-  if (!speechRingReserve()) { engineFailed = true; return; }
-  if (!arenaBuf) arenaBuf = (uint8_t *)heap_caps_malloc(ARENA_BYTES, MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
-  DBG("[speech] arena %s (%u bytes)\n", arenaBuf ? "reserved" : "NOT reserved", (unsigned)ARENA_BYTES);
+  if (!speechRingReserve()) engineFailed = true;
 }
 
 static void synthTask(void *) {
   DBG("[speech] task started on core %d\n", xPortGetCoreID());
-  if (arenaBuf) espeak_SetArena(arenaBuf, ARENA_BYTES);
-  for (const SpeechDataFile &f : speechDataFiles) speechFs.add(f.path, f.data, f.size);
-  static const char emptyConfig[] = "\n";            // eSpeak looks for a config file; an empty one, no warning
-  speechFs.add("/mem/data/config", emptyConfig, 1);
-  DBG("[speech] %u data files added, calling begin\n", (unsigned)(sizeof speechDataFiles / sizeof speechDataFiles[0]));
-  bool ok = espeak.begin(60);
-  DBG("[speech] begin returned %d\n", ok);
-  const char *appliedVoice = wantedVoice.load(std::memory_order_relaxed);
-  ok = ok && espeak.setVoice(appliedVoice);
-  DBG("[speech] eSpeak NG %s, free heap %u, largest block %u\n", ok ? "ready" : "FAILED", ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
-  engineReady = ok;
-  if (!ok) {                               // not enough memory: the radio carries on without the voice
-    engineFailed = true;
-    enabled = false;
-    vTaskDelete(nullptr);
-  }
   SpeechText t;
   for (;;) {
     if (xQueueReceive(textQueue, &t, portMAX_DELAY) != pdTRUE) continue;
     if (t.id != wantId) continue;
-    // eSpeak asserts (and the radio restarts) when an allocation fails, so a phrase only starts with room for it
-    // a phrase needs about 6.5 KB beyond what eSpeak keeps; the system heap is only the fallback
-    if (espeak_ArenaFree() < 8192 && (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < MIN_BLOCK || ESP.getFreeHeap() < MIN_FREE)) {
-      DBG("[speech] skipped \"%s\": free heap %u, largest block %u\n", t.s, ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
-      continue;
-    }
-    const char *voice = wantedVoice.load(std::memory_order_relaxed);
-    if (appliedVoice != voice) {             // a voice change resets the speech parameters
-      if (!espeak.setVoice(voice)) {
-        DBG("[speech] could not select %s\n", voice);
-        renderedId = t.id;
-        continue;
-      }
-      appliedVoice = voice;
-      appliedRate = 0;
-      appliedPitch = appliedRange = -1;
-    }
-    if (appliedRate != wantedRate) { espeak.setRate(wantedRate); appliedRate = wantedRate; }
-    if (appliedPitch != wantedPitch) { espeak.setPitch(wantedPitch); appliedPitch = wantedPitch; }
-    if (appliedRange != wantedRange) { espeak.setPitchRange(wantedRange); appliedRange = wantedRange; }
+    const SpeechParameters parameters = {selectedLanguage.load(std::memory_order_relaxed), wantedRate, wantedPitch, wantedRange};
     renderId = t.id;
-    sink.reset();
     synthBusy = true;
     uint32_t t0 = millis();
-    espeak.say(t.s);
+    speechEngineSay(t.s, parameters, emitSample);
     renderedId = t.id;
     synthBusy = false;
-    DBG("[speech] rendered \"%s\" in %lu ms; stack left %u, heap %u, arena free %u (lowest %u)\n", t.s, millis() - t0,
-                  (unsigned)uxTaskGetStackHighWaterMark(nullptr), ESP.getFreeHeap(), (unsigned)espeak_ArenaFree(), (unsigned)espeak_ArenaMinFree());
+    DBG("[speech] rendered \"%s\" in %lu ms; stack left %u, heap %u\n", t.s, millis() - t0,
+                  (unsigned)uxTaskGetStackHighWaterMark(nullptr), ESP.getFreeHeap());
   }
 }
 
@@ -361,20 +243,10 @@ void speechSetEnabled(bool on) { enabled = on && !engineFailed; if (!on) speechS
 void speechSetRate(int wpm) { wantedRate = constrain(wpm, 80, 900); }
 int speechRate() { return wantedRate; }
 
-static const uint32_t STACK_BYTES = 10240;   // measured on the radio: at most 5.3 KB used of 16 KB
+static const uint32_t STACK_BYTES = 10240;   // to be measured with our own synthesizer
 static TaskHandle_t synthHandle = nullptr;
 unsigned speechStackLeft() { return synthHandle ? (unsigned)uxTaskGetStackHighWaterMark(synthHandle) : 0; }
 
-// 0xC0..0xFF encode stable IDs, three bits per language. Append new IDs here,
-// independently of the order in the menu.
-static const byte SPEECH_VARIANT_FORMAT = 0xC0;
-static constexpr SpeechVariant storedVoiceIds[] = {
-  SPEECH_VOICE_DEFAULT, SPEECH_VOICE_MAX, SPEECH_VOICE_SANDRO,
-  SPEECH_VOICE_F2, SPEECH_VOICE_ROB, SPEECH_VOICE_ROBERT
-};
-static_assert(sizeof(storedVoiceIds) / sizeof(storedVoiceIds[0]) <= 8, "Voice IDs must fit in three bits");
-static const byte ENGLISH_VARIANT_COUNT = sizeof(englishVoices) / sizeof(englishVoices[0]);
-static const byte POLISH_VARIANT_COUNT = sizeof(polishVoices) / sizeof(polishVoices[0]);
 static int savedRate = 200;
 
 byte speechRateIndex(int wpm) {
@@ -382,39 +254,6 @@ byte speechRateIndex(int wpm) {
   for (byte i = 0; i < SPEECH_RATE_COUNT; i++) if (abs(speechRates[i] - wpm) < abs(speechRates[best] - wpm)) best = i;
   return best;
 }
-static byte storedVoiceId(SpeechVariant variant) {
-  for (byte id = 0; id < sizeof(storedVoiceIds) / sizeof(storedVoiceIds[0]); ++id) {
-    if (storedVoiceIds[id] == variant) return id;
-  }
-  return 0;
-}
-
-static void speechLoadVariants(byte value) {
-  englishVariant = SPEECH_VOICE_MAX;
-  polishVariant = SPEECH_VOICE_SANDRO;
-  if ((value & SPEECH_VARIANT_FORMAT) == SPEECH_VARIANT_FORMAT) {
-    const byte en = value & 7;
-    const byte pl = (value >> 3) & 7;
-    constexpr byte idCount = sizeof(storedVoiceIds) / sizeof(storedVoiceIds[0]);
-    if (en < idCount && storedVoiceIds[en] < ENGLISH_VARIANT_COUNT) englishVariant = storedVoiceIds[en];
-    if (pl < idCount && storedVoiceIds[pl] < POLISH_VARIANT_COUNT) polishVariant = storedVoiceIds[pl];
-  } else if (value >= 0x80 && value <= 0x85) {
-    // Both unversioned builds used these bytes. Prefer the v9 mapping.
-    const byte pair = value - 0x80;
-    englishVariant = storedVoiceIds[pair % 2];
-    polishVariant = storedVoiceIds[pair / 2];
-  } else if (value >= 0x86 && value <= 0x9D) {
-    // The expanded English/Polish menu used five and six options.
-    static constexpr SpeechVariant expandedOrder[] = {
-      SPEECH_VOICE_DEFAULT, SPEECH_VOICE_F2, SPEECH_VOICE_MAX,
-      SPEECH_VOICE_ROB, SPEECH_VOICE_ROBERT, SPEECH_VOICE_SANDRO
-    };
-    const byte pair = value - 0x80;
-    englishVariant = expandedOrder[pair % 5];
-    polishVariant = expandedOrder[pair / 5];
-  }
-}
-
 void speechLoadSettings() {
   enabled = EEPROM.readByte(EE_SPEECH_ON) != 0x5A;
   byte idx = EEPROM.readByte(EE_SPEECH_RATE_IDX);
@@ -430,21 +269,23 @@ void speechLoadSettings() {
   byte pitch = EEPROM.readByte(EE_SPEECH_PITCH), range = EEPROM.readByte(EE_SPEECH_RANGE);
   wantedPitch = savedPitch = pitch >= 0x80 && pitch <= 0x8A ? (pitch - 0x80) * 10 : 50;
   wantedRange = savedRange = range >= 0x80 && range <= 0x8A ? (range - 0x80) * 10 : 100;
-  speechLoadVariants(EEPROM.readByte(EE_SPEECH_VARIANTS));
   const byte voiceCode = EEPROM.readByte(EE_SPEECH_VOICE);
   SpeechLanguage voice = SPEECH_LANG_ENGLISH;
   for (byte i = 0; i < SPEECH_LANGUAGE_COUNT; ++i)
     if (voiceCode == voiceLanguageCodes[i]) voice = static_cast<SpeechLanguage>(i);
   speechSetLanguage(voice);
 }
+// Without a synthesizer the voice is off, but that is not the owner's choice: the saved one stays as it is.
+static void saveEnabledByte() {
+  if (!engineFailed) EEPROM.writeByte(EE_SPEECH_ON, enabled ? 0xA5 : 0x5A);
+}
 void speechSaveSettings() {
   savedRate = wantedRate;
-  EEPROM.writeByte(EE_SPEECH_ON, enabled ? 0xA5 : 0x5A);
+  saveEnabledByte();
   EEPROM.writeByte(EE_SPEECH_RATE, savedRate > 510 ? 255 : savedRate / 2);
   EEPROM.writeByte(EE_SPEECH_RATE_IDX, speechRateIndex(savedRate));
   EEPROM.writeByte(EE_SPEECH_VOLUME, volumePct);
   EEPROM.writeByte(EE_SPEECH_VOICE, voiceLanguageCodes[selectedLanguage]);
-  EEPROM.writeByte(EE_SPEECH_VARIANTS, SPEECH_VARIANT_FORMAT | (storedVoiceId(polishVariant) << 3) | storedVoiceId(englishVariant));
   savedVolume = volumePct;
   EEPROM.writeByte(EE_SPEECH_PITCH, 0x80 + wantedPitch / 10);
   EEPROM.writeByte(EE_SPEECH_RANGE, 0x80 + wantedRange / 10);
@@ -454,7 +295,7 @@ void speechSaveSettings() {
 }
 void speechSaveVoiceOnly() { EEPROM.writeByte(EE_SPEECH_VOICE, voiceLanguageCodes[selectedLanguage]); EEPROM.commit(); }
 void speechSaveEnabled() {
-  EEPROM.writeByte(EE_SPEECH_ON, enabled ? 0xA5 : 0x5A);
+  saveEnabledByte();
   EEPROM.commit();
 }
 int speechSavedRate() { return savedRate; }
@@ -469,25 +310,8 @@ void speechRestoreProsody() { wantedPitch = savedPitch; wantedRange = savedRange
 void speechSetLanguage(SpeechLanguage language) {
   if (language >= SPEECH_LANGUAGE_COUNT) return;
   selectedLanguage = language;
-  const char *voice = englishVoices[englishVariant];
-  if (language == SPEECH_LANG_ENGLISH) voice = englishVoices[englishVariant];
-  if (language == SPEECH_LANG_POLISH) voice = polishVoices[polishVariant];
-  wantedVoice.store(voice, std::memory_order_relaxed);
 }
 SpeechLanguage speechLanguage() { return selectedLanguage; }
-byte speechVariantCount() {
-  return 1;                                     // speech build: Max only
-  return selectedLanguage == SPEECH_LANG_POLISH ? POLISH_VARIANT_COUNT : ENGLISH_VARIANT_COUNT;
-}
-SpeechVariant speechVariant() {
-  return SPEECH_VOICE_DEFAULT;                  // sole menu position (shown as Max)
-  return selectedLanguage == SPEECH_LANG_POLISH ? polishVariant : englishVariant;
-}
-void speechSetVariant(SpeechVariant variant) {
-  if (selectedLanguage == SPEECH_LANG_LITHUANIAN || variant >= speechVariantCount()) return;
-  (selectedLanguage == SPEECH_LANG_POLISH ? polishVariant : englishVariant) = variant;
-  speechSetLanguage(selectedLanguage);
-}
 byte speechVolumeIndex(int p) {
   byte best = 0;
   for (byte i = 0; i < SPEECH_VOLUME_COUNT; i++) if (abs(speechVolumes[i] - p) < abs(speechVolumes[best] - p)) best = i;
@@ -495,16 +319,15 @@ byte speechVolumeIndex(int p) {
 }
 
 // A job that needs more memory than is left with the voice and Wi-Fi (the EiBi schedule download): the synth task is
-// stopped and eSpeak's arena given back to the heap, in one block. The voice comes back with the next restart.
+// stopped and the synthesizer's own memory given back to the heap. The voice comes back with the next restart.
 bool speechReleaseMemory() {
-  if (!synthHandle || !arenaBuf || voiceReleased) return false;
+  if (!synthHandle || voiceReleased) return false;
   speechStop();
   for (uint32_t t0 = millis(); synthBusy && millis() - t0 < 3000;) delay(5);
   if (synthBusy) return false;
-  voiceReleased = true;
   vTaskSuspend(synthHandle);
-  heap_caps_free(arenaBuf);
-  arenaBuf = nullptr;
+  if (!speechEngineRelease()) { vTaskResume(synthHandle); return false; }
+  voiceReleased = true;
   Serial.printf("[speech] voice stopped for memory: heap free %u, largest %u\n", ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
   return true;
 }
@@ -514,11 +337,18 @@ void speechBegin(bool tef6687) {
   speechRingLog();
   speechWaveGen = tef6687 ? &tef6687SpeechWaveGen : &standardSpeechWaveGen;
   DBG("[speech] begin: free heap %u, largest block %u\n", ESP.getFreeHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+  if (engineFailed || !speechEngineBegin()) {   // the radio carries on without the voice, with the screen on
+    DBG("[speech] no synthesizer\n");
+    engineFailed = true;
+    enabled = false;
+    return;
+  }
   textQueue = xQueueCreate(1, sizeof(SpeechText));
   static StackType_t stack[STACK_BYTES];  // reserved up front: the heap is fragmented once the display is running
   static StaticTask_t tcb;
   synthHandle = xTaskCreateStaticPinnedToCore(synthTask, "speech", STACK_BYTES, nullptr, 2, stack, &tcb, 0);
-  if (!synthHandle) engineFailed = true;
+  if (synthHandle) engineReady = true;
+  else { engineFailed = true; enabled = false; }
   DBG("[speech] task create: %s, queue %s\n", synthHandle ? "ok" : "FAILED", textQueue ? "ok" : "FAILED");
 }
 

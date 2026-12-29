@@ -21,7 +21,7 @@ enum : int {
   EE_SPEECH_RANGE,
   EE_SPEECH_HINTS,
   EE_SPEECH_DIGITS,
-  EE_SPEECH_VARIANTS,
+  EE_SPEECH_VARIANTS,          // not used: the voice variants of the previous synthesizer; keeps the layout
   EE_BYTE_KEYPAD_CURRENT_BAND,
   EE_BYTE_FREQ_KEYPAD,
   EE_SPEECH_TRAFFIC,

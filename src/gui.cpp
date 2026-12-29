@@ -1816,7 +1816,7 @@ void ShowOneLine(byte position, byte item, bool selected) {
           FullLineSprite.setTextDatum(TC_DATUM);
           FullLineSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
 #ifdef TEF_SPEECH
-          SPK(FullLineSprite).drawString(textUI(1032), 152, 2);                              // "Screen reader" in place of the games
+          SPK(FullLineSprite).drawString(textUI(1025), 152, 2);                              // "Screen reader" in place of the games
 #else
           FullLineSprite.drawString(removeNewline(textUI(386)), 152, 2);
 #endif
@@ -2919,7 +2919,7 @@ void ShowOneButton(byte item, bool selected) {
           PSSprite.setTextDatum(TC_DATUM);
           PSSprite.setTextColor(ActiveColor, ActiveColorSmooth, false);
 #ifdef TEF_SPEECH
-          SPK(PSSprite).drawString(shortLine(textUI(1032)), 75, 8);                          // "Screen reader" in place of the games
+          SPK(PSSprite).drawString(shortLine(textUI(1025)), 75, 8);                          // "Screen reader" in place of the games
 #else
           PSSprite.drawString(shortLine(removeNewline(textUI(386))), 75, 8);
 #endif
@@ -6216,11 +6216,11 @@ int SetupMenuLabel(byte page, byte item) {
   static const int device[] = {108, 338, 339, 341, 340, 350, 342, 283, 343, 81, 70};
   if (page == DEVICESETTINGS && DeviceRow(item) != DEV_NONE) return device[DeviceRow(item)];
 #ifdef TEF_SPEECH
-  static const int speechPage[] = {1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1033, 1034};
-  static const int voicePage[] = {1009, 1010, 1011, 1012, 1013, 1014};
-  static const int detailPage[] = {1004, 1015, 1016, 1035};
+  static const int speechPage[] = {1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1026, 1027};
+  static const int voicePage[] = {1009, 1010, 1011, 1012, 1013};
+  static const int detailPage[] = {1004, 1014, 1015, 1028};
   if (page == SPEECHSETTINGS && item < 10) return speechPage[item];
-  if (page == VOICESETTINGS && item < 6) return voicePage[item];
+  if (page == VOICESETTINGS && item < 5) return voicePage[item];
   if (page == SPEECHDETAILSETTINGS && item < 4) return detailPage[item];
 #endif
   return 0;
@@ -6242,11 +6242,10 @@ static byte SetupCurrentValue(byte page, byte item) {
   if (page == VOICESETTINGS) {
     switch (item) {
       case 0: return speechLanguage();
-      case 1: return speechVariant();
-      case 2: return speechRateIndex(speechRate());
-      case 3: return speechPitch() / 10;
-      case 4: return speechRange() / 10;
-      case 5: return speechVolumeIndex(speechVolume());
+      case 1: return speechRateIndex(speechRate());
+      case 2: return speechPitch() / 10;
+      case 3: return speechRange() / 10;
+      case 4: return speechVolumeIndex(speechVolume());
     }
   }
   if (page == SPEECHDETAILSETTINGS) {
@@ -6273,16 +6272,12 @@ static byte SetupCurrentValue(byte page, byte item) {
 }
 static String SetupValueText(byte page, byte item, byte value) {
 #ifdef TEF_SPEECH
-  if (page == VOICESETTINGS && item == 0) return textUI(1023 + value);                       // English / Polish / Lietuviu
-  if (page == VOICESETTINGS && item == 1) {
-    if (speechLanguage() == SPEECH_LANG_LITHUANIAN) return textUI(1028);
-    return textUI(1028);                                                                     // speech build: Max only
-  }
-  if (page == VOICESETTINGS && item == 2) return String(speechRates[value]) + " WPM";
-  if (page == VOICESETTINGS && (item == 3 || item == 4)) return String(value * 10);
-  if (page == VOICESETTINGS && item == 5) return String(speechVolumes[value]) + "%";
-  if (page == SPEECHSETTINGS && item == 7) return textUI(1019 + value);                      // three delays, then On request
-  if (page == SPEECHDETAILSETTINGS && item == 0) return textUI(value ? 1018 : 1017);         // Brief / Full
+  if (page == VOICESETTINGS && item == 0) return textUI(1022 + value);                       // English / Polish / Lietuviu
+  if (page == VOICESETTINGS && item == 1) return String(speechRates[value]) + " WPM";
+  if (page == VOICESETTINGS && (item == 2 || item == 3)) return String(value * 10);
+  if (page == VOICESETTINGS && item == 4) return String(speechVolumes[value]) + "%";
+  if (page == SPEECHSETTINGS && item == 7) return textUI(1018 + value);                      // three delays, then On request
+  if (page == SPEECHDETAILSETTINGS && item == 0) return textUI(value ? 1017 : 1016);         // Brief / Full
 #endif
   if (page == DEVICESETTINGS && DeviceRow(item) == DEV_MODEL) return textUI(109 + value);
   if (SetupIsAction(page, item)) return textUI(value ? 345 : 344);
@@ -6366,10 +6361,9 @@ static byte SetupValueCount() {
   if (menupage == VOICESETTINGS) {
     switch (menuitem) {
       case 0: return SPEECH_LANGUAGE_COUNT;
-      case 1: { byte n = speechVariantCount(); return n ? n : 1; }
-      case 2: return SPEECH_RATE_COUNT;
-      case 3: case 4: return 11;
-      case 5: return SPEECH_VOLUME_COUNT;
+      case 1: return SPEECH_RATE_COUNT;
+      case 2: case 3: return 11;
+      case 4: return SPEECH_VOLUME_COUNT;
     }
   }
   if (menupage == SPEECHSETTINGS && menuitem == 7) return 4;
@@ -6511,16 +6505,16 @@ void AdjustSetupMenu(bool dir) {
   if (meterCalibrationActive) return;
   const byte count = SetupValueCount();
 #ifdef TEF_SPEECH
-  if (menupage == VOICESETTINGS && menuitem == 5) setupValue = constrain(int(setupValue) + (dir ? 1 : -1), 0, int(count) - 1);
+  if (menupage == VOICESETTINGS && menuitem == 4) setupValue = constrain(int(setupValue) + (dir ? 1 : -1), 0, int(count) - 1);
   else
 #endif
   setupValue = (setupValue + (dir ? 1 : count - 1)) % count;
 #ifdef TEF_SPEECH
   if (menupage == VOICESETTINGS) {                         // heard straight away; MODE drops it again
-    if (menuitem == 2) speechSetRate(speechRates[setupValue]);
-    if (menuitem == 3) speechSetPitch(setupValue * 10);
-    if (menuitem == 4) speechSetRange(setupValue * 10);
-    if (menuitem == 5) speechSetVolume(speechVolumes[setupValue]);
+    if (menuitem == 1) speechSetRate(speechRates[setupValue]);
+    if (menuitem == 2) speechSetPitch(setupValue * 10);
+    if (menuitem == 3) speechSetRange(setupValue * 10);
+    if (menuitem == 4) speechSetVolume(speechVolumes[setupValue]);
   }
 #endif
   DrawSetupValue();
@@ -6574,11 +6568,10 @@ void AcceptSetupMenu() {
   } else if (menupage == VOICESETTINGS) {
     switch (menuitem) {
       case 0: speechSetLanguage(static_cast<SpeechLanguage>(setupValue)); break;
-      case 1: speechSetVariant(static_cast<SpeechVariant>(setupValue)); break;
-      case 2: speechSetRate(speechRates[setupValue]); break;
-      case 3: speechSetPitch(setupValue * 10); break;
-      case 4: speechSetRange(setupValue * 10); break;
-      case 5: speechSetVolume(speechVolumes[setupValue]); break;
+      case 1: speechSetRate(speechRates[setupValue]); break;
+      case 2: speechSetPitch(setupValue * 10); break;
+      case 3: speechSetRange(setupValue * 10); break;
+      case 4: speechSetVolume(speechVolumes[setupValue]); break;
     }
     speechSaveSettings();                                  // also makes these the values MODE goes back to
   }

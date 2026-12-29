@@ -679,7 +679,7 @@ static uint16_t speechKeyRest = 0;                                              
 
 void setup() {
 #ifdef TEF_SPEECH
-  speechReserve();                                                                              // eSpeak's own memory, while the heap is whole
+  speechReserve();                                                                              // the voice's sample buffer, while the heap is whole
   Serial.begin(115200);
   Serial.printf("\n[boot] reset reason %d, heap free %u\n", (int)esp_reset_reason(), ESP.getFreeHeap());
 #else
@@ -2291,8 +2291,8 @@ void loop() {
     static uint32_t heapLogAt = 0;
     if (millis() - heapLogAt > 5000) {
       heapLogAt = millis();
-      Serial.printf("[heap] free %u, largest %u, lowest ever %u; voice arena lowest free %u, stack left %u\n", ESP.getFreeHeap(),
-                    heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), ESP.getMinFreeHeap(), speechArenaLowest(), speechStackLeft());
+      Serial.printf("[heap] free %u, largest %u, lowest ever %u; voice stack left %u\n", ESP.getFreeHeap(),
+                    heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), ESP.getMinFreeHeap(), speechStackLeft());
     }
   }
   // --- screen reader services (run every loop) ---
@@ -8493,7 +8493,6 @@ static const char *const speechUITexts[] = {
   "Auto radio text",
   "Read after tuning",
   "Language",
-  "Variant",
   "Rate",
   "Pitch",
   "Inflection",
@@ -8509,12 +8508,6 @@ static const char *const speechUITexts[] = {
   "English",
   "Polish",
   "Lietuviu",
-  "Default",
-  "f2",
-  "Max",
-  "rob",
-  "robert",
-  "Sandro",
   "Screen reader",
   "Traffic announcement voice",
   "Co-channel interference announcements",
