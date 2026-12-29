@@ -25,6 +25,7 @@ enum { PRIM = 1, SEC = 2, WSTART = 4, WEND = 8, SOFT = 16 };
 /* ---- timing and melody ---- */
 typedef struct { uint8_t ph, fl; float d; } item;
 
+static float hasty(float rate) { float u = rate > 1 ? 2.2f * (1 - 1 / rate) : 0; return u > 1 ? 1 : u; }      /* 0 at the normal speed, 1 from 1.8 times on */
 int sv_build(sv_voice *v, char end) {
   int n = 0, fl = WSTART, lastv = -1, nucleus = -1, en = EN, lt = LT, pl = PL;  const char *p = v->phon;
   for (; *p && n < SV_PHON_MAX; p++) {                     /* first pass: sounds, still without lengths */
@@ -62,7 +63,7 @@ int sv_build(sv_voice *v, char end) {
         if (f->flags & STOP) k *= en && i + 2 == n && !hold ? (f->flags & VOICED ? .86f : .66f) : f->flags & VOICED ? .82f : .74f;
         /* before the last hiss of a phrase too (the speaker's vowel before a final s is .86 of the one before a final z) */
         else if (f->flags & FRIC) k *= en && i + 2 == n && !hold ? (f->flags & VOICED ? .88f : .74f) : f->flags & VOICED ? .82f : .8f;
-        else if (f->flags & NAS) k *= i + 2 < n && !(PH(i + 2)->flags & VOICED) && !(v->seg[i + 1].flags & WEND) ? .67f : .76f;
+        else if (f->flags & NAS) k *= i + 2 < n && !(PH(i + 2)->flags & VOICED) && !(v->seg[i + 1].flags & WEND) ? en && last ? .52f : .67f : .76f;
         else if (!(f->flags & VOW)) k *= f->sym == '*' || pl ? .8f : .5f;
       }
       if (s.flags & 32) k *= 1.7f;
@@ -74,6 +75,11 @@ int sv_build(sv_voice *v, char end) {
       if (f && !wend && v->seg[i + 1].flags & (PRIM | SEC)) k *= 1.13f;
       if (i == n - 1 && !hold) k *= en && (q->flags & (FRIC | VOICED)) == FRIC ? 1.38f : 1.15f;   /* a final s f sh is half as long again as a final z */
     }
+    if (en) {      /* three lengths the general factors miss: ng at the end or before p t k, the i of "-ing", m n ng in "zones" (131 ms) */
+      if (q->sym == 'N' && (i == n - 1 || (f && (f->flags & (STOP | VOICED)) == STOP))) k *= .8f;
+      if (q->sym == 'I' && f && f->sym == 'N' && !(s.flags & PRIM)) k *= .75f;
+      if (f && i + 2 == n && !hold && q->flags & NAS && (f->flags & (FRIC | VOICED)) == (FRIC | VOICED)) k = 120 / d;
+    }
     if (v->lang->length) k = v->lang->length(v, i, n, lastv, end, k);
     if (pl && q->flags & STOP && q->sym > 0) k *= .8f;      /* p b k g, written for English, are shorter in Polish */
     d *= k * 1.09f * MS8; if (d < 24 * MS8) d = 24 * MS8;
@@ -84,23 +90,27 @@ int sv_build(sv_voice *v, char end) {
     int k1 = -1, k2 = -1; float d1 = 0, d2 = 0; uint8_t f1 = 0;
     if (q->flags & STOP) {
       int affr = pl ? q->next && v->lang->sounds[sv_find(v->lang, (char)q->next)].flags & FRIC : q->sym == 'C' || q->sym == 'J' || q->sym == 'c';      /* a stop that opens into a hiss */
+      float share = lt ? (q->sym & 0x5f) == 'C' ? ((q->sym & 0x7f) == 'c' ? .655f : .68f) : (q->sym & 0x7f) == 'J' ? .44f : .54f : 0;
       int release = i + 1 == n || !(PH(i + 1)->flags & STOP) || affr || pl;
       if (q->next && release) {
         k1 = sv_find(v->lang, (char)q->next); const sv_ph *b = &v->lang->sounds[k1];
         if (affr) d1 = pl ? d * .58f : (b->sym == 'S' ? 72 : b->flags & VOICED ? 52 : 62) * MS8 * fast;
         else d1 = b->dur * MS8 * (speed > 1.5f ? .8f : 1);
+        if (lt && b->flags & FRIC) d1 = d * share;       /* c č dž dz of Lithuanian: closure and hiss keep their proportion at every speed */
         if (!(q->flags & VOICED) && b->flags & INNER) {
           int clust = i > 0 && !(s.flags & WSTART) && v->lang->sounds[v->seg[i - 1].ph].sym == 's';
           float asp = i + 1 == n ? 22 : !(PH(i + 1)->flags & VOICED) ? 0 : clust ? 6 : v->seg[i + 1].flags & (PRIM | SEC) || s.flags & WSTART ? 42 : 24;
           if (!(PH(i + 1 < n ? i + 1 : i)->flags & VOW) && i + 1 < n && asp > 30) asp += 14;
           if (lt && i + 1 < n) asp = asp > 0 ? LT_ASP : 0;
           if (pl) asp = i + 1 == n ? 22 : !(PH(i + 1)->flags & VOICED) ? 0 : q->sym == 'p' ? 12 : 0;
-          if (asp > 0) { k2 = sv_find(v->lang, 'H'); d2 = asp * MS8 * (speed > 1 ? powf(fast, .8f) : fast); if (i + 1 == n) f1 = SOFT; }
+          if (asp > 0) { k2 = sv_find(v->lang, 'H'); d2 = asp * MS8 * (speed > 1 ? powf(fast, .8f) : fast); if (i + 1 == n) f1 = SOFT; 
+            if (en && q->sym == 't' && asp > 23) { float m = d2 * 14 / asp; d1 += m; d2 -= m; } }   /* t: more of it hiss, less of it breath */
         }
       }
       /* p t k after a voiced consonant ("of tea", "smooth planks") keep a closure long enough to be heard as silence;
          without it the voice runs up to the burst and they turn into d or n */
       float least = (en && !(q->flags & VOICED) && i > 0 && (PH(i - 1)->flags & (VOICED | VOW)) == VOICED ? 38 : 18) * MS8 * fast;
+      if (lt && k1 >= 0 && v->lang->sounds[k1].flags & FRIC) { float u = hasty(speed); least = (27 * (1 - u) + 36 * powf(fast, .1f) * u) * MS8; }      /* a shorter silence is not heard, and c turns into s, č into š */
       if (k1 >= 0) { d -= d1 + d2; if (d < least) d = least; }
       /* the last stop of a phrase is let go slowly, as the yardstick does: a longer hiss in "birch", a burst one can hear in "bag",
          more breath after "back"; this is added time, the closure keeps its own */
@@ -165,6 +175,8 @@ static float target(const sv_voice *v, int i, int p, int second) {
     if (i > 0 && PH(i - 1)->f1) return target(v, i - 1, p, 1);
     return p == 0 ? 500.f : p == 1 ? 1450.f : 2500.f;
   }
+  if (EN && p == 1 && q->sym == 'N' && i > 0 && PH(i - 1)->f2 < 1500) return 1130;   /* ng after a back vowel: where the tongue was */
+  if (EN && p < 2 && q->sym == '&' && i + 1 < v->nseg && PH(i + 1)->flags & NAS) return p ? 1930 - 100 * second : 590 + 30 * second;   /* "ran": a closer vowel than in "rat" */
   if (second < 2 && q->flags & VOW && !(v->seg[i].flags & (PRIM | SEC)) && !PL) {   /* weak vowels move to the middle */
     static const float mid[] = {480, 1450, 2600};
     if (q->flags & SV_TRILL) { if (i + 1 < v->nseg && PH(i + 1)->flags & VOW) {} else if (p) f += (mid[p] - f) * LT_RED; else if (f > 600) f += (510 - f) * .3f; }   /* a long vowel of Lithuanian: the open ones close, the others keep their height and lose part of their colour (not the first half of ei) */
@@ -220,7 +232,8 @@ static int next_phrase(sv_voice *v) {
 static void frame(sv_voice *v) {
   const int en = EN, lt = LT, pl = PL;
   const float ms = 1000.f * SV_FRAME / SV_RATE_HZ;
-  const sv_ph *q = PH(v->iseg); int fl = v->seg[v->iseg].flags; float f[4], t = v->t;
+  const sv_ph *q = PH(v->iseg), *none = v->lang->sounds, *was = v->iseg ? PH(v->iseg - 1) : none, *next = v->iseg + 1 < v->nseg ? PH(v->iseg + 1) : none;   /* its neighbours; the first row is silence */
+  int begin = was == none, edge = next == none, fl = v->seg[v->iseg].flags; float f[4], t = v->t;
   float tap = 0; int isr = 0;
   if ((q->flags & (SV_TRILL | VOW)) == SV_TRILL) {       /* r is one tap of the tongue tip: in the middle before a vowel, else at once and a short vowel-like sound after it */
     int pv = v->iseg && PH(v->iseg - 1)->flags & VOW, nv = v->iseg + 1 < v->nseg && PH(v->iseg + 1)->flags & VOW;
@@ -231,9 +244,11 @@ static void frame(sv_voice *v) {
   for (int p = 0; p < 4; p++) {
     float x = v->fm[p];
     if (q->g1) x += (v->fz[p] - x) * ease((t / v->dur - .25f) / .55f);
-    if (t < v->tl) x = v->fa[p] + (x - v->fa[p]) * sinf(TWO_PI / 4 * t / v->tl);
-    float left = v->dur - t;
-    if (left < v->tr) { float w = 1 - sinf(TWO_PI / 4 * (left < 0 ? 0 : left) / v->tr); x += (v->fb[p] - x) * w; }
+    float tl = v->tl, tr = v->tr, left = v->dur - t;
+    if (en && p == 3) { if (tl > 6) tl = 6; if (tr > 6) tr = 6; }   /* the nose opens and shuts at once */
+    else if (en && !p && q->flags & VOW && !(next->flags & NAS)) tr *= .5f;   /* the jaw stays open longer than the tongue stays put */
+    if (t < tl) x = v->fa[p] + (x - v->fa[p]) * sinf(TWO_PI / 4 * t / tl);
+    if (left < tr) { float w = 1 - sinf(TWO_PI / 4 * (left < 0 ? 0 : left) / tr); x += (v->fb[p] - x) * w; }
     f[p] = x;
   }
   f[0] -= 130 * tap;
@@ -253,25 +268,30 @@ static void frame(sv_voice *v) {
   if (fl & SOFT) { ah *= en ? .6f : .4f; af *= en ? .8f : .6f; }      /* the release at the end of a phrase: softer than before a vowel, but heard */
   if (q->flags & STOP && q->flags & VOICED) av *= t < v->dur * .7f ? 1.f : .6f;
   if (q->sym == 'R') av *= .55f + .45f * cosf(TWO_PI * t / 38);
-  int edge = v->iseg + 1 >= v->nseg || !v->seg[v->iseg + 1].ph;      /* silence follows */
   /* ... and its voice swells over 70 ms (the speaker's takes 45 to 80 ms from 25 dB under the vowel to 6 dB under; ours took 6 to 20) */
-  if (en && q->sym == 'r' && (!v->iseg || !v->seg[v->iseg - 1].ph) && t + ms < 70) av *= (t + ms) * (t + ms) * (1 / 4900.f);
-  /* m n N before silence die away over their last 45 ms (the speaker's take 35 ms); ours were cut at full level, which is
-     what a stop does. The speaker's are also 8 dB weaker there than ours; that was tried and the recognizer then heard
-     b and d, because our hum has too little above 500 Hz to be told from the voice in a closure, so the level stays */
-  if (en && q->flags & NAS && edge && v->dur - t < 45) av *= (v->dur - t > 0 ? v->dur - t : 0) / 45;
+  if (en && q->sym == 'r' && begin && t + ms < 70) av *= (t + ms) * (t + ms) * (1 / 4900.f);
+  /* m n N before silence are 4 dB weaker and die away over their last 45 ms (the speaker's take 35 ms). That needs a hum with
+     something in it above 500 Hz (F1 470 in the table): with F1 at 300 a weak hum was a b or a d */
+  if (en && q->flags & NAS && edge) { av *= .65f; if (v->dur - t < 45) av *= (v->dur - t > 0 ? v->dur - t : 0) / 45; }
+  if (en && q->sym == 'Z' && was->sym == 'J') av *= .35f;   /* "jeep": the hiss of j has little voice */
   if (isr) { av *= expf(-LT_TAPD * tap) * (isr > 1 ? .87f : 1); v->av += (av - v->av) * .6f; }      /* faster than a vowel swells */
   if (pl && !v->iseg && q->flags & FRIC && t < 45) { av *= t / 45; af *= t / 45; }      /* a hiss opens a phrase softly, or ż and z turn into b and d */
   if (pl && q->sym == (char)SV_PL_R) { float a = (v->iseg && PH(v->iseg - 1)->flags & VOW ? 7 : 3) * (v->rate > 1 ? 1 / v->rate : 1); if (t > a && t < a + 12) av *= .22f; }      /* one tap of the tongue, 12 ms a fifth as loud and never silent, at once after an opening and 7 ms after a vowel; the level follows with its own inertia */
   if (v->iseg + 2 >= v->nseg && q->flags & VOW && v->dur - t < 60 && v->iseg + 1 >= v->nseg) av *= .25f + .75f * (v->dur - t > 0 ? v->dur - t : 0) / 60;
   if (q->flags & VOW) ah += v->breath * .06f;
-  float n1 = q->n1, m1 = q->m1;
+  float n1 = q->n1, m1 = q->m1, n2 = q->n2;
+  if (en && q->sym == 'Q' && v->iseg + 1 < v->nseg && target(v, v->iseg + 1, 2, 0) < 2000) { n2 = 2000; af *= .7f; }   /* t before r is lower and softer */
   if ((q->sym == 'K' || q->sym == 'G' || q->sym == 'x') && v->iseg + 1 < v->nseg) { /* before l r w the speaker's burst lies under their second formant ("glue": 500 to 1000 Hz), not over it as before a vowel */
-    int son = en && (PH(v->iseg + 1)->flags & (SON | VOW)) == SON;
+    int son = en && (next->flags & (SON | VOW)) == SON;
     n1 = target(v, v->iseg + 1, 1, 0) * (son ? .85f : 1.08f); if (n1 < (son ? 800 : 1100)) n1 = son ? 800 : 1100; if (n1 > 2800) n1 = 2800; }
   if (pl && q->flags & FRIC && t < 14 && v->iseg && PH(v->iseg - 1)->flags & STOP && n1 < 4000) n1 += (4000 - n1) * (1 - t / 14);   /* c, cz, ć open at the teeth: the hiss comes down from there */
-  if (q->af) { peak(&v->n[0], n1, m1); peak(&v->n[1], q->n2, q->m2); }
+  /* c č of Lithuanian: in quick speech the silence is cut off sharply and the hiss opens with a t, or they are heard as s š */
+  int ts = lt && v->iseg && PH(v->iseg - 1)->next == (uint8_t)q->sym && q->flags & FRIC; float hurry = lt ? hasty(v->rate) : 0;
+  if (ts && t < 10) { float u = (1 - t / 10) * hurry; af *= 1 + 1.6f * u; n1 += (3300 - n1) * u; m1 += (1200 - m1) * u; }
+  if (q->af) { peak(&v->n[0], n1, m1); peak(&v->n[1], n2, q->m2); }
   float na = af * 2.6f * sqrtf(600.f / (m1 > 1 ? m1 : 600)), nb = af * 2.6f * (float)q->a2 * .01f * sqrtf(600.f / (q->m2 ? q->m2 : 600)), nby = af * (float)q->by * .012f;
+  if (en && q->sym == 'T' && !begin && next->flags & VOW) {   /* th before a vowel sinks and comes back as the tongue lets go */
+    float u = t / v->dur, k = u < .75f ? 1 - .8f * u : 4 * u - 2.6f; na *= k; nb *= k; nby *= k; }
   if (en && q->flags & FRIC) {
     /* s z sh zh: the two noise peaks are added with opposite signs, as neighbouring branches of a parallel synthesizer are.
      * Between the peaks they then fill in instead of leaving a notch, and outside they cancel, so the band gets steep sides:
@@ -279,10 +299,11 @@ static void frame(sv_voice *v) {
      * (n1 > 2400 is the same test that picks the steeper noise slope for these four sounds below; f v th dh and the bursts are as before.) */
     if (q->n1 > 2400) nb = -nb;
     /* next to silence a fricative swells and dies away (a commercial synthesizer measured: s rises in 35 ms and falls in 50-70 ms);
-     * it used to start within 10 ms and to be cut off at full level at the end of a sentence. Here: 28 ms in, 40 ms out. */
-    int i = v->iseg; float left = v->dur - t, k = 1;
-    if ((i == 0 || v->seg[i - 1].ph == 0) && t + ms < 28) k = (t + ms) / 28;
-    if ((i + 1 >= v->nseg || v->seg[i + 1].ph == 0) && left < 40) k *= left > 6 ? (left - 6) / 34 : 0;   /* the gains lag two frames */
+     * it used to start within 10 ms and to be cut off at full level at the end of a sentence. Here: 28 ms in, 40 ms out.
+     * f and th after silence begin near nothing and swell up to the vowel all the way ("thick", "four"). */
+    float left = v->dur - t, k = 1;
+    if (begin) { k = (t + ms) / (q->flags & VOICED || q->n1 > 2400 ? 28 : v->dur); if (k > 1) k = 1; if (!(q->flags & VOICED) && q->n1 <= 2400) k *= k; }
+    if (edge && left < 40) k *= left > 6 ? (left - 6) / 34 : 0;   /* the gains lag two frames */
     na *= k; nb *= k; nby *= k; av *= k;
     /* z and zh before silence lose their voice on the way and hiss more, as the speaker's do (voice 17 dB lower than between
        vowels, hiss 3 dB higher); with full voice to the end and a weak hiss they were a d */
@@ -297,18 +318,20 @@ static void frame(sv_voice *v) {
   float want = v->f0 + v->f0step * t, to = v->f0seg[v->iseg] * (1 / 16.f);
   if (v->f0step > 0 ? want > to : want < to) want = to;     /* arrived early, see enter() */
   v->f0a += (want - v->f0a) * sm; v->f0b += (v->f0a - v->f0b) * sm;
-  float hz = v->pitch * powf(2.f, v->f0b * v->range / 12); if (hz < 75) hz = 75 - (75 - hz) * .35f;       /* lower than this a voice creaks */
+  float lively = v->range > 1 && v->f0b < 0 ? 1 + (v->range - 1) * .4f : v->range;       /* above 1 the rises grow, the falls only a little: the voice has no room below */
+  float hz = v->pitch * powf(2.f, v->f0b * lively / 12); if (hz < 75) hz = 75 - (75 - hz) * .35f;       /* lower than this a voice creaks */
   float inc = hz / SV_RATE_HZ, per = 1 / inc, oq = .58f + .12f * v->breath;
   float fast = q->flags & INNER && t < ms ? 1 : .45f;         /* bursts start at once */
+  if (ts && t < ms) fast = .45f + .55f * hurry;
   if (pl && q->flags & FRIC && t < ms && v->iseg && PH(v->iseg - 1)->flags & STOP) fast = .7f;      /* and so does the hiss of c, cz, ć */
-  float dav = (av - v->av) * .45f / SV_FRAME, dah = (ah - v->ah) * fast / SV_FRAME, dna = (na - v->na) * fast / SV_FRAME, dnb = (nb - v->nb) * fast / SV_FRAME, dby = (nby - v->nby) * fast / SV_FRAME;
+  float dav = (av - v->av) * (lt && q->flags & STOP && !(q->flags & VOICED) && q->next && v->lang->sounds[sv_find(v->lang, (char)q->next)].flags & FRIC ? .45f + .35f * hurry : .45f) / SV_FRAME, dah = (ah - v->ah) * fast / SV_FRAME, dna = (na - v->na) * fast / SV_FRAME, dnb = (nb - v->nb) * fast / SV_FRAME, dby = (nby - v->nby) * fast / SV_FRAME;
   /* tc: the pole after the source, a little brighter for the vowels of Lithuanian and Polish.
    * The four-sample edge below is 1 to 6 dB weaker from 2 to 5 kHz than a plain step; the negative values give that back
    * (voiced speech within .7 dB in every 500 Hz band, measured).
-   * English n has a duller source (.45): the fall above 1 kHz at the vowel's edge then equals the speaker's (11 dB in 8 ms;
-   * 7 without it, and "new" became "lure"). In m and N it doubled that fall ("sum" became "sub"), so they do not have it.
+   * English n and ng have a duller source (.45): their upper formants then lie where the speaker's do, and the fall above
+   * 1 kHz at the vowel's edge is the speaker's (11 dB in 8 ms; 7 without it, and "new" became "lure"). m has the vowels' source.
    * The murmur of Polish ń is a hum too: it goes dull over 20 ms and bright again from 20 ms before it opens. */
-  float tc = en ? (q->sym == 'n' ? .45f : -.18f) : q->flags & VOW ? -.37f : -.18f;
+  float tc = en ? (q->sym == 'n' || q->sym == 'N' ? .45f : -.18f) : q->flags & VOW ? -.37f : -.18f;
   if (pl && q->sym == (char)SV_PL_NI) { float w = t / 20, e = (v->dur - t) / 25 + .25f; if (e < w) w = e; tc += (PLT - tc) * (w > 1 ? 1 : w < 0 ? 0 : w); }
   else if (pl && v->iseg && PH(v->iseg - 1)->sym == (char)SV_PL_NI && t < 10) tc += (PLT - tc) * .25f * (1 - t / 10);
   const float sh = .3f; float vol = v->volume * 21500.f * (v->pitch > 105 ? sqrtf(105 / v->pitch) : 1);

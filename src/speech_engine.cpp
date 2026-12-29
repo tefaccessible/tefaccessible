@@ -23,7 +23,7 @@ void speechEngineSay(const char *text, const SpeechParameters &parameters, bool 
   sv_init(&voice, packs[parameters.language < SPEECH_LANGUAGE_COUNT ? parameters.language : SPEECH_LANG_ENGLISH]);   // nothing is left of a phrase that was cut off
   voice.rate = voiceRate(parameters.rate);
   voice.pitch *= powf(2.0f, (parameters.pitch - 50) / 62.5f);   // 50: its own 105 Hz; 0..100: 60..183 Hz
-  voice.range = parameters.range / 100.0f;
+  voice.range = parameters.range / 100.0f * 1.5f;                // 100 is lively, about 70 is how the voice was made
   sv_speak(&voice, text);
   int16_t samples[128];
   for (size_t n; (n = sv_render(&voice, samples, 128)) != 0;)
