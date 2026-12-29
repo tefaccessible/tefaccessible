@@ -10,7 +10,7 @@ Speech comes out of the **radio's own speaker**: no cables, no phone, no extra h
 the voice and plays it through the TEF6686's built-in wave generator.
 
 The synthesizer is our own, [smallvoice](lib/smallvoice). It replaces eSpeak NG in `3.0-test`, is still being improved,
-and speaks English for now; Polish and Lithuanian are being prepared.
+and speaks English, Polish and Lithuanian. The menus and the screen reader's own phrases come in the same three languages.
 
 The firmware selects the speech generator mode using the tuner identified at
 startup. TEF6687 uses an active generator for offset playback. TEF6686 keeps the
@@ -70,7 +70,7 @@ script source has the same partition layout.
 
 ## Accessibility features
 
-- **Voice**: our own small synthesizer, English for now; language, rate, pitch, inflection and volume, under **Screen reader → Voice**.
+- **Voice**: our own small synthesizer in English, Polish and Lithuanian; language, rate, pitch, inflection and volume, under **Screen reader → Voice**.
 - **Everything is spoken**: frequency, band, mode, bandwidth, step, stereo, signal, menus with
   "N of M" position and current value, buttons, the frequency keypad, the band picker and warnings.
 - **EiBi on AM**: after tuning, the stations on air on that frequency (name, language, target, time) are said
@@ -131,8 +131,7 @@ The `esp32_speech` flags:
 
 | Flag | Effect |
 |---|---|
-| `TEF_SPEECH` | the screen reader, our synthesizer (`lib/smallvoice`) and its settings |
-| `SPEECH_ENGLISH_ONLY` | English UI table only (`src/language_en.h`, made by `tools/make_language_en.py`) |
+| `TEF_SPEECH` | the screen reader, our synthesizer (`lib/smallvoice`) and its settings; menus in English, Polish and Lithuanian only (`src/language_speech.h`, made by `tools/make_language_speech.py`) |
 | `SPEECH_SINGLE_THEME` | one theme, no theme editor |
 | `SPEECH_NO_CJK_FONTS` | one 16 px font; the screen curtain keeps the display off |
 | `SPEECH_NO_GAMES`, `SPEECH_NO_SPLASH` | no games and no splash screen |

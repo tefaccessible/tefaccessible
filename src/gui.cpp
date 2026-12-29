@@ -3571,7 +3571,11 @@ static bool CueMenuValue(byte previousAudiofeedback) {
       break;
     case DISPLAYSETTINGS:
       switch (menuoption) {
+#ifdef TEF_SPEECH
+        case ITEM1: return CueMenuChoice(menuLanguageIndex(language), SPEECH_LANGUAGE_COUNT);
+#else
         case ITEM1: return CueMenuChoice(language, language_totalnumber);
+#endif
         case ITEM3: return CueMenuToggle(showmodulation);
         case ITEM4: return CueMenuChoice(screensaverset, sizeof(screensaverOptions) / sizeof(screensaverOptions[0]));
         case ITEM5: return CueMenuChoice(poweroptions, RADIO_POWER_MODE_CNT);
@@ -3965,6 +3969,9 @@ void MenuUpDown(bool dir) {
       case DISPLAYSETTINGS:
         switch (menuoption) {
           case ITEM1:
+#ifdef TEF_SPEECH
+            language = menuLanguageCodes[(menuLanguageIndex(language) + (dir ? 1 : SPEECH_LANGUAGE_COUNT - 1)) % SPEECH_LANGUAGE_COUNT];
+#else
             if (dir) {
               language ++;
               if (language == language_totalnumber) language = 0;
@@ -3972,6 +3979,7 @@ void MenuUpDown(bool dir) {
               language --;
               if (language > language_totalnumber) language = language_totalnumber - 1;
             }
+#endif
 
             UpdateFonts(0);
             SPK(OneBigLineSprite).drawString(textUI(0), 135, 0);
@@ -6272,7 +6280,7 @@ static byte SetupCurrentValue(byte page, byte item) {
 }
 static String SetupValueText(byte page, byte item, byte value) {
 #ifdef TEF_SPEECH
-  if (page == VOICESETTINGS && item == 0) return textUI(1022 + value);                       // English / Polish / Lietuviu
+  if (page == VOICESETTINGS && item == 0) return textUI(1022 + value);                       // English / Polish / Lithuanian
   if (page == VOICESETTINGS && item == 1) return String(speechRates[value]) + " WPM";
   if (page == VOICESETTINGS && (item == 2 || item == 3)) return String(value * 10);
   if (page == VOICESETTINGS && item == 4) return String(speechVolumes[value]) + "%";

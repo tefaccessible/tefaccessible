@@ -58,16 +58,15 @@ void speechSetRange(int value);
 int speechRange();
 void speechRestoreProsody();
 enum SpeechLanguage : byte {
-  SPEECH_LANG_ENGLISH, SPEECH_LANGUAGE_COUNT,     // speech build: English only
-  SPEECH_LANG_POLISH = SPEECH_LANGUAGE_COUNT,      // removed from this build: never selected
-  SPEECH_LANG_LITHUANIAN                           // removed from this build: never selected
+  SPEECH_LANG_ENGLISH, SPEECH_LANG_POLISH, SPEECH_LANG_LITHUANIAN, SPEECH_LANGUAGE_COUNT
 };
 
 // Menu language codes in EE_BYTE_LANGUAGE. English and Polish retain PE5PVB's codes.
-constexpr byte menuLanguageCodes[] = {0, 1, 0x4C};   // this build: English (0) only
+constexpr byte menuLanguageCodes[] = {0, 2, 0x4C};
 inline SpeechLanguage menuLanguageIndex(byte code) {
-  (void)code;
-  return SPEECH_LANG_ENGLISH;
+  if (code == menuLanguageCodes[SPEECH_LANG_POLISH]) return SPEECH_LANG_POLISH;
+  if (code == menuLanguageCodes[SPEECH_LANG_LITHUANIAN]) return SPEECH_LANG_LITHUANIAN;
+  return SPEECH_LANG_ENGLISH;                       // also for a language this build does not have
 }
 
 void speechSetLanguage(SpeechLanguage language);

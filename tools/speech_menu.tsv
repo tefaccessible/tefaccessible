@@ -1,0 +1,388 @@
+# number, English (as in src/language.h), Polish, Lithuanian; tab separated. Used by make_language_speech.py
+0	English	Polski	Lietuvių
+1	Rotary direction changed	Zmieniono kierunek obrotu	Rankenėlės kryptis pakeista
+2	Please release button	Zwolnij przycisk	Atleiskite mygtuką
+3	Screen flipped	Obrócono ekran	Ekranas apverstas
+4	Calibrate analog meter	Kalibracja miernika	Rodyklinio matuoklio kalibravimas
+5	USB mode	Tryb USB	USB režimas
+6	Encoder set to optical	Wybrano enkoder optyczny	Nustatytas optinis enkoderis
+7	Encoder set to standard	Wybrano enkoder zwykły	Nustatytas įprastas enkoderis
+8	FM/AM receiver	Odbiornik FM/AM	FM ir AM imtuvas
+9	Tuner: !None!	Tuner: !Brak!	Imtuvo modulis: !nerastas!
+10	Volume	Głośność	Garsumas
+11	Converter	Przesunięcie konwertera	Keitiklio dažnio poslinkis
+12	Low band edge	Dolna granica pasma	Apatinė ruožo riba
+13	High band edge	Górna granica pasma	Viršutinė ruožo riba
+14	FM RF Level offset	Korekta sygnału FM	FM signalo lygio pataisa
+15	Stereo threshold	Próg separacji stereo	Stereo atskyrimo slenkstis
+16	High Cut corner	Obcinanie sopranów od	Aukštųjų dažnių ribojimo dažnis
+17	Highcut threshold	Próg obcinania sopranów	Aukštųjų dažnių ribojimo slenkstis
+18	Low level threshold	Próg słabego sygnału	Silpno signalo slenkstis
+19	Brightness	Jasność ekranu	Ekrano ryškumas
+20	Set volume	Głośność	Garsumas
+21	Converter offset	Przesunięcie konwertera	Keitiklio dažnio poslinkis
+22	Low band edge	Dolna granica pasma	Apatinė ruožo riba
+23	High band edge	Górna granica pasma	Viršutinė ruožo riba
+24	Level offset	Korekta sygnału FM	FM signalo lygio pataisa
+25	Stereo separation threshold	Próg separacji stereo	Stereo atskyrimo slenkstis
+26	High cut corner frequency	Obcinanie sopranów od	Aukštųjų dažnių ribojimo dažnis
+27	High cut threshold	Próg obcinania sopranów	Aukštųjų dažnių ribojimo slenkstis
+28	Low level threshold	Próg słabego sygnału	Silpno signalo slenkstis
+29	Display brightness	Jasność ekranu	Ekrano ryškumas
+30	Off	Wyłączone	Išjungta
+31	On	Włączone	Įjungta
+32	PRESS MODE TO EXIT AND STORE	NACIŚNIJ MODE, ABY ZAPISAĆ I WYJŚĆ	MODE: IŠSAUGOTI IR IŠEITI
+33	PRESS BAND TO CLOSE	NACIŚNIJ BAND, ABY ZAMKNĄĆ	BAND: UŽDARYTI
+34	SCANNING...	SKANOWANIE...	IEŠKOMA...
+35	Tuner not detected	Nie wykryto tunera	Imtuvo modulis nerastas
+36	AM Antenna gain	Wzmocnienie anteny AM	AM antenos stiprinimas
+37	FM AGC	Próg AGC FM	FM AGC
+38	Show RDS errors	Pokaż błędy RDS	Rodyti RDS su klaidomis
+39	Language	Język	Kalba
+40	Choose language	Wybierz język	Pasirinkite kalbą
+41	PI locked CT sync	Czas RDS z wybranego PI	CT laikas tik iš pasirinkto PI
+42	Error! No RDS signal	Błąd! Brak sygnału RDS	Klaida! RDS signalo nėra
+43	Softmute FM	Łagodne wyciszanie FM	FM silpno signalo tildymas
+44	Softmute AM	Łagodne wyciszanie AM	AM silpno signalo tildymas
+45	Audio feedback	Sygnały dźwiękowe	Garsiniai signalai
+46	Region	Region	Regionas
+47	Europe	Europa	Europa
+48	USA	USA	JAV
+49	Show underscore in RDS	Pokaż podkreślenia RDS	Rodyti pabraukimo brūkšnius RDS
+50	PS only	Tylko w PS	Tik PS
+51	Wi-Fi active	Połączenie Wi-Fi	Wi-Fi įjungtas
+52	Configure Wi-Fi	Skonfiguruj Wi-Fi	Wi-Fi nustatymas
+53	Connect to: 	Połącz się z: 	Prisijunkite prie: 
+54	to configure Wi-Fi	aby skonfigurować Wi-Fi	kad nustatytumėte Wi-Fi
+55	Trying to connect Wi-Fi	Łączenie z Wi-Fi	Jungiamasi prie Wi-Fi
+56	FAILED!	NIE UDAŁO SIĘ!	NEPAVYKO!
+57	CONNECTED!	POŁĄCZONO!	PRISIJUNGTA!
+58	Stationlist client IP	IP klienta Stationlist	Stationlist kliento IP
+59	Show SW wavelength	Pokaż pasma metrowe	Rodyti SW bangos ilgį
+60	RDS filter	Filtrowanie RDS	RDS filtras
+61	Show PI errors	Pokaż błędy PI	Rodyti PI klaidas
+62	Use squelch	Używaj blokady szumów	Triukšmo slenkstis
+63	Audio level meter	Pokaż wskaźnik modulacji	Garso lygio indikatorius
+64	AM Noise blanker	Tłumienie zakłóceń AM	AM impulsinių trukdžių slopinimas
+65	FM Noise blanker	Tłumienie zakłóceń FM	FM impulsinių trukdžių slopinimas
+66	Defaults loaded	Przywrócono domyślne	Atkurti numatytieji nustatymai
+67	Audio output	Wyjście dźwięku	Garso išvestis
+68	Allow tuning without\ndeactivating screensaver	Strojenie bez\nbudzenia ekranu	Nežadinti ekrano\nderinant dažnį
+69	Invert display colors	Odwrócenie kolorów	Invertuoti ekrano spalvas
+70	System info	Informacje o systemie	Sistemos informacija
+71	Main code:	Główny kod:	Pagrindinis kodas:
+72	Contributors:	Współtwórcy:	Prisidėjo:
+73	Unknown	Nieznany	Nežinoma
+74	Screensaver options	Opcje wygaszania ekranu	Ekrano užsklandos režimas
+75	Auto Power off	Automatyczne wyłączanie	Automatinis išsijungimas
+76	Screen off	Wyłączenie ekranu	Ekranas išjungtas
+77	Theme	Motyw	Tema
+78	Skin	Skórka	Išvaizda
+79	Detected applications	Wykryte aplikacje	Aptiktos programos
+80	Min.	minut	min.
+81	Dynamic SPI speed	Dynamiczna prędkość SPI	Dinaminis SPI greitis
+82	Scan sensitivity	Czułość skanowania	Paieškos jautrumas
+83	NONE	Brak	Nėra
+84	Software version	Wersja oprogramowania	Programos versija
+85	Frequency font	Czcionka częstotliwości	Dažnio šriftas
+86	Auto	Automatycznie	Automatinis
+87	No AF available	Brak AF	AF duomenų nėra
+88	No EON available	Brak EON	EON duomenų nėra
+89	No RT+ available	Brak RT+	RT+ duomenų nėra
+90	FM default stepsize	Domyślny krok FM	Numatytasis FM žingsnis
+91	Screensaver	Wygaszanie ekranu	Ekrano užsklanda
+92	Sec	sekund	sek.
+93	Clock mode	Format zegara	Laikrodžio formatas
+94	1% brightness	Jasność 1%	Ryškumas 1%
+95	25% brightness	Jasność 25%	Ryškumas 25%
+96	50% brightness	Jasność 50%	Ryškumas 50%
+97	AM RF Level offset	Korekta sygnału AM	AM signalo lygio pataisa
+98	Signalmeter unit	Jednostka sygnału	Signalo lygio vienetas
+99	Use AF	Używaj AF	Naudoti AF
+100	Select FM Band	Wybór pasm FM	Naudojami FM ruožai
+101	Select AM Band	Wybór pasm AM	Naudojami AM ruožai
+102	LW	LW	LW
+103	MW	MW	MW
+104	SW	SW	SW
+105	FM	FM	FM
+106	OIRT	OIRT	OIRT
+107	Stop screen wake on tune	Strojenie bez budzenia ekranu	Nežadinti ekrano derinant dažnį
+108	Model selector	Model radia	Modelis
+109	Base	Podstawowy	Stacionarusis
+110	Portable	Przenośny	Nešiojamasis
+111	Portable touch	Przenośny dotykowy	Nešiojamasis su jutikliniu ekranu
+112	Title	Tytuł	Pavadinimas
+113	Album	Album	Albumas
+114	Track	Numer utworu	Takelis
+115	Artist	Wykonawca	Atlikėjas
+116	Composition	Utwór	Kūrinys
+117	Movement	Część utworu	Kūrinio dalis
+118	Conductor	Dyrygent	Dirigentas
+119	Composer	Kompozytor	Kompozitorius
+120	Band	Zespół	Grupė
+121	Comment	Komentarz	Komentaras
+122	Genre	Gatunek	Žanras
+123	News	Wiadomości	Žinios
+124	Local news	Wiadomości lokalne	Vietos žinios
+125	Stockmarket	Giełda	Biržos naujienos
+126	Sport	Sport	Sportas
+127	Lottery	Loteria	Loterija
+128	Horoscope	Horoskop	Horoskopas
+129	Daily Diversion	Rozrywka dnia	Dienos pramogos
+130	Health	Zdrowie	Sveikata
+131	Event	Wydarzenie	Renginys
+132	Scene	Imprezy	Scena
+133	Cinema	Kino	Kinas
+134	TV	Telewizja	TV
+135	Date/time	Data i godzina	Data ir laikas
+136	Weather	Pogoda	Orai
+137	Traffic	Informacje drogowe	Eismas
+138	Alarm	Alarm	Pavojaus pranešimas
+139	Advertisement	Reklama	Reklama
+140	Website	Strona internetowa	Interneto svetainė
+141	Other	Inne	Kita
+142	Short PS	Krótka nazwa stacji	Trumpasis PS
+143	Long PS	Długa nazwa stacji	Ilgasis PS
+144	Now	Teraz	Dabar
+145	Next	Następnie	Toliau
+146	Part	Część audycji	Laidos dalis
+147	Host	Prowadzący	Vedėjas
+148	Editor	Redakcja	Redaktorius
+149	Frequency	Częstotliwość	Dažnis
+150	Homepage	Strona domowa	Laidos svetainė
+151	Subchannel	Podkanał	Papildomas kanalas
+152	Hotline	Infolinia	Karštoji linija
+153	Studio phone	Telefon do studia	Studijos telefonas
+154	Phone	Telefon	Telefonas
+155	SMS studio	SMS do studia	Studijos SMS
+156	SMS	SMS	SMS
+157	Email hotline	E-mail infolinii	Karštosios linijos elektroninis paštas
+158	Email studio	E-mail do studia	Studijos elektroninis paštas
+159	Email	E-mail	Elektroninis paštas
+160	Chat	Czat	Pokalbiai
+161	Chat centre	Adres czatu	Pokalbių centras
+162	Vote question	Pytanie do głosowania	Balsavimo klausimas
+163	Vote centre	Adres do głosowania	Balsavimo centras
+164	Place	Miejsce	Vieta
+165	Appointment	Termin	Susitikimas
+166	Identifier	Identyfikator	Identifikatorius
+167	Purchase	Zakup	Pirkimas
+168	Get data	Pobierz dane	Gauti duomenis
+169	LW/MW default stepsize	Domyślny krok LW i MW	Numatytasis LW ir MW žingsnis
+170	Tangerine	Mandarynka	Mandarinas
+171	Ocean	Ocean	Vandenynas
+172	Indigo	Indygo	Indigo
+173	Battery options	Opcje baterii	Akumuliatoriaus rodmuo
+174	Show voltage	Pokaż napięcie	Įtampa
+175	Show percentage	Pokaż procenty	Procentai
+176	Show raw RT	Pokaż surowy RadioText	Rodyti neapdorotą RT
+177	Main settings	Ustawienia główne	Pagrindiniai nustatymai
+178	Audio settings	Ustawienia dźwięku	Garso nustatymai
+179	Display settings	Ustawienia wyświetlacza	Ekrano nustatymai
+180	RDS settings	Ustawienia RDS	RDS nustatymai
+181	FM settings	Ustawienia FM	FM nustatymai
+182	AM settings	Ustawienia AM	AM nustatymai
+183	Connectivity & clock	Łączność i zegar	Ryšys ir laikrodis
+184	PRESS MODE TO RETURN	NACIŚNIJ MODE, ABY WRÓCIĆ	MODE: GRĮŽTI
+185	CoChannel Detector	Wykrywanie zakłóceń w kanale	To paties kanalo trukdžių aptikimas
+186	CoChannel Detector\nsensitivity	Czułość na zakłócenia\nwspółkanałowe	To paties kanalo trukdžių\naptikimo jautrumas
+187	CoChannel Detector\nthreshold	Licznik zakłóceń\nwspółkanałowych	To paties kanalo trukdžių\naptikimo slenkstis
+188	CoChannel Detector\ncounter	Licznik zakłóceń\nwspółkanałowych	To paties kanalo trukdžių\naptikimo skaitiklis
+189	MAIN	GŁÓWNE	PAGRINDINIAI
+190	AUDIO	DŹWIĘK	GARSAS
+191	DISPLAY	WYŚWIETLACZ	EKRANAS
+192	RDS	RDS	RDS
+193	FM	FM	FM
+194	AM	AM	AM
+195	CONNECT	ŁĄCZNOŚĆ	RYŠYS
+196	DX MODE	TRYB DX	DX REŽIMAS
+197	AUTO MEM	AUTOZAPIS	STOČIŲ IŠSAUGOJIMAS
+198	AM AGC	Próg AGC AM	AM AGC
+199	FM deemphasis	Deemfaza FM	FM deemfazė
+200	Small	Małe	Mažomis
+201	Large	Duże	Didelėmis
+202	All	Wszystkie	Visi
+203	Fast PS	Szybkie PS	Greitasis PS
+204	Default	Domyślna	Numatytasis
+205	Mute screen on\nXDRGTK connection	Wyłączenie ekranu\nprzy XDRGTK	Išjungti ekraną\nprisijungus XDRGTK
+206	FMSI stereo\nimprovement	Ulepszone\nstereo FMSI	FMSI stereo\npagerinimas
+207	Function only available\non TEF6687/6689!	Funkcja działa tylko\nna TEF6687 i TEF6689!	Ši funkcija veikia tik\nsu TEF6687 ir TEF6689!
+208	Function not available\non selected skin!	Funkcja niedostępna\nw wybranej skórce!	Pasirinktoje išvaizdoje\nši funkcija neveikia!
+209	Begin scanning\nmemory channels	Początkowy kanał\nskanowania pamięci	Pirmasis paieškos\natminties kanalas
+210	Stop scanning\nmemory channels	Końcowy kanał\nskanowania pamięci	Paskutinis paieškos\natminties kanalas
+211	Wait time	Czas oczekiwania	Laukimo laikas
+212	Start DX scanning	Rozpocznij skanowanie DX	Pradėti DX paiešką
+213	FM DX Options	Opcje FM DX	FM DX nustatymai
+214	Abort! The start channel\nis marked as skipped.	Przerwano! Początkowy\nkanał jest pomijany.	Nutraukta! Pirmasis kanalas\npažymėtas kaip praleidžiamas.
+215	Auto sort AF	Sortowanie AF	Automatiškai rikiuoti AF
+216	Memory channels	Kanały pamięci	Atminties kanalai
+217	Exclude	Pomijane	Praleisti
+218	Only	Tylko one	Tik šie
+219	Auto cancel scan	Zatrzymanie skanowania	Automatinis paieškos stabdymas
+220	Correct PI	Poprawne PI	Teisingas PI
+221	Signal	Sygnał	Signalas
+222	Mute audio\nwhile scanning	Wyciszenie podczas\nskanowania	Nutildyti garsą\npaieškos metu
+223	VHF	VHF	VHF
+224	5 sec. bandbutton press	BAND przez 5 sekund	BAND laikymas 5 sekundes
+225	Power off	Wyłączenie radia	Išjungti radiją
+226	Screen off	Wyłączenie ekranu	Išjungti ekraną
+227	Disabled	Wyłączone	Be veiksmo
+228	None	Brak typu	Nenurodytas
+229	News	Wiadomości	Žinios
+230	Current Affairs	Aktualności	Aktualijos
+231	Information	Informacje	Informacija
+232	Sport	Sport	Sportas
+233	Education	Edukacja	Švietimas
+234	Drama	Słuchowisko	Drama
+235	Culture	Kultura	Kultūra
+236	Science	Nauka	Mokslas
+237	Varied	Rozmaitości	Įvairenybės
+238	Pop Music	Muzyka pop	Popmuzika
+239	Rock Music	Muzyka rockowa	Roko muzika
+240	Easy Listening	Muzyka lekka	Lengvoji muzika
+241	Light Classical	Lekka klasyka	Lengvoji klasika
+242	Serious Classical	Poważna klasyka	Rimtoji klasika
+243	Other Music	Inna muzyka	Kita muzika
+244	Weather	Pogoda	Orai
+245	Finance	Finanse	Finansai
+246	Children's Progs	Program dla dzieci	Vaikų laidos
+247	Social Affairs	Sprawy społeczne	Visuomenės reikalai
+248	Religion	Religia	Religija
+249	Phone-In	Telefony słuchaczy	Klausytojų skambučiai
+250	Travel	Podróże	Kelionės
+251	Leisure	Czas wolny	Laisvalaikis
+252	Jazz Music	Muzyka jazzowa	Džiazas
+253	Country Music	Muzyka country	Kantri muzika
+254	National Music	Muzyka krajowa	Nacionalinė muzika
+255	Oldies Music	Dawne przeboje	Senieji hitai
+256	Folk Music	Muzyka ludowa	Liaudies muzika
+257	Documentary	Dokument	Dokumentika
+258	Alarm Test	Test alarmu	Pavojaus signalo bandymas
+259	Alarm!!!	Alarm!!!	Pavojus!!!
+260	Initial	Na początku	Tik pradžioje
+261	Always	Zawsze	Visada
+262	Show clock	Pokaż zegar	Rodyti laikrodį
+263	Show long PS	Pokaż długie PS	Rodyti ilgąjį PS
+264	Start frequency	Częstotliwość początkowa	Pradinis dažnis
+265	Stop frequency	Częstotliwość końcowa	Galutinis dažnis
+266	Start memory channel	Początkowy kanał pamięci	Pirmasis atminties kanalas
+267	Stop memory channel	Końcowy kanał pamięci	Paskutinis atminties kanalas
+268	Only store with RDS	Zapisuj tylko z RDS	Išsaugoti tik stotis su RDS
+269	Start auto memory	Rozpocznij autozapis stacji	Pradėti stočių išsaugojimą
+270	Auto memory	Autozapis stacji	Automatinis stočių išsaugojimas
+271	Stationlist ID	Numer dla Stationlist	Stationlist ID
+272	Found	Znaleziono	Rasta
+273	Abort! Out of memorychannels	Przerwano! Brak wolnych kanałów pamięci	Nutraukta! Nebėra laisvų atminties kanalų
+274	Abort! User pressed button	Przerwano! Naciśnięto przycisk	Nutraukta! Paspaustas mygtukas
+275	Scan finished without errors	Skanowanie zakończone bez błędów	Paieška baigta be klaidų
+276	Clear memory channels	Wyczyść kanały pamięci	Išvalyti atminties kanalus
+277	cleared	wyczyszczone	išvalyta
+278	Prevent double PI	Pomijaj powtórzone PI	Vengti pasikartojančių PI
+279	Range	W zakresie	Intervale
+280	Full	W całej pamięci	Visur
+281	Wait time on\nsignal only	Oczekiwanie tylko\nprzy sygnale	Laukti tik\naptikus signalą
+282	Press highlighted corner	Naciśnij zaznaczony róg	Paspauskite pažymėtą kampą
+283	To calibrate touchscreen	Kalibracja ekranu dotykowego	Jutiklinio ekrano kalibravimas
+284	Hold BW button to\nstop DX scanner	Przytrzymaj BW, aby\nzatrzymać skaner DX	Laikykite BW mygtuką,\nkad sustotų DX paieška
+285	Select Bandwidth	Wybierz szerokość pasma	Pasirinkite juostos plotį
+286	Your logbook	Twój dziennik	Jūsų žurnalas
+287	Download logbook	Pobierz dziennik	Atsisiųsti žurnalą
+288	Logbook is empty	Dziennik jest pusty	Žurnalas tuščias
+289	Go to bottom	Przejdź na dół	Į puslapio apačią
+290	Entry added\nto the logbook	Dodano wpis\ndo dziennika	Įrašas pridėtas\nį žurnalą
+291	Error adding\nentry to the logbook	Błąd dodawania\nwpisu do dziennika	Nepavyko pridėti\nįrašo į žurnalą
+292	Clear logbook	Wyczyść dziennik	Išvalyti žurnalą
+293	Logbook cleared	Dziennik wyczyszczony	Žurnalas išvalytas
+294	Clear failed	Nie udało się wyczyścić	Išvalyti nepavyko
+295	Can't add entry!\nLogbook is full!	Nie można dodać wpisu!\nDziennik jest pełny!	Įrašo pridėti negalima!\nŽurnalas pilnas!
+296	Autologger	Zapisuj w dzienniku	Automatinis įrašymas į žurnalą
+297	Auto DST on NTP time	Uwzględniaj czas letni	Automatinis vasaros laikas su NTP
+298	Set NTP time offset	Strefa czasowa	NTP laiko poslinkis
+299	The logbook contains over 130 entries, which the viewer cannot process. Please download the CSV file to process it.	Dziennik zawiera ponad 130 wpisów i nie można go tu wyświetlić. Pobierz plik CSV, aby go otworzyć.	Žurnale yra daugiau kaip 130 įrašų, todėl čia jų parodyti negalima. Atsisiųskite CSV failą ir peržiūrėkite įrašus jame.
+300	Canada	Kanada	Kanada
+301	Connect this device to a WiFi network to enable remote features.	Połącz to urządzenie z siecią Wi-Fi, aby włączyć funkcje zdalne.	Prijunkite šį įrenginį prie Wi-Fi tinklo, kad veiktų nuotolinės funkcijos.
+302	Configure WiFi	Skonfiguruj Wi-Fi	Wi-Fi nustatymas
+303	Hidden network	Ukryta sieć	Paslėptas tinklas
+304	WiFi Network Name	Nazwa sieci Wi-Fi	Wi-Fi tinklo pavadinimas
+305	Enter SSID or tap a network above	Wpisz nazwę sieci (SSID) lub wybierz sieć powyżej	Įveskite SSID arba pasirinkite tinklą iš sąrašo
+306	Password	Hasło	Slaptažodis
+307	Enter password	Wpisz hasło	Įveskite slaptažodį
+308	Save and Connect	Zapisz i połącz	Išsaugoti ir prisijungti
+309	Scan again	Skanuj ponownie	Ieškoti iš naujo
+310	Connecting to	Łączenie z siecią	Jungiamasi prie
+311	Connected to	Połączono z siecią	Prisijungta prie
+312	You may now close this page.	Możesz teraz zamknąć tę stronę.	Dabar galite uždaryti šį puslapį.
+313	Could not connect to	Nie udało się połączyć z siecią	Nepavyko prisijungti prie
+314	Click here to try again	Kliknij tutaj, aby spróbować ponownie	Spustelėkite čia ir bandykite dar kartą
+315	Options	Opcje	Parinktys
+316	Select WiFi	Wybierz sieć Wi-Fi	Pasirinkite Wi-Fi tinklą
+317	No networks found. Refresh to scan again.	Nie znaleziono sieci. Odśwież stronę, aby skanować ponownie.	Tinklų nerasta. Atnaujinkite puslapį ir ieškokite iš naujo.
+318	Credentials Saved	Dane logowania zapisane	Prisijungimo duomenys išsaugoti
+319	Set XDRGTK password (max 8 characters)	Ustaw hasło XDRGTK (najwyżej 8 znaków)	XDRGTK slaptažodis (iki 8 simbolių)
+320	Set rabbitears.info live bandscan user ID	Ustaw identyfikator użytkownika rabbitears.info	rabbitears.info tiesioginės ruožo apžvalgos naudotojo ID
+321	Set rabbitears.info password	Ustaw hasło rabbitears.info	rabbitears.info slaptažodis
+322	ID	ID	ID
+323	DHCP	DHCP	DHCP
+324	IP address	Adres IP	IP adresas
+325	Subnet mask	Maska podsieci	Potinklio kaukė
+326	Gateway	Brama	Tinklo šliuzas
+327	Direct tuning	Bezpośrednie strojenie	Dažnio įvedimas
+328	Battery almost empty	Bateria prawie pusta	Akumuliatorius beveik išsikrovęs
+329	PRESS ANY BUTTON TO CLOSE	NACIŚNIJ DOWOLNY PRZYCISK	PASPAUSKITE BET KURĮ MYGTUKĄ
+330	Input settings	Ustawienia sterowania	Įvesties nustatymai
+331	Frequency keypad	Klawiatura częstotliwości	Dažnio klaviatūra
+332	INPUT	STEROWANIE	ĮVESTIS
+333	MODE: BACK	MODE: WSTECZ	MODE: ATGAL
+334	Device settings	Ustawienia urządzenia	Įrenginio nustatymai
+335	DEVICE	URZĄDZENIE	ĮRENGINYS
+336	Screen settings	Ustawienia ekranu	Ekrano nustatymai
+337	SCREEN	EKRAN	EKRANAS
+338	Reverse encoder	Odwrócenie pokrętła	Priešinga rankenėlės kryptis
+339	Optical encoder	Używaj enkodera optycznego	Optinis enkoderis
+340	Flip screen 180°	Obrót ekranu o 180 stopni	Apversti ekraną 180°
+341	Invert colors	Odwrócenie kolorów	Invertuoti ekrano spalvas
+342	Analog meter	Miernik analogowy	Rodyklinis matuoklis
+343	Factory reset	Ustawienia fabryczne	Atkurti gamyklinius nustatymus
+344	No	Nie	Ne
+345	Yes	Tak	Taip
+346	Start calibration?	Rozpocząć kalibrację?	Pradėti kalibravimą?
+347	Erase settings\nand presets?	Usunąć ustawienia\ni zapisane stacje?	Ištrinti nustatymus\nir atminties kanalus?
+348	Release all\ncontrols	Zwolnij wszystkie\nprzyciski	Atleiskite visus mygtukus\nir nelieskite ekrano
+349	Full scale	Pełna skala	Visa skalė
+350	ARS display	Wyświetlacz ARS	ARS ekranas
+351	On + morse	Włączone i Morse	Su Morzės kodu
+352	Download EiBi schedule	Pobierz rozkład EiBi	Atsisiųsti EiBi tvarkaraštį
+353	Downloading	Pobieranie	Atsisiunčiama
+354	Download failed	Pobieranie nieudane	Atsisiųsti nepavyko
+355	PI squelch	Wyciszanie przy innym PI	Triukšmo slenkstis pagal PI
+356	EON TA switch	Przełączanie na EON TA	Persijungti į EON eismo pranešimus
+357	Fixed	Stały próg	Fiksuotas
+358	Scanning spectrum	Skanowanie widma	Nuskaitomas spektras
+359	Free	Poza pasmem	Be ruožo
+360	Theme editor	Edytor motywów	Temų redagavimas
+361	Save	Zapisz	Išsaugoti
+362	Reset	Resetuj	Atkurti spalvas
+363	Base	Motyw bazowy	Pradinė tema
+364	New	Nowy	Nauja tema
+365	Edit	Edytuj	Redaguoti
+366	Delete	Usuń	Ištrinti
+367	General	Ogólne	Bendrosios
+368	Frequency	Częstotliwość	Dažnis
+369	Signal	Sygnał	Signalas
+370	Indicators	Wskaźniki	Indikatoriai
+371	Primary	Główny	Pagrindinė
+372	Secondary	Dodatkowy	Antrinė
+373	Frame	Ramka	Rėmelis
+374	Inactive	Nieaktywny	Neaktyvi
+375	Background	Tło	Fonas
+376	Active	Aktywny	Aktyvi
+377	High	Wysoki	Aukštas
+378	Low	Niski	Žemas
+379	Dropout	Zanik RDS	Dingus signalui
+380	Palette	Paleta	Paletė
+381	Discard	Odrzuć zmiany	Atmesti pakeitimus
+382	Empty	Puste	Tuščia
+383	Name	Nazwa	Pavadinimas
+384	method	metoda	metodas
+385	lists	list	sąrašai
+386	Games	Gry	Žaidimai

@@ -1,9 +1,9 @@
-/* The sounds. One character is one phoneme; language packs share this table.
+/* The sounds. One character is one phoneme.
  * Formants, lengths and transitions were fitted to a speaker of the CMU ARCTIC recordings (voice bdl);
  * sounds English does not have follow the published measurements of Klatt (1980). */
 #include "sv_internal.h"
 #define V VOW|VOICED|SON
-const sv_ph sv_phtab[] = {
+const sv_ph sv_en_sounds[58] = {
 /* sym flags        next strong weak  F1   F2   F3  glide to 1  2    3    b1  b2  b3   av  ah  af     n1    m1    n2    m2  a2  by  rank k1  k2  k3  tr */
  {' ', 0,                  0,  60,  60, 500,1450,2500,   0,   0,   0,  40,  45,  60,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,  35,  90,  90,  30},
  {'i', V,                  0, 145, 102, 316,2491,2896, 317,2401,2772,  28,  45,  80,  60,   0,   0,   0,   0,   0,   0,   0,   0,   2,  40,  47,  50,  62},
@@ -76,5 +76,3 @@ const sv_ph sv_phtab[] = {
  {'G', INNER,              0,  13,  13, 234,2079,2313,   0,   0,   0,  50,  60,  75,  44,   0,  48,2000, 350,4000, 900,  25,   2,  24,  37,  79,  80,  60},
  {'H', INNER,              0,  38,  38,   0,   0,   0,   0,   0,   0,  70,  50,  70,   0,  40,   0,   0,   0,   0,   0,   0,   0,   1,  35,  99,  99,  20},
 };
-const uint8_t sv_nph = sizeof sv_phtab / sizeof *sv_phtab;
-int sv_find(char c) { for (int i = 0; i < sv_nph; i++) if (sv_phtab[i].sym == c) return i; return -1; }

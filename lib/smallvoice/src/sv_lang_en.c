@@ -1,6 +1,6 @@
 /* English (American). The pronunciation data is in sv_en_data.c, made by tools/train_g2p.py. */
 #include <string.h>
-#include "smallvoice.h"
+#include "sv_internal.h"
 extern const uint8_t sv_en_words[], sv_en_trees[]; extern const uint16_t sv_en_words_at[]; extern const uint32_t sv_en_trees_at[]; extern const char *const sv_en_outs[];
 
 static char *add(char *o, const char *s) { size_t n = strlen(s); memcpy(o, s, n); o[n] = ' '; return o + n + 1; }
@@ -33,4 +33,5 @@ static const char *const asks[] = {"w!Vt", "w!At", "w!E", "w!2", "h!u", "h!4", "
    the words of its menu that are written like another word (the language Polish, to close), and OIRT, which is spelled */
 static const sv_pair fixes[] = {{"preset", "pr!is,Et"}, {"presets", "pr!is,Ets"}, {"treble", "tr!Eb@l"}, {"pebble", "p!Eb@l"}, {"loudness", "l!4dn@s"}, {"encoder", "Enk!6d3"}, {"attenuator", "@t!Enju,1t3"},
   {"polish", "p!6lIS"}, {"close", "kl!6z"}, {"decoder", "dIk!6d3"}, {"deemphasis", "di!Emf@s@s"}, {"oirt", "!6 !2 !Ar t!i"}, {"microseconds", "m!2kr6s,Ek@ndz"}, {"tangerine", "t,&nJ3r!in"}, {"horoscope", "h!Or6sk,6p"}, {"modulation", "m,OJul!1S@n"}, {"bass", "b!1s"}, {"aux", "!Oks"}, {"etc", "Ets!Et3@"}, {"xtra", "!Ekstr@"}, {"csv", "s!i !Es v!i"}, {"attenuation", "@t,Enju!1S@n"}, {"calibration", "k,&l@br!1S@n"}, {"zebras", "z!ibr@z"}, {0, 0}};
-const sv_lang sv_lang_en = {"en", sv_en_words, sv_en_words_at, sv_en_trees, sv_en_trees_at, sv_en_outs, 0, 0, letters, symbols, units, "point", "minus", number, finish, asks, 0, fixes};
+extern const sv_ph sv_en_sounds[58];
+const sv_lang sv_lang_en = {"en", sv_en_sounds, 58, sv_en_words, sv_en_words_at, sv_en_trees, sv_en_trees_at, sv_en_outs, 0, 0, letters, symbols, units, "point", "minus", number, finish, asks, 0, fixes, 0, 0, 0};

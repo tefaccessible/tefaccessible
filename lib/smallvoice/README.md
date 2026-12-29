@@ -1,8 +1,8 @@
 # smallvoice
 
 The TEFAccessible project's own small formant speech synthesizer, in C: 11025 Hz, one male voice, no heap, no files.
-Code and data take about 110 KB of flash; one `sv_voice` (3.3 KB) is all the state there is. English for now; Polish
-and Lithuanian are being prepared. It is work in progress and the sounds are still being corrected.
+English, Polish and Lithuanian, about 140 KB of flash for all three; one `sv_voice` (3.3 KB) is all the state there is.
+It is work in progress and the sounds are still being corrected.
 
 `src/smallvoice.h` shows the use. The screen reader is connected to it in `src/speech_engine.cpp` of the firmware.
 
@@ -33,5 +33,8 @@ and Lithuanian are being prepared. It is work in progress and the sounds are sti
   CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-- Sound measurements were made from the CMU ARCTIC databases, Carnegie Mellon University.
+- English sounds were measured from the CMU ARCTIC databases, Carnegie Mellon University.
+- Lithuanian sounds were measured from the LIEPA corpus, Vilnius University; Polish sounds from a LibriVox recording
+  (public domain). Only measured numbers are in the code, no recordings.
+- Spelling rules, numbers and stress of Polish and Lithuanian are our own, written by hand.
 - The cascade formant synthesizer follows the method published by D. H. Klatt (1980).

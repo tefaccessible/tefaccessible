@@ -1,6 +1,7 @@
 /* Text to phonemes: splits a phrase into words, numbers, symbols and letters. */
 #include <string.h>
 #include "sv_internal.h"
+int sv_find(const sv_lang *l, char c) { for (int i = 0; i < l->nsounds; i++) if (l->sounds[i].sym == c) return i; return -1; }
 #define AT(c) ((c) == '\'' ? 27 : (unsigned)((c) - 'a') < 26 ? (c) - 'a' : 26)   /* 26: not a letter */
 static int alpha(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
 static int upper(char c) { return c >= 'A' && c <= 'Z'; }
@@ -206,6 +207,7 @@ static int isif(const char *s) {
 }
 
 char sv_phonemes(const sv_lang *l, const char *text, uint16_t *at, char *out, size_t max) {
+  if (l->front) return l->front(l, text, at, out, max);      /* a pack with its own reader */
   sink k = {l, out, 0, max}; const char *s = text + *at; char end = 0; int afternum = 0; size_t n;
   if (!max) return 0;
   out[0] = 0;

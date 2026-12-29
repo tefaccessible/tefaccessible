@@ -5,7 +5,7 @@
 
 // The place of the speech synthesizer. The screen reader (speech.cpp) hands over one phrase at a time on its own task
 // on core 0 and plays what comes back through the tuner's wave generator. The synthesizer is our own, lib/smallvoice;
-// it speaks English for now, Polish and Lithuanian are being prepared.
+// it speaks English, Polish and Lithuanian.
 
 static const uint32_t SPEECH_SAMPLE_RATE = 11025;   // samples per second, mono, 16 bits
 
