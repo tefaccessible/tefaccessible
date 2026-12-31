@@ -58,7 +58,7 @@ using fs::FS;
 #include "src/splash.h"
 #include "src/audiocues.h"
 #include "src/speech.h"
-#include "src/speech_keys.h"
+#include "src/dp666_keypad.h"
 #ifdef TEF_SPEECH
 #include "src/settings_storage.h"
 #endif
@@ -673,9 +673,25 @@ static bool readBatteryVoltage(float &voltage, bool allowCached, bool &cached) {
 #ifdef TEF_SPEECH
 
 static bool speechToggledAtBoot = false;
-static uint16_t speechKeyRest = 0;                                                              // keypad lines at rest, for "a key is down" while speaking
 #define speechTuneDelay() ((uint32_t)(speechTuneDelayIdx == 0 ? 250 : speechTuneDelayIdx == 2 ? 900 : 450))
 #endif
+
+static DP666Keypad keypad;
+static bool DXReaderActive();
+static bool DirectFrequencyEntryActive();
+
+static bool readKeypadInputs(uint16_t &raw) {
+  Wire.beginTransmission(0x20);
+  Wire.write(0x00);
+  if (Wire.endTransmission() != 0) return false;
+  if (Wire.requestFrom(0x20, 2) != 2 || Wire.available() != 2) {
+    while (Wire.available()) Wire.read();
+    return false;
+  }
+  raw = static_cast<uint16_t>(Wire.read());
+  raw |= static_cast<uint16_t>(Wire.read()) << 8;
+  return true;
+}
 
 void setup() {
 #ifdef TEF_SPEECH
@@ -1144,17 +1160,11 @@ void setup() {
   Wire.write(0xFF);
   Wire.write(0xFF);
   keypadpresent = (Wire.endTransmission() == 0);
-#ifdef TEF_SPEECH
-  if (keypadpresent) readKeypadInputs(speechKeyRest);
-#endif
   if (keypadpresent) {
-    // Let the inputs settle, then discard one sample. The read also clears a pending INT.
+    // Learn the settled levels of the individual lines, also for speech abort.
     delay(50);
-    Wire.beginTransmission(0x20);
-    Wire.write(0x00);
-    Wire.endTransmission();
-    Wire.requestFrom(0x20, 2);
-    while (Wire.available()) Wire.read();
+    uint16_t raw;
+    if (readKeypadInputs(raw)) keypad.learnIdle(raw);
   }
 
   if (rx8010_init()) {
@@ -1221,7 +1231,7 @@ void setup() {
     uint16_t raw;
     const bool rd = readKeypadInputs(raw);
     speechBusResume();
-    return rd && ((raw ^ speechKeyRest) & 0x0FFF);
+    return rd && keypad.anyPressed(raw);
   };
   if (speechToggledAtBoot && !speechEnabled()) cueOnOff(false);
   String earlySpeech = speechTakeEarly();
@@ -1369,18 +1379,6 @@ void AttakyKeyEvents() {
 #endif
 
 #ifdef TEF_SPEECH
-static bool readKeypadInputs(uint16_t &raw) {
-  Wire.beginTransmission(0x20);
-  Wire.write(0x00);
-  if (Wire.endTransmission() != 0) return false;
-  if (Wire.requestFrom(0x20, 2) != 2 || Wire.available() != 2) {
-    while (Wire.available()) Wire.read();
-    return false;
-  }
-  raw = static_cast<uint16_t>(Wire.read());
-  raw |= static_cast<uint16_t>(Wire.read()) << 8;
-  return true;
-}
 // ===== TEFAccessible screen curtain =====
 
 // Screen reader "screen curtain": the panel sleeps (ILI9341 SLEEP IN: its oscillator and charge pumps stop), the
@@ -2854,54 +2852,45 @@ void loop() {
   if (ReadButton(EXT_IRQ) == LOW || (keypadpresent && millis() - keypadpolltimer >= 25)) {
     keypadpolltimer = millis();
     int num = GetNum();
-    if (num != -1 && keylock) {
+    if (num != DP666Keypad::None && keylock) {
       if (screensavertriggered) WakeToSleep(REVERSE); else KeyLockFlash();
-    } else if (num == 300) speechStop();
-    else if (num == 301) { if (speechEnabled()) { speechKeyHelp = !speechKeyHelp; speak(speechTr(speechKeyHelp ? "Key help on. Press a key to hear its function. Hold DX and ENTER together to exit." : "Key help off")); } }
-    else if (speechKeyHelp && num != -1) speechHelpKey(num);
-    else if (num == 127) NumpadBackspace();
-    else if (num != -1)
-    {
+    } else if (num == DP666Keypad::Backspace) {
+      if (freqkeypadtune) FreqInputBackspace();
+      else NumpadBackspace();
+    } else if (num != DP666Keypad::None) {
       if (screensavertriggered) WakeToSleep(REVERSE);
 #ifdef TEF_SPEECH
-      // Screen reader on the keypad: DX reads the screen, long presses are shortcuts.
-      const bool readerFree = !memorystore && !batteryWarningActive &&
-                              !BWtune && !freqkeypadtune && !freqBandPicker && !menu && !scandxmode;
-      if (readerFree && freq_in != 0 && tunemode != TUNE_MEM && (num == 13 || num == 213)) {
-        NumpadProcess(13);
-      } else if (readerFree && num == 13 && freq_in == 0 && !memorystore && tunemode != TUNE_MEM) {
-        speechReaderStep(-1);
-      } else if (num == 128) {
-        // Editing has priority over screen reading, regardless of TTS state.
-        if (freqkeypadtune) FreqInputBackspace();
-        else if (DirectFrequencyEntryActive()) NumpadBackspace();
-        else if (readerFree) speechReaderStep(1);
-      } else if (num == 126) {
-        if (readerFree) speechWhereAmI();                                   // long DX: band, frequency, mode, station, signal
-      } else if (num >= 201 && num <= 209) {
-        if (readerFree) {
-          speechRecallMemory(num - 200);                                    // long 1-9: memory 1-9
+      const bool readerFree = DXReaderActive();
+      if (num == DP666Keypad::Stop) speechStop();
+      else if (num == DP666Keypad::HelpToggle) {
+        if (speechEnabled()) {
+          speechKeyHelp = !speechKeyHelp;
+          speak(speechTr(speechKeyHelp ? "Key help on. Press a key to hear its function. Hold DX and ENTER together to exit." : "Key help off"));
         }
+      } else if (speechEnabled() && speechKeyHelp) speechHelpKey(num);
+      else if (num == DP666Keypad::Next) {
+        if (readerFree) speechReaderStep(1);
+      } else if (num == DP666Keypad::Summary) {
+        if (readerFree) speechWhereAmI();
+      } else if (num >= 201 && num <= 209) {
+        if (readerFree) speechRecallMemory(num - 200);
       } else if (num == 200) {
-        if (readerFree) speechSleepTimerStep();   // long 0: sleep timer
+        if (readerFree) speechSleepTimerStep();
       } else if (num == 213) {
-        if (speechEnabled()) speechRepeat();                                // long Enter: the last phrase again
+        if (readerFree) speechRepeat();
       } else if (num >= 200) {
-        // other long presses: nothing
-      } else if (!BWtune && !freqkeypadtune && !freqBandPicker && !menu && !advancedRDS && !rdsstatscreen && !afscreen)
-#else
-      if (!screenmute && !BWtune && !freqkeypadtune && !freqBandPicker && !menu && !advancedRDS && !rdsstatscreen && !afscreen)
+        // Other speech shortcuts do not become digits.
+      } else if (readerFree && num == 13 && tunemode != TUNE_MEM) {
+        speechReaderStep(-1);
+      } else
 #endif
-      {
+      if ((!screenmute || speechEnabled()) && !BWtune && !freqkeypadtune && !freqBandPicker && !menu && !advancedRDS && !rdsstatscreen && !afscreen)
         NumpadProcess(num);
-      } else if (freqkeypadtune) {
-        FreqInputNumber(num);
-      } else if (freqBandPicker && num >= 1 && num <= freqPickerCount) {
-        freqPickerSel = num - 1;  // digit picks the row directly
+      else if (freqkeypadtune) FreqInputNumber(num);
+      else if (freqBandPicker && num >= 1 && num <= freqPickerCount) {
+        freqPickerSel = num - 1;
         FreqPickerConfirm();
-      } else if (freqBandPicker && num == 13) {
-        FreqPickerConfirm();
-      }
+      } else if (freqBandPicker && num == 13) FreqPickerConfirm();
     }
   }
 
@@ -7766,182 +7755,36 @@ void Touch_IRQ_Handler() {
   touch_detect = true;
 }
 
-byte numval[16] = {
-  2, 3, 127, 5, 6, 0, 9, 13, 8, 7, 4, 1, 0, 0, 0, 0
-};
-
 static bool DirectFrequencyEntryActive() {
-  return freq_in > 0 && tunemode != TUNE_MEM && !scandxmode &&
-         !screensavertriggered && !batteryWarningActive &&
+  return freq_in > 0 && tunemode != TUNE_MEM && !memorystore && !scandxmode &&
+         (!screenmute || speechEnabled()) && !keylock && !screensavertriggered && !batteryWarningActive &&
          !BWtune && !freqkeypadtune && !freqBandPicker && !menu &&
          !advancedRDS && !rdsstatscreen && !afscreen;
 }
 
-#ifdef TEF_SPEECH
-int GetNum(void) {
-  static SpeechKeypadDecoder decoder;
-  static int pendingHelp = -1;
-  Wire.beginTransmission(0x20);
-  Wire.write(0x00);
-  if (Wire.endTransmission() != 0 || Wire.requestFrom(0x20, 2) != 2) {
-    while (Wire.available()) Wire.read();
-    return -1;
-  }
-  uint16_t raw = Wire.read();
-  raw |= uint16_t(Wire.read()) << 8;
-  int event = decoder.update(raw, millis());
-  if (!speechKeyHelp || event == 300 || event == 301) pendingHelp = -1;
-  if (speechKeyHelp && (event == 126 || (event >= 200 && event < 300))) {
-    pendingHelp = event; // Speak long-key help only after release, so the held key cannot abort it.
-    return -1;
-  }
-  if (pendingHelp >= 0 && decoder.released()) { event = pendingHelp; pendingHelp = -1; }
-  if (event >= 0) keypadtimer = millis(); // Timestamp delivered keys, including release-generated short presses.
-  return event == 127 ? 128 : event; // Short DX; the dispatcher chooses editing or screen reading.
-}
-#else
-// P2 is noisy on some sets. Keep it out of digit scanning and accept only a
-// debounced press/release while editing; a held key at boot cannot be a click.
-static bool DXBackspaceClick(bool down, bool enabled) {
-  static bool lastDown = true, stableDown = true, armed = false;
-  static unsigned long changedAt = 0;
-  const unsigned long now = millis();
-  if (!enabled) armed = false;
-  if (down != lastDown) {
-    lastDown = down;
-    changedAt = now;
-  }
-  if (now - changedAt < 20 || down == stableDown) return false;
-  stableDown = down;
-  if (down) {
-    armed = enabled;
-    return false;
-  }
-  const bool click = armed && enabled;
-  armed = false;
-  return click;
+static bool DXReaderActive() {
+  return speechEnabled() && freq_in == 0 && !keylock && !memorystore &&
+         !screensavertriggered && !batteryWarningActive &&
+         !BWtune && !freqkeypadtune && !freqBandPicker && !menu && !scandxmode;
 }
 
 int GetNum(void) {
-  // DP-666 keypad on a PCA9555: 12 keys on P0..P11. P2 (DX) is handled separately
-  // for backspace; P12..P15 are not connected and never count.
-  // Not every key line idles high: on some sets half of them idle low and go high
-  // while pressed. A key is therefore a line that differs from its rest level. The
-  // rest level is learned at the first read and corrected when a line stays away
-  // from it for a long time (a key held during boot).
-  const uint16_t usable = 0x0FFB;
-  static bool firstRead = true;
-  static uint16_t restLevel = 0;          // level of each pin with no key pressed
-  static uint16_t stuckMask = 0;          // pins ignored until back at rest
-  static uint16_t lastActive = 0;         // previous sample, for confirmation
-  static uint16_t confirmed = 0;          // last confirmed state, for edge detection
-  static unsigned long awaySince[16];     // when each pin left its rest level, 0 = at rest
-
-  Wire.beginTransmission(0x20);
-  Wire.write(0x00);
-  Wire.endTransmission();
-  Wire.requestFrom(0x20, 2);
-  if (Wire.available() != 2) {
-    while (Wire.available()) Wire.read();
-    return -1;
+  uint16_t raw;
+  if (!readKeypadInputs(raw)) {
+    keypad.cancelSample();
+    return DP666Keypad::None;
   }
-  uint16_t raw = Wire.read() & 0xFF;
-  raw |= (Wire.read() & 0xFF) << 8;
-
-  if (firstRead) {
-    firstRead = false;
-    restLevel = raw;
-    return -1;
-  }
-
-  unsigned long now = millis();
-  if (now == 0) now = 1;
-  uint16_t away = raw ^ restLevel;        // pins that differ from their rest level
-  for (byte b = 0; b < 16; b++) {
-    uint16_t bit = 1 << b;
-    if (away & bit) {
-      if (awaySince[b] == 0) awaySince[b] = now;
-      else if (now - awaySince[b] > 10000) {                 // this is the real rest level after all
-        restLevel ^= bit;
-        away &= ~bit;
-        awaySince[b] = 0;
-        stuckMask &= ~bit;
-      } else if (now - awaySince[b] > 2000) stuckMask |= bit; // held or stuck: stop counting it
-    } else {
-      awaySince[b] = 0;
-      stuckMask &= ~bit;                                      // back at rest: usable again
-    }
-  }
-  away &= ~stuckMask;
-
-  uint16_t active = away & usable;        // keys pressed right now
-#ifdef TEF_SPEECH
-  // Screen reader: the same debounced DX click also reads the screen (128) outside frequency entry, and DX
-  // held alone for 700 ms asks where am I (126); after a hold the release is no click.
-  static unsigned long dxDownAt = 0;
-  static bool dxLongSent = false;
-  const bool dxAlone = (away & 0x0004) && !active;
-  if (!dxAlone) dxDownAt = 0;
-  else if (!dxDownAt) { dxDownAt = now; dxLongSent = false; }
-  const bool dxLong = dxAlone && speechEnabled() && !dxLongSent && now - dxDownAt >= 700;
-  if (dxLong) dxLongSent = true;
-  const bool dxClick = DXBackspaceClick(away & 0x0004, (DirectFrequencyEntryActive() || speechEnabled()) && !active && !dxLongSent);
-#else
-  const bool dxClick = DXBackspaceClick(away & 0x0004, DirectFrequencyEntryActive() && !active);
-#endif
-
-  // Accept a state only when two consecutive samples agree (glitch filter, 25 ms poll).
-  if (active != lastActive) {
-    lastActive = active;
-    return -1;
-  }
-
-  // A key counts once, when its line becomes active. A second key pressed while the
-  // first is still down counts as well, so quick typing does not lose digits.
-#ifdef TEF_SPEECH
-  // A key held alone for 700 ms also sends 200 + its value once (long 0..9, long Enter = 213);
-  // the press itself has already counted, so quick typing stays as fast as before.
-  static unsigned long heldSince = 0;
-  static bool longSent = false;
-#endif
-  uint16_t newKeys = active & ~confirmed;
-  confirmed = active;
-  if (newKeys && !(newKeys & (newKeys - 1))) {              // exactly one new key
-    byte key = 0;
-    while (!(newKeys & (1 << key))) key++;
-    keypadtimer = now;
-#ifdef TEF_SPEECH
-    heldSince = now;
-    longSent = false;
-#endif
-    return numval[key];
-  }
-#ifdef TEF_SPEECH
-  if (!active) longSent = false;
-  else if (speechEnabled() && !longSent && !(active & (active - 1)) && now - heldSince >= 700) {
-    longSent = true;
-    byte key = 0;
-    while (!(active & (1 << key))) key++;
-    keypadtimer = now;
-    return 200 + numval[key];
-  }
-  if (dxLong) {
-    keypadtimer = now;
-    return 126;                                             // DX held: where am I
-  }
-  if (dxClick) {
-    keypadtimer = now;
-    return DirectFrequencyEntryActive() ? 127 : 128;        // 127 deletes a typed digit, 128 reads the screen
-  }
-#else
-  if (dxClick) {
-    keypadtimer = now;
-    return 127;
-  }
-#endif
-  return -1;
+  DP666Keypad::Context context = DP666Keypad::Context::Disabled;
+  if (speechEnabled() && speechKeyHelp) context = DP666Keypad::Context::Help;
+  else if (DirectFrequencyEntryActive() ||
+           (freqkeypadtune && !keylock && !screensavertriggered && !batteryWarningActive))
+    context = DP666Keypad::Context::Backspace;
+  else if (DXReaderActive()) context = DP666Keypad::Context::Reader;
+  const uint32_t now = millis();
+  int event = keypad.poll(raw, context, keylock, now);
+  if (event != DP666Keypad::None) keypadtimer = now;
+  return event;
 }
-#endif  // TEF_SPEECH
 
 void ShowNum(int val, int color, int colorSmooth) {
   LoadFrequencyFont();
