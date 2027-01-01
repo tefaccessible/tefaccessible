@@ -88,45 +88,8 @@ static void restoreBoxes() {
   shown = false;
 }
 
-#ifdef TEF_SPEECH
-// Decoded characters waiting for the voice; the oldest words go when it is full.
-static char speechBuf[128];
-static size_t speechLen = 0;
-static void speechKeep(char c) {
-  if (c == ' ' && (speechLen == 0 || speechBuf[speechLen - 1] == ' ')) return;
-  if (speechLen >= sizeof speechBuf - 1) {
-    const char *space = strchr(speechBuf, ' ');
-    const size_t cut = space ? size_t(space - speechBuf) + 1 : speechLen;
-    memmove(speechBuf, speechBuf + cut, speechLen - cut + 1);
-    speechLen -= cut;
-  }
-  speechBuf[speechLen++] = c;
-  speechBuf[speechLen] = 0;
-}
-size_t CWSpeechPending() { return speechLen; }
-void CWSpeechDrop() { speechLen = 0; speechBuf[0] = 0; }
-String CWSpeechTake(bool all) {
-  size_t cut = speechLen;
-  if (!all) {
-    const char *space = strrchr(speechBuf, ' ');
-    if (!space) return "";
-    cut = size_t(space - speechBuf) + 1;
-  }
-  String out;
-  out.reserve(cut);
-  for (size_t i = 0; i < cut; ++i) out += speechBuf[i];
-  memmove(speechBuf, speechBuf + cut, speechLen - cut + 1);
-  speechLen -= cut;
-  out.trim();
-  return out;
-}
-#endif
-
 // A word that does not fit goes to the next line, and at the bottom all lines move up
 static void add(char c) {
-#ifdef TEF_SPEECH
-  speechKeep(c);
-#endif
   size_t len = strlen(text[row]);
   if (c == ' ' && (len == 0 || text[row][len - 1] == ' ')) return;
   text[row][len] = c;
@@ -538,14 +501,27 @@ int CWSearch() {
   return bestHz + (count ? lroundf(turn / count) : 0);
 }
 
+static bool CWMainScreen() {
+  return !SpectrumCovers() && !menu && !BWtune && !freqkeypadtune && !freqBandPicker && !screenmute && !afscreen && !rdsstatscreen;
+}
+
+static bool CWShouldDecode(bool mainScreen) {
+  return TextShown() && mainScreen && !seek;
+}
+
+#ifdef TEF_SPEECH
+bool CWDecoderNeedsTuner() { return CWShouldDecode(CWMainScreen()); }
+bool CWDecoderSampling() { return sampling; }
+#endif
+
 void CWDecode() {
   static bool active = false;
   static byte mode = 0;
   static uint32_t done = 0;
   static unsigned long stepAt = 0, detailsAt = 0;
 
-  const bool mainScreen = !SpectrumCovers() && !menu && !BWtune && !freqkeypadtune && !freqBandPicker && !screenmute && !afscreen && !rdsstatscreen;
-  if (!TextShown() || !mainScreen || seek) {
+  const bool mainScreen = CWMainScreen();
+  if (!CWShouldDecode(mainScreen)) {
     sampling = false;
     if (samples && !sampler) {                                     // The task has gone: FM needs the memory for Wi-Fi and RDS2
       free(samples);

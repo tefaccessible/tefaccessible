@@ -256,7 +256,7 @@ byte amgain;
 byte HighCutLevel;
 byte HighCutOffset;
 #ifdef TEF_SPEECH
-byte items[14] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7, 10, 5, 4};  // SPEECH 10, VOICE 5, SPEECH DETAIL 4; Device count is set by BuildMenu().
+byte items[14] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7, 10, 5, 3};  // SPEECH 10, VOICE 5, SPEECH DETAIL 3; Device count is set by BuildMenu().
 #else
 byte items[11] = {10, 10, 8, 10, 10, 10, 10, 10, 10, 9, 7};  // the Device page count is set by BuildMenu()
 #endif
@@ -577,7 +577,6 @@ static void ShowTunerInfo() {
 bool speechAFJumped = false;
 bool speechKeyHelp = false, speechTrafficAnnouncements = false;
 bool speechCoChannelAnnouncements = false;
-bool speechDecodedAuto = true;
 bool speechBrief = false, speechSignalAfterTune = false, speechHourly = false;
 bool speechAutoRT = false;
 bool speechHints = false;
@@ -1702,7 +1701,6 @@ static void speechSleepTimerService() {
 
 // Screen reader settings: 0xA5 = on (brief for verbosity).
 void speechExtraLoad() {
-  speechDecodedAuto = EEPROM.readByte(EE_SPEECH_DECODED) != SPEECH_DIGITS_OFF;
   speechCoChannelAnnouncements = EEPROM.readByte(EE_SPEECH_CO_CHANNEL) == 0xA5; // New installs/upgrades default to silent.
   speechTrafficAnnouncements = EEPROM.readByte(EE_SPEECH_TRAFFIC) == 0xA5;
   speechBrief = EEPROM.readByte(EE_SPEECH_BRIEF) == 0xA5;
@@ -1716,7 +1714,6 @@ void speechExtraLoad() {
 }
 void speechExtraSave() {
   EEPROM.writeByte(EE_SPEECH_CO_CHANNEL, speechCoChannelAnnouncements ? 0xA5 : 0);
-  EEPROM.writeByte(EE_SPEECH_DECODED, speechDecodedAuto ? 0 : SPEECH_DIGITS_OFF);
   EEPROM.writeByte(EE_SPEECH_TRAFFIC, speechTrafficAnnouncements ? 0xA5 : 0);
   EEPROM.writeByte(EE_SPEECH_BRIEF, speechBrief ? 0xA5 : 0);
   EEPROM.writeByte(EE_SPEECH_HINTS, speechHints ? 0xA5 : 0);
@@ -1749,25 +1746,6 @@ static void speechHourlyService() {
   if (m != 0) lastHour = -1;
 }
 
-// CW, RTTY and PSK text is read as it comes, a word at a time, whenever the voice is free.
-// An unfinished word is read after 1.5 s without a new character.
-static void speechDecodedService() {
-  static uint32_t changedAt = 0;
-  static size_t lastLen = 0;
-  if (!speechDecodedAuto || !speechEnabled() || !TextShown() || menu || BWtune || freqkeypadtune || freqBandPicker ||
-      logoView || SpectrumCovers() || seek || scandxmode) {
-    CWSpeechDrop();
-    lastLen = 0;
-    return;
-  }
-  const size_t len = CWSpeechPending();
-  if (!len) { lastLen = 0; return; }
-  if (len != lastLen) { lastLen = len; changedAt = millis(); }
-  if (speechBusy()) return;
-  const String words = CWSpeechTake(millis() - changedAt >= 1500);
-  lastLen = CWSpeechPending();
-  if (words.length()) speak(words);
-}
 static void speechAutoRTService() {      // radio text read when it changes (and has held for 2 s)
   static String said, seen;
   static uint32_t seenAt = 0, lastTune = 0;
@@ -2271,7 +2249,6 @@ void loop() {
   if (!speechKeyHelp) speechAfterTuneService();
   if (!speechKeyHelp) speechHourlyService();
   if (!speechKeyHelp) speechAutoRTService();
-  if (!speechKeyHelp) speechDecodedService();
   speechWifiService();
   if (!speechKeyHelp) speechWatchView();
   if (!speechKeyHelp) speechReaderLive();
@@ -3582,9 +3559,9 @@ void ModeButtonPress() {
 #endif
             PSSprite.unloadFont();
             if (language == LANGUAGE_CHS) PSSprite.loadFont(FONT16_CHS); else PSSprite.loadFont(FONT16);
+            menu = true;
             BuildMenu();
             freq_in = 0;
-            menu = true;
             cueOpen();
           }
         }

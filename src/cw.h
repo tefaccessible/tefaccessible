@@ -9,9 +9,8 @@
 String CWDecodedText(); // Snapshot for the screen reader; decoder behavior is unchanged.
 String CWDecoderDetails(); // Read-only copy of the decoder status already shown on screen.
 #ifdef TEF_SPEECH
-size_t CWSpeechPending();                          // Decoded characters not read out yet
-void CWSpeechDrop();                               // Forget them
-String CWSpeechTake(bool all);                     // The finished words (all: the unfinished one too), removed
+bool CWDecoderNeedsTuner();                        // True even before the sampler starts.
+bool CWDecoderSampling();                          // May still be true just after leaving the decoding screen.
 #endif
 void CWDecode();                                   // Call from the loop, does nothing outside CW, RTTY and PSK31
 void CWInvalidate();                               // The main screen was rebuilt, draw the text again

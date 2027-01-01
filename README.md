@@ -83,7 +83,12 @@ script source has the same partition layout.
   says "Main screen" and the current state.
 - **Screen curtain** (on by default when speech is on): the display is put to sleep, the backlight is off and
   the display lines are stopped, which also removes the screen's interference on MW. Touch is ignored.
-- **Non-blocking**: RDS keeps decoding while the radio talks; speech is cut off as soon as you act.
+- **Speech interruption**: speech releases the tuner when you interrupt a phrase with the controls.
+- **CW, RTTY and PSK31**: decoding takes priority over speech, including automatic
+  and manual announcements. The voice stays silent while the decoder needs samples;
+  opening a menu or selector that pauses sampling allows speech again. Returning to
+  the decoding screen discards pending speech. Automatic reading of decoded text
+  is unavailable; a separate way to read a retained text snapshot is not yet implemented.
 
 ### Keys
 

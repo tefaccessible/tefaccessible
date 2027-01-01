@@ -3,7 +3,6 @@
 #ifdef TEF_SPEECH
 extern bool speechTrafficAnnouncements;
 extern bool speechCoChannelAnnouncements;
-extern bool speechDecodedAuto;
 extern bool speechBrief, speechHints, speechReadDigits, speechSignalAfterTune, speechHourly, speechAutoRT, screenDarkSet;
 extern byte speechTuneDelayIdx;
 extern void speechExtraSave();
@@ -6197,10 +6196,10 @@ int SetupMenuLabel(byte page, byte item) {
 #ifdef TEF_SPEECH
   static const int speechPage[] = {1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1026, 1027};
   static const int voicePage[] = {1009, 1010, 1011, 1012, 1013};
-  static const int detailPage[] = {1004, 1014, 1015, 1028};
+  static const int detailPage[] = {1004, 1014, 1015};
   if (page == SPEECHSETTINGS && item < 10) return speechPage[item];
   if (page == VOICESETTINGS && item < 5) return voicePage[item];
-  if (page == SPEECHDETAILSETTINGS && item < 4) return detailPage[item];
+  if (page == SPEECHDETAILSETTINGS && item < sizeof detailPage / sizeof detailPage[0]) return detailPage[item];
 #endif
   return 0;
 }
@@ -6232,7 +6231,6 @@ static byte SetupCurrentValue(byte page, byte item) {
       case 0: return speechBrief;
       case 1: return speechHints;
       case 2: return speechReadDigits;
-      case 3: return speechDecodedAuto;
     }
   }
 #endif
@@ -6545,7 +6543,6 @@ void AcceptSetupMenu() {
     if (menuitem == 0) speechBrief = setupValue;
     else if (menuitem == 1) speechHints = setupValue;
     else if (menuitem == 2) speechReadDigits = setupValue;
-    else if (menuitem == 3) speechDecodedAuto = setupValue;
     speechExtraSave();
   } else if (menupage == VOICESETTINGS) {
     switch (menuitem) {

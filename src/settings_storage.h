@@ -27,7 +27,7 @@ enum : int {
   EE_SPEECH_TRAFFIC,
   EE_LT_MIGRATION_VERSION,
   EE_SPEECH_CO_CHANNEL,           // Appended: one global voice switch, never a tuner setting.
-  EE_SPEECH_DECODED,              // Appended: read CW/RTTY/PSK text automatically (on unless 0xD6).
+  EE_SPEECH_DECODED,              // Reserved: former automatic decoded-text setting, keep EEPROM layout.
   EE_TEFA_SETTINGS_END
 };
 

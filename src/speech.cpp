@@ -31,6 +31,7 @@ const char *speechTr(const char *english) {
 #include "esp_heap_caps.h"
 #include "TEF668X.h"
 #include "Tuner_Interface.h"
+#include "cw.h"
 
 extern TEF6686 radio;
 
@@ -205,7 +206,7 @@ void speak(const String &text) {
   if (voiceReleased) return;
   if (!textQueue && enabled) { if (earlyText.length() < 200) earlyText += forSpeech(text) + ". "; return; }
   DBG("[speech] speak(\"%s\") enabled=%d queue=%d\n", text.c_str(), enabled, textQueue != nullptr);
-  if (!enabled || !textQueue) return;
+  if (!enabled || !textQueue || CWDecoderNeedsTuner()) return;
   String t = forSpeech(text);
   if (!t.length()) return;
   SpeechText item;
@@ -225,6 +226,8 @@ void speak(const String &text) {
 
 void speechSayNow(const String &text) {
   if (!enabled || !textQueue || voiceReleased) return;
+  // Waiting here cannot advance CWDecode() to its next iteration.
+  if (CWDecoderNeedsTuner() || CWDecoderSampling()) return;
   speak(text);
   const uint32_t id = wantId, t0 = millis();
   while (millis() - t0 < 6000 && wantId == id && !(renderedId == id && ringFill() == 0)) {
@@ -375,6 +378,20 @@ void speechBusResume() {
 // ---- playback on the loop core ----------------------------------------------------------------------------------
 void speechService() {
   if (!enabled || !textQueue || voiceReleased) return;
+  // Speech owns the tuner bus for the entire phrase. Never take it away from
+  // a decoder, including on the first loop after returning to its screen.
+  static bool decoderOwnsTuner = false;
+  if (CWDecoderNeedsTuner()) {
+    // Invalidate even a queue item already taken by the synth task but not
+    // yet marked busy. Also discard any late samples while decoding.
+    if (!decoderOwnsTuner || speechBusy()) speechStop();
+    decoderOwnsTuner = true;
+    return;
+  }
+  decoderOwnsTuner = false;
+  // An intentional UI transition can queue a label before CWDecode() has
+  // naturally stopped sampling. Let the loop do that before playing it.
+  if (CWDecoderSampling()) return;
   bool rendering = synthBusy && renderWanted();
   if (ringFill() == 0 && !rendering) return;
 
