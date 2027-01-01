@@ -251,6 +251,8 @@ extern bool modLevelForceRedraw;
 void BuildDisplay();
 void DrawModScale(bool active);
 void BuildBWSelector();
+void BWSelectorPositionCue();
+void BWSelectorSpeakFocus(bool opening);
 void MenuUpDown(bool dir);
 void DoMenu();
 void Infoboxprint(const char* input);

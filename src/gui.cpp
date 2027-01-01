@@ -3161,7 +3161,6 @@ void showFreqBandPicker() {
       case BAND_AIR:  label = "VHF " + AirFrequencyText(f) + " MHz"; break;
     }
     bool selected = (i == freqPickerSel);
-    SpeechCapture pickerspeak(selected && speechEnabled());
     tftPrint(ACENTER, label, 160, y + 8, selected ? PrimaryColor : ActiveColor, selected ? PrimaryColorSmooth : ActiveColorSmooth, 16);
   }
 
@@ -4896,11 +4895,14 @@ void showMenuOpenTouchButtons() {
 }
 
 static void ReadConfirmedMenuItem() {
+#ifdef TEF_SPEECH
+  if (!speechEnabled()) return;
   speechCaptureClear();
   SpeechCapture confirmation(true);
   if (IsSetupPage(menupage)) speechCaptureAdd(removeNewline(textUI(SetupMenuLabel(menupage, menuitem))) + ", " + SetupMenuValue(menupage, menuitem));
   else if (hardwaremodel == PORTABLE_TOUCH_ILI9341) ShowOneButton(menuitem, true);
   else ShowOneLine(menuoption, menuitem, true);
+#endif
 }
 
 void DoMenu() {
@@ -6038,6 +6040,7 @@ void DrawSquelchMode(TFT_eSprite &spr, int x, int y, uint8_t datum) {
     unittext = unitString[unit];
   }
 
+  speechCaptureAdd(text + unittext);  // the same value that the popup / menu row displays
   int total = spr.textWidth(text) + spr.textWidth(unittext);
   int left = x;
   if (datum == TC_DATUM) left = x - total / 2;
@@ -6097,38 +6100,6 @@ String removeNewline(String inputString) {
 
 // A button of the bandwidth selector. The picture is 70 x 30; a smaller button takes its four corners
 void drawButton(const char* text, int x, int y, int w, int h, bool active, bool selected, bool showUnderline) {
-#ifdef TEF_SPEECH
-  SpeechCapture speechButton(selected);   // the focused button is read: label, and "on" when it is the current one
-  if (selected) {
-    String said = text;
-    const bool toggle = said == "NR" || said == "REV" || said == "iMS" || said == "EQ";   // on / off switches: both states said
-    if (said == "NR") said = speechTr("Noise reduction");
-    else if (said == "REV") said = speechTr("Reverse");
-    else if (said == "Upper SB") said = speechTr("Upper sideband");
-    else if (said == "Lower SB") said = speechTr("Lower sideband");
-    else if (said == "Both SB") said = speechTr("Both sidebands");
-    else if (said == "AGC fast") said = speechTr("Automatic gain control, fast");
-    else if (said == "AGC slow") said = speechTr("Automatic gain control, slow");
-    else if (said == "Search") said = speechTr("Find and centre the decoder signal");
-    else if (said == "45/170") said = String("45.45") + speechTr(" baud, shift ") + "170" + speechTr(" hertz");
-    else if (said == "50/450") said = String("50") + speechTr(" baud, shift ") + "450" + speechTr(" hertz");
-    else if (said == "75/170") said = String("75") + speechTr(" baud, shift ") + "170" + speechTr(" hertz");
-    else if (said.endsWith(" Hz")) said = String(speechTr("Decoder tone, ")) + said.substring(0, said.length() - 3) + speechTr(" hertz");
-    else if (said.length() && said[0] >= '0' && said[0] <= '9') said = String(speechTr("Filter width, ")) + said + speechTr(" kilohertz");
-    else if (said == "Auto") said = speechTr("Automatic bandwidth");
-    else if (said == "AM") said = speechTr("A M");
-    else if (said == "SAM") said = speechTr("synchronous A M");
-    else if (said == "USB") said = speechTr("U S B");
-    else if (said == "LSB") said = speechTr("L S B");
-    else if (said == "NFM") said = speechTr("narrow F M");
-    else if (said == "WFM") said = speechTr("wide F M");
-    else if (said == "CW") said = speechTr("C W");
-    else if (said == "RTTY") said = speechTr("R T T Y");
-    else if (said == "PSK") said = "P S K 31";
-    speechCaptureAdd(active ? said + speechTr(", on") : toggle ? said + speechTr(", off") : said);
-  }
-  SpeechCapture speechButtonRest(false);   // the label drawn below is already said
-#endif
   const uint16_t outline = selected ? PrimaryColor : BackgroundColor;
   tft.drawRect(x - 2, y - 2, w + 4, h + 4, outline);
   tft.drawRect(x - 1, y - 1, w + 2, h + 2, outline);
@@ -6385,7 +6356,10 @@ static void CueSetupValue() {
   if (meterCalibrationActive) return;
   const byte count = SetupValueCount();
 #ifdef TEF_SPEECH
-  if (count == 2 && menupage != VOICESETTINGS) cueOnOff(setupValue); else cuePosition(setupValue, count);
+  // Full / Brief is a named choice, not an on/off switch.
+  if (count == 2 && menupage != VOICESETTINGS && !(menupage == SPEECHDETAILSETTINGS && menuitem == 0))
+    cueOnOff(setupValue);
+  else cuePosition(setupValue, count);
 #else
   if (count == 2) cueOnOff(setupValue); else cuePosition(setupValue, count);
 #endif

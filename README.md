@@ -101,6 +101,21 @@ script source has the same partition layout.
 
 The DP-666 keypad works with the screen off.
 
+### Selectors and audio feedback
+
+The bandwidth and frequency-band selectors announce the focused choice once per action.
+FM filter browsing previews the filter; AM rotary browsing retains the PE5PVB
+press-to-preview/confirm behavior. MODE restores the original bandwidth and settings
+when leaving without saving. iMS and EQ use the actual enabled/disabled state
+(zero means enabled). Audio feedback also identifies AM noise reduction, decoder
+reverse, AGC speed, CW pitch, SAM sideband and RTTY speed changes using the shared
+PE5PVB cues. The current band remains preselected for ambiguous direct frequency
+entries.
+
+The standard and speech builds share the same position, value and confirmation cues.
+The speech build adds the focused label and value without replaying visual redraws.
+Host regression checks: `python tools/tests/test_selectors_integration.py`.
+
 ### Screen reader settings
 
 *Main menu → Device settings → Screen reader*:

@@ -87,10 +87,17 @@ void doTouchEvent(uint16_t x, uint16_t y) {
         if (BWOption(sel)) {
           BWOptionChange(sel);
           if (!BWtune) return;                                                                    // Search closes the selector
-        } else if (BWSelectorModeAt(sel) != 255) BWSelectorDemod(BWSelectorModeAt(sel));
-        else if (band < BAND_GAP && (sel == BW_FM_IMS || sel == BW_FM_EQ)) BWSelectorToggle(sel == BW_FM_IMS);
-        else BWSelectorPreview();
+        } else if (BWSelectorModeAt(sel) != 255) {
+          BWSelectorDemod(BWSelectorModeAt(sel));
+          BWSelectorPositionCue();
+        } else if (band < BAND_GAP && (sel == BW_FM_IMS || sel == BW_FM_EQ)) BWSelectorToggle(sel == BW_FM_IMS);
+        else {
+          BWSelectorPreview();
+          BWSelectorPositionCue();
+        }
         showBWSelector();
+        drawBWButton(BWsettemp, true);
+        BWSelectorSpeakFocus(false);
       }
       return;
     }

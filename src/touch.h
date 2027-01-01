@@ -53,6 +53,9 @@ void doTouchEvent(uint16_t x, uint16_t y);
 
 extern void BuildDisplay();
 extern void BWSelectorOpen();
+extern void BWSelectorPositionCue();
+extern void BWSelectorSpeakFocus(bool opening);
+extern void drawBWButton(byte sel, bool selected);
 extern void BWSelectorPreview();
 extern void BWSelectorToggle(bool ims);
 extern void BWSelectorClose(bool save);

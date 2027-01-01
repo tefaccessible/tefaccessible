@@ -1606,8 +1606,12 @@ static void speechWatchEvents() {
     return;
   }
   if (menu || freqkeypadtune || freqBandPicker || logoView || SpectrumCovers()) { lastFine = finestep; lastAirSpacing = airstepsize; lastStep = stepsize; lastSquelch = Squelch; lastTA = radio.rds.hasTA; lastCo = coDetected; return; }
-  if (stepsize != lastStep || finestep != lastFine || airstepsize != lastAirSpacing) { lastFine = finestep; lastAirSpacing = airstepsize; lastStep = stepsize; speak(speechStepText()); }
-  if (Demod() != lastDemod && band != BAND_FM && band != BAND_OIRT) { lastDemod = Demod(); speak(speechDemodText()); }
+  if (BWtune) {  // selection changes (including the mode's step size) have their own focus speech
+    lastFine = finestep; lastAirSpacing = airstepsize; lastStep = stepsize; lastDemod = Demod();
+  } else {
+    if (stepsize != lastStep || finestep != lastFine || airstepsize != lastAirSpacing) { lastFine = finestep; lastAirSpacing = airstepsize; lastStep = stepsize; speak(speechStepText()); }
+    if (Demod() != lastDemod && band != BAND_FM && band != BAND_OIRT) { lastDemod = Demod(); speak(speechDemodText()); }
+  }
   if (StereoToggle != lastStereo && band < BAND_GAP) { lastStereo = StereoToggle; speak(StereoToggle ? "Stereo" : "Mono"); }
   if ((iMSset != lastIMS || EQset != lastEQ) && !BWtune) {     // in the selector the buttons speak for themselves
     lastIMS = iMSset; lastEQ = EQset;
@@ -1919,8 +1923,8 @@ static String speechClockText() {
 }
 
 
-static String speechDemodText() {
-  switch (Demod()) {
+static String speechDemodName(byte mode) {
+  switch (mode) {
     case DEMOD_USB:  return speechTr("U S B");
     case DEMOD_LSB:  return speechTr("L S B");
     case DEMOD_NFM:  return speechTr("narrow F M");
@@ -1932,6 +1936,7 @@ static String speechDemodText() {
     default:         return speechTr("A M");
   }
 }
+static String speechDemodText() { return speechDemodName(Demod()); }
 static String speechModeText() {
   static const char *const modes[] = {"Manual", "Auto", "Memory", "Broadcast band"};
   String t = tunemode < 4 ? speechTr(modes[tunemode]) : "";
@@ -3889,12 +3894,13 @@ void ButtonPress() {
         } else if (BWOption(BWsettemp)) {
           BWOptionChange(BWsettemp);
           if (BWtune) {                                                                        // Search closes the selector
-            SpeechCapture optionspeak(speechEnabled());                                        // speech build: the new state is read, "Noise reduction, off"
             drawBWButton(BWsettemp, true);
+            BWSelectorSpeakFocus(false);
           }
         } else if (band < BAND_GAP && (BWsettemp == BW_FM_IMS || BWsettemp == BW_FM_EQ)) {
           BWSelectorToggle(BWsettemp == BW_FM_IMS);
-          { SpeechCapture togglespeak(speechEnabled()); drawBWButton(BWsettemp, true); }   // "iMS, off"
+          drawBWButton(BWsettemp, true);
+          BWSelectorSpeakFocus(false);
         } else {
           BWSelectorPreview();
           BWSelectorClose(true);  // the filter under the cursor, or OK, confirms
@@ -5594,14 +5600,10 @@ void BWSelectorOpen() {
   BuildBWSelector();
   freq_in = 0;
   BWtune = true;
-#ifdef TEF_SPEECH
-  {                                             // "Bandwidth", then the filter under the cursor
-    SpeechCapture bwspeak(speechEnabled());
-    speechCaptureAdd(speechTr("Bandwidth"));
-    drawBWButton(BWsettemp, true);
-  }
-#endif
+  drawBWButton(BWsettemp, true);
   cueOpen();
+  BWSelectorPositionCue();
+  BWSelectorSpeakFocus(true);
 }
 
 void RetuneAM() {
@@ -5686,7 +5688,7 @@ byte BWOption(byte sel) {
     case DEMOD_PSK: list = psk; count = sizeof(psk); break;
   }
   if (!radio.hasToneFilter() && (Demod() == DEMOD_CW || Demod() == DEMOD_RTTY)) count = min(count, (byte)4);   // No search without the filter
-  return i < count ? list[i] : OPTION_NONE;
+  return i < count ? list[i] : byte(OPTION_NONE);
 }
 
 // A button that is there: the filters and modes, the settings and OK
@@ -5726,10 +5728,12 @@ void BWOptionChange(byte sel) {
     case OPTION_AGC:
       agcFast = !agcFast;
       radio.setSSBAGC(agcFast);
+      cuePosition(agcFast, 2);  // slow / fast
       break;
     case OPTION_PITCH:
       radio.cwPitch = radio.cwPitch >= 1000 ? 400 : radio.cwPitch + 100;
       RetuneAM();
+      cuePosition((radio.cwPitch - 400) / 100, 7);
       break;
     case OPTION_REVERSE:
       if (CWActive()) {
@@ -5738,18 +5742,22 @@ void BWOptionChange(byte sel) {
       } else {
         rttyReverse = !rttyReverse;
       }
+      cueOnOff(BWOptionActive(OPTION_REVERSE));
       break;
     case OPTION_NR:
       radio.nr = !radio.nr;
+      cueOnOff(radio.nr);
       break;
     case OPTION_SIDE:
       radio.samSide = (radio.samSide + 1) % 3;
       RetuneAM();
+      cuePosition(radio.samSide, 3);
       break;
     case OPTION_SPEED:
       rttyMode = (rttyMode + 1) % 3;
       radio.rttyShift = rttyShifts[rttyMode];
       RetuneAM();
+      cuePosition(rttyMode, 3);
       break;
     case OPTION_SEARCH:                                                                           // On the main screen, where the result shows
       BWSelectorClose(true);
@@ -5811,6 +5819,47 @@ void drawBWButton(byte sel, bool selected) {
   }
   if (filter) active = BWsetOpen == BWOfPosition(sel);
   drawButton(label, x, y, w, h, active, selected, sel != BWSelectorOK());
+}
+
+void BWSelectorSpeakFocus(bool opening) {
+#ifdef TEF_SPEECH
+  if (!speechEnabled() || !BWtune || !BWSlotUsed(BWsettemp)) return;
+  const byte sel = BWsettemp;
+  const byte option = BWOption(sel);
+  const byte mode = BWSelectorModeAt(sel);
+  String text;
+  if (option) {
+    switch (option) {
+      case OPTION_AGC: text = speechTr(agcFast ? "Automatic gain control, fast" : "Automatic gain control, slow"); break;
+      case OPTION_PITCH: text = String(speechTr("Decoder tone, ")) + String(radio.cwPitch) + speechTr(" hertz"); break;
+      case OPTION_REVERSE: text = String(speechTr("Reverse")) + speechTr(BWOptionActive(option) ? ", on" : ", off"); break;
+      case OPTION_NR: text = String(speechTr("Noise reduction")) + speechTr(radio.nr ? ", on" : ", off"); break;
+      case OPTION_SIDE: text = speechTr(radio.samSide == 1 ? "Upper sideband" : radio.samSide == 2 ? "Lower sideband" : "Both sidebands"); break;
+      case OPTION_SPEED:
+        text = String(rttyMode == 1 ? "50" : rttyMode == 2 ? "75" : "45.45") +
+               speechTr(" baud, shift ") + String(rttyShifts[rttyMode]) + speechTr(" hertz");
+        break;
+      case OPTION_SEARCH: text = speechTr("Find and centre the decoder signal"); break;
+    }
+  } else if (sel == BWSelectorOK()) {
+    text = speechTr("OK");
+  } else if (mode != 255) {
+    text = speechDemodName(mode);
+    if (mode == DEMOD_PSK) text += " 31";
+    if (mode == Demod()) text += speechTr(", selected");
+  } else if (band < BAND_GAP && (sel == BW_FM_IMS || sel == BW_FM_EQ)) {
+    const bool ims = sel == BW_FM_IMS;
+    text = String(ims ? "i M S" : "E Q") + speechTr((ims ? !iMSset : !EQset) ? ", on" : ", off");
+  } else {
+    const byte filter = BWOfPosition(sel);
+    if (band < BAND_GAP && sel == BW_FM_AUTO) text = speechTr("Automatic bandwidth");
+    else text = String(speechTr("Filter width, ")) + (band < BAND_GAP ? String(FMWidths[filter]) : String(BWLabelAM(filter))) + speechTr(" kilohertz");
+    if (filter == BWset) text += speechTr(", selected");
+  }
+  speak(opening ? String(speechTr("Bandwidth")) + ", " + text : text);
+#else
+  (void)opening;
+#endif
 }
 
 void BWSelectorPreview() {
@@ -5909,20 +5958,26 @@ void BWSelectorClose(bool save) {
   }
 }
 
-static void BWSelectorStep(bool up) {
-  rotary = 0;
-  byte old = BWsettemp, count = 0, index = 0;
-  const byte last = BWSelectorOK();
-  do BWsettemp = up ? BWsettemp % last + 1 : (BWsettemp + last - 2) % last + 1; while (!BWSlotUsed(BWsettemp));
-  for (byte i = 1; i <= last; i++) {
+void BWSelectorPositionCue() {
+  byte count = 0, index = 0;
+  if (!BWSlotUsed(BWsettemp)) return;
+  for (byte i = 1; i <= BWSelectorOK(); i++) {
     if (!BWSlotUsed(i)) continue;
     if (i == BWsettemp) index = count;
     count++;
   }
+  cuePosition(index, count);
+}
+
+static void BWSelectorStep(bool up) {
+  rotary = 0;
+  const byte old = BWsettemp, last = BWSelectorOK();
+  do BWsettemp = up ? BWsettemp % last + 1 : (BWsettemp + last - 2) % last + 1; while (!BWSlotUsed(BWsettemp));
   if (band < BAND_GAP) BWSelectorPreview();
   drawBWButton(old, false);
-  { SpeechCapture bwspeak(speechEnabled()); drawBWButton(BWsettemp, true); }
-  cuePosition(index, count);
+  drawBWButton(BWsettemp, true);
+  BWSelectorPositionCue();
+  BWSelectorSpeakFocus(false);
 }
 
 // Follow the same model-dependent direction as the regular menu and band picker.
@@ -7853,6 +7908,18 @@ void ApplyBandMatch(byte b, int freq) {
   RDSSpyReset();
 }
 
+// Speak only the focused row, after the official drawing and the position cue.
+static void SpeakFreqPickerFocus(bool opening) {
+#ifdef TEF_SPEECH
+  if (!speechEnabled() || !freqPickerCount || freqPickerSel >= freqPickerCount) return;
+  String text = speechBandMatchText(freqPickerBands[freqPickerSel], freqPickerFreqs[freqPickerSel]);
+  if (!speechBrief) text += ", " + String(freqPickerSel + 1) + speechTr(" of ") + String(freqPickerCount);
+  speak(opening ? String(speechTr("Choose band, ")) + text : text);
+#else
+  (void)opening;
+#endif
+}
+
 // Returns 0 = rejected, 1 = applied, 2 = band picker popup opened for an ambiguous entry.
 int TuneFreq(int temp) {
   aftest = true;
@@ -7885,8 +7952,9 @@ int TuneFreq(int temp) {
   }
   freqBandPicker = true;
   BuildFreqBandPicker();
-  speak(speechTr("Choose band, ") + speechBandMatchText(freqPickerBands[freqPickerSel], freqPickerFreqs[freqPickerSel]) +
-        ", " + String(freqPickerSel + 1) + speechTr(" of ") + String(count));
+  cueOpen();
+  cuePosition(freqPickerSel, count);
+  SpeakFreqPickerFocus(true);
   return 2;
 }
 
@@ -7937,11 +8005,12 @@ void FreqPickerMove(bool dir) {
 
   showFreqBandPicker();
   cuePosition(freqPickerSel, freqPickerCount);
-  speak(speechBandMatchText(freqPickerBands[freqPickerSel], freqPickerFreqs[freqPickerSel]));
+  SpeakFreqPickerFocus(false);
 }
 
 // Tunes the highlighted row and leaves the picker
 void FreqPickerConfirm() {
+  if (!freqPickerCount) { cueError(); return; }
   if (freqPickerSel >= freqPickerCount) freqPickerSel = 0;
   cueConfirm();
   ApplyBandMatch(freqPickerBands[freqPickerSel], freqPickerFreqs[freqPickerSel]);
@@ -7997,7 +8066,7 @@ void FreqInputBackspace() {
   tottimer = screensavertimer = millis();
   freq_in /= 10;
   showFreqInputStatus();
-  cueBack();
+  cueBackspace();
   speak(speechTr("Deleted, ") + speechFreqInputText());
 }
 
@@ -8041,12 +8110,12 @@ void FreqInputMove(bool dir) {
 
 // BAND button steps through the band buttons.
 void FreqInputCycleBand() {
-  cueValue(true);
   byte i = 0;
   while (i < FREQ_INPUT_BANDS && freqInputBands[i] != freqInputBand) i++;
   do i = (i + 1) % FREQ_INPUT_BANDS; while (!FreqInputControlVisible(i));
   freqInputBand = freqInputBands[i];
   showFreqInputStatus();
+  cuePosition(i, FREQ_INPUT_BANDS);
   speak(String(speechBandName(freqInputBand)) + ", " + speechFreqInputText());
 }
 
