@@ -95,6 +95,8 @@ script source has the same partition layout.
 | **long Enter** | repeat the last phrase |
 | **long 1-9** | recall memory 1-9 |
 | **long 0** | sleep timer: 15 / 30 / 60 / 90 minutes / off |
+| **MODE + BAND** (short) | switch speech on or off, without changing the key lock |
+| **MODE + BAND** (hold 1.5 s) | lock or unlock the front panel, without changing speech |
 | **knob** on the AF list / RDS statistics | go through the entries; knob press repeats |
 
 The DP-666 keypad works with the screen off.
@@ -124,8 +126,8 @@ The DP-666 keypad works with the screen off.
 ### v3.0.0 with speech (`3.0-test`)
 
 `pio run -e esp32_speech`. This environment extends the official `dp666` one; the official `esp32`, `dp666` and
-other environments are unchanged and build the official firmware byte for byte. All speech code sits behind
-`TEF_SPEECH`; with the flag off the original code is compiled.
+other environments are built without speech. Shared keypad and front-panel handling are used by both builds;
+with `TEF_SPEECH` off the short MODE + BAND chord has no speech action, and the long chord retains the key lock.
 
 The `esp32_speech` flags:
 

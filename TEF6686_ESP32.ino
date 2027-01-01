@@ -59,6 +59,7 @@ using fs::FS;
 #include "src/audiocues.h"
 #include "src/speech.h"
 #include "src/dp666_keypad.h"
+#include "src/mode_band_shortcut.h"
 #ifdef TEF_SPEECH
 #include "src/settings_storage.h"
 #endif
@@ -677,6 +678,18 @@ static bool speechToggledAtBoot = false;
 #endif
 
 static DP666Keypad keypad;
+static bool modeTap = false, bandTap = false;
+static uint32_t modeHeldMs = 0, bandHeldMs = 0;
+
+static uint8_t ReadModeBandButtons() {
+  return (ReadButton(MODEBUTTON) == LOW ? ModeBand::MODE : 0) |
+         (ReadButton(BANDBUTTON) == LOW ? ModeBand::BAND : 0);
+}
+
+static void ResetModeBandInput() {
+  modeTap = bandTap = false;
+  modeHeldMs = bandHeldMs = 0;
+}
 static bool DXReaderActive();
 static bool DirectFrequencyEntryActive();
 
@@ -1000,6 +1013,7 @@ void setup() {
     speechSaveSettings();
     speechToggledAtBoot = true;
     Infoboxprint(speechEnabled() ? speechTr("Speech on") : speechTr("Speech off"));
+    while (ReadModeBandButtons()) delay(10); // consume the boot chord once
   }
 #endif
   pinMode(BWBUTTON, INPUT);
@@ -1223,7 +1237,7 @@ void setup() {
 #ifdef TEF_SPEECH
   applyScreenDark();
   speechAbortCheck = [] {
-    if (keylock) return digitalRead(MODEBUTTON) == LOW && digitalRead(BANDBUTTON) == LOW;
+    if (keylock) return ReadModeBandButtons() == ModeBand::BOTH;
     if (rotary != 0 || digitalRead(ROTARY_BUTTON) == LOW || digitalRead(MODEBUTTON) == LOW ||
         digitalRead(BANDBUTTON) == LOW || digitalRead(BWBUTTON) == LOW) return true;
     if (!keypadpresent || digitalRead(EXT_IRQ) == HIGH) return false;
@@ -2135,31 +2149,6 @@ static void toggleSpeechShortcut() {
   if (speechEnabled()) speak(speechTr("Speech on"));
 }
 
-static bool modeBandDown() {
-  return digitalRead(MODEBUTTON) == LOW && digitalRead(BANDBUTTON) == LOW;
-}
-
-static bool handleModeBandShortcut() {          // (KeyLockToggle: prototype generated for the .ino)          // MODE + BAND anywhere: the v3.0.0 key lock, short = speech on / off
-  if (!modeBandDown()) return false;
-  uint32_t started = millis();
-  while (modeBandDown() && millis() - started < 1000) delay(5);
-  const bool toggle = millis() - started >= 1000;
-  while (ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW) delay(5);
-  if (toggle) { speechKeyHelp = false; toggleSpeechShortcut(); }
-  return true;
-}
-
-static bool waitForMenuModeBandShortcut(byte firstButton) {
-  const uint32_t started = millis();
-  // Menu handlers act immediately. Let the second button join a held press.
-  do {
-    if (handleModeBandShortcut()) return true;
-    delay(5);
-  } while (digitalRead(firstButton) == LOW && millis() - started < 250);
-  return false;
-}
-
-
 static String speechBandMatchText(byte b, int f) {     // a FindBandMatches result, as the voice says it
   if (b == BAND_FM || b == BAND_OIRT) {
     String dec = String(f % 100 + 100).substring(1);
@@ -2196,63 +2185,16 @@ static String speechFreqInputControl(byte focus) {
 
 // ===== end screen reader =====
 
-static bool speechBandTap = false, speechModeTap = false;
-static bool speechRotaryTap = false;
-static uint32_t speechRotaryHeldMs = 0;
 static bool speechPhysicalKeys() {
-  speechBandTap = speechModeTap = speechRotaryTap = false;
-  if (!speechKeyHelp && !menu && !BWtune && !freqkeypadtune && !freqBandPicker && ReadButton(ROTARY_BUTTON) == LOW) {
-    uint32_t started = millis();
-    while (ReadButton(ROTARY_BUTTON) == LOW && uint32_t(millis() - started) < 3000) delay(5);
-    speechRotaryHeldMs = uint32_t(millis() - started);
-    if (speechRotaryHeldMs >= 3000) {
-      keylock = !keylock;
-      while (ReadButton(ROTARY_BUTTON) == LOW) delay(5);
-      rotary = 0; rotarycounter = 0;
-      memorystore = false; ShowTuneMode();
-      cueOnOff(!keylock);
-      if (!screenmute) tftPrint(ACENTER, speechTr(keylock ? "Keys locked" : "Keys unlocked"), 160, 222, PrimaryColor, PrimaryColorSmooth, 16);
-      speak(speechTr(keylock ? "Keys locked" : "Keys unlocked"));
-      return true;
-    }
-    speechRotaryTap = !keylock;
-  }
-  if (keylock) { rotary = 0; rotarycounter = 0; return true; }
-  const bool bandDown = ReadButton(BANDBUTTON) == LOW;
-  const bool modeDown = ReadButton(MODEBUTTON) == LOW;
-  if (bandDown || modeDown) {
-    // Allow slightly staggered fingers; ordinary single-key actions keep their handlers.
-    uint32_t grace = millis();
-    while ((ReadButton(BANDBUTTON) == LOW || ReadButton(MODEBUTTON) == LOW) &&
-           !(ReadButton(BANDBUTTON) == LOW && ReadButton(MODEBUTTON) == LOW) && millis() - grace < 150) delay(5);
-    if (ReadButton(BANDBUTTON) == LOW && ReadButton(MODEBUTTON) == LOW) {
-      uint32_t started = millis();
-      while (ReadButton(BANDBUTTON) == LOW && ReadButton(MODEBUTTON) == LOW && millis() - started < 1000) delay(5);
-      bool toggle = millis() - started >= 1000;
-      while (ReadButton(BANDBUTTON) == LOW || ReadButton(MODEBUTTON) == LOW) delay(5);
-      if (toggle) {
-        speechKeyHelp = false;
-        speechStop();
-        if (speechEnabled()) { speechSayNow(speechTr("Speech off")); speechSetEnabled(false); }
-        else { speechSetEnabled(true); speak(speechTr("Speech on")); }
-        speechSaveEnabled();
-        applyScreenDark();
-      }
-      tottimer = screensavertimer = millis();
-      return true;
-    }
-  }
-  if (!speechKeyHelp) {
-    speechBandTap = bandDown && ReadButton(BANDBUTTON) != LOW;
-    speechModeTap = modeDown && ReadButton(MODEBUTTON) != LOW;
-    return false;
-  }
+  if (!speechEnabled() || !speechKeyHelp) return false;
+  const bool bandDown = ReadButton(BANDBUTTON) == LOW || bandTap;
+  const bool modeDown = ReadButton(MODEBUTTON) == LOW || modeTap;
   const char* text = nullptr;
   int pin = -1;
   if (bandDown) { pin = BANDBUTTON; text = "BAND: change band. Hold for RDS views on FM, or sleep on AM. BAND and BW together open metre bands on SW."; }
-  else if (modeDown) { pin = MODEBUTTON; text = "MODE: change tuning mode. Hold to open settings. In menus, go back."; }
+  else if (modeDown) { pin = MODEBUTTON; text = "MODE: change tuning mode. Hold to open settings. In menus, go back. Press MODE and BAND together to toggle speech. Hold both for one and a half seconds to lock or unlock the keys."; }
   else if (ReadButton(BWBUTTON) == LOW) { pin = BWBUTTON; text = "BW: bandwidth selection. Hold on FM to switch stereo or mono. BW and BAND together open metre bands on SW."; }
-  else if (ReadButton(ROTARY_BUTTON) == LOW) { pin = ROTARY_BUTTON; text = "Tuning knob: change step or confirm. Hold one second for station logging on FM or band mode on SW. Hold three seconds to lock or unlock controls."; }
+  else if (ReadButton(ROTARY_BUTTON) == LOW) { pin = ROTARY_BUTTON; text = "Tuning knob: change step or confirm. Hold one second for station logging on FM or band mode on SW."; }
   if (pin >= 0) {
     while (ReadButton(pin) == LOW) delay(5);
     speak(speechTr(text));
@@ -2274,14 +2216,40 @@ static void speechHelpKey(int key) {
 #else
 // Regular builds: no screen reader key handling; the keypad and buttons work as before.
 bool speechKeyHelp = false;
-static bool speechBandTap = false, speechModeTap = false, speechRotaryTap = false;
-static const uint32_t speechRotaryHeldMs = 0;
 static bool speechPhysicalKeys() { return false; }
 static void speechHelpKey(int) {}
 #endif  // TEF_SPEECH
 
+// Preserve a brief single tap during the chord grace period, and count the
+// grace time towards the existing one-second MODE/BAND actions.
+static bool PrepareModeBandInput() {
+  ResetModeBandInput();
+  const uint8_t first = ReadModeBandButtons();
+  if (!first) return false;
+  const uint32_t started = millis();
+  // BW + MODE and BW + BAND are the existing spectrum shortcuts.
+  const uint32_t grace = ReadButton(BWBUTTON) == LOW ? 0 : ModeBand::graceMs;
+  if (HandleModeBandShortcut(grace)) return true;
+  const uint32_t elapsed = millis() - started;
+  const uint8_t last = ReadModeBandButtons();
+  if (first & ModeBand::MODE) {
+    modeHeldMs = elapsed;
+    modeTap = !(last & ModeBand::MODE);
+  }
+  if (first & ModeBand::BAND) {
+    bandHeldMs = elapsed;
+    bandTap = !(last & ModeBand::BAND);
+  }
+  return false;
+}
+
 void loop() {
+  ResetModeBandInput();
+  // The spectrum and RDS logo have their own input loops and use the same
+  // chord handler there, so their pending single keys can be cancelled.
+  if (!spectrumvisible && !logoView && HandleModeBandShortcut(0)) return;
 #ifdef TEF_SPEECH
+  if (!speechEnabled()) speechKeyHelp = false;
   {                                                    // diagnostics on the serial port only
     static uint32_t heapLogAt = 0;
     if (millis() - heapLogAt > 5000) {
@@ -2329,7 +2297,6 @@ void loop() {
   }
 
 #ifdef TEF_SPEECH
-  handleModeBandShortcut();                 // MODE+BAND chord: short = speech on/off, long = key lock
   if (screenDarkNow || keylock) touch_detect = false;
 #endif
 
@@ -2715,8 +2682,9 @@ void loop() {
 
   LogoTick();
   if (SpectrumLoopEnd()) return;                                                                // The spectrum view handles its own keys
-  if (!speechPhysicalKeys()) {
-  if (keylock) KeyLockInput();                                                                  // Swallows every local input but MODE + BAND
+  if (keylock) {
+    KeyLockInput();                                                                            // The same chord is allowed while locked
+  } else if (!PrepareModeBandInput() && !speechPhysicalKeys()) {
   RotaryTune();
 
   if (rotary == -1 && !keylock && !RotaryTunes()) {
@@ -2753,7 +2721,7 @@ void loop() {
     }
   }
 
-  if (ReadButton(BANDBUTTON) == LOW || speechBandTap) {
+  if (ReadButton(BANDBUTTON) == LOW || bandTap) {
     tottimer = millis();
     if (batteryWarningActive) {
       BatteryWarningDismiss();
@@ -2772,7 +2740,7 @@ void loop() {
   }
   if (spectrumvisible) return;                                                                  // BAND + BW opened a view: BW is still held and belongs to it
 
-  if (ReadButton(ROTARY_BUTTON) == LOW || speechRotaryTap) {
+  if (ReadButton(ROTARY_BUTTON) == LOW) {
     tottimer = millis();
     if (batteryWarningActive) {
       BatteryWarningDismiss();
@@ -2788,7 +2756,7 @@ void loop() {
         FreqInputAction(freqKeyFocus);
         while (ReadButton(ROTARY_BUTTON) == LOW) delay(50);
       } else if (afscreen && !menu && !BWtune && !scandxmode) {
-        unsigned long counterold = millis() - (speechRotaryTap ? speechRotaryHeldMs : 0);                                                    // Short press tunes to the selection (discussion #425)
+        unsigned long counterold = millis();                                                    // Short press tunes to the selection (discussion #425)
         while (ReadButton(ROTARY_BUTTON) == LOW && millis() - counterold <= 1000);
         if (eonmapshown) EONMapClose(); else if (millis() - counterold < 1000) AFCursorTune(); else AFCursorHome();   // Long press returns to where we started
         while (ReadButton(ROTARY_BUTTON) == LOW) delay(50);
@@ -2802,7 +2770,7 @@ void loop() {
     }
   }
 
-  if (ReadButton(MODEBUTTON) == LOW || speechModeTap) {
+  if (ReadButton(MODEBUTTON) == LOW || modeTap) {
     tottimer = millis();
     if (freq_in != 0 && tunemode != TUNE_MEM && !menu && !BWtune && !freqkeypadtune && !freqBandPicker) {
       freq_in = 0; ShowFreq(0); cueBack(); speak(speechTr("Frequency entry cancelled"));
@@ -2844,7 +2812,7 @@ void loop() {
   }
 
   } // physical controls consumed by key lock or spoken help
-  speechRotaryTap = false;
+  ResetModeBandInput();
 
   // Read the keypad on interrupt, and poll every 25 ms as a safety net.
   // The PCA9555 releases INT by itself when the input returns to the last
@@ -3166,15 +3134,12 @@ void BANDBUTTONPress() {
       }
     } else {
       if (!usesquelch) radio.setUnMute();
-      unsigned long counterold = millis();
+      unsigned long counterold = millis() - bandHeldMs;
       unsigned long counter = millis();
       if (!BWtune && !freqkeypadtune && !freqBandPicker && !menu) {
         while (ReadButton(BANDBUTTON) == LOW && counter - counterold <= 1000) {
           counter = millis();
-          if (ReadButton(MODEBUTTON) == LOW) {                                                 // BAND + MODE: key lock (discussion #353)
-            KeyLockToggle();
-            return;
-          }
+          if (ReadButton(MODEBUTTON) == LOW && HandleModeBandShortcut(0)) return;               // The second key may join during a held BAND
           if (ReadButton(BWBUTTON) == LOW && (SpectrumSWGrid() || SpectrumMPXOpen())) return;   // BAND + BW: short wave metre band grid, or the MPX spectrum on FM
         }
 
@@ -3557,8 +3522,9 @@ void ModeButtonPress() {
   if (seek) radio.setUnMute();
   seek = false;
   if (scandxmode) {
-    unsigned long chord = millis();
+    unsigned long chord = millis() - modeHeldMs;
     while (ReadButton(MODEBUTTON) == LOW && millis() - chord < 500) {
+      if (HandleModeBandShortcut(0)) return;
       if (ReadButton(BWBUTTON) == LOW) {                                                       // MODE + BW: the spectrum plot of the scan
         SpectrumDXShow();
         return;
@@ -3591,15 +3557,12 @@ void ModeButtonPress() {
           drawIcon(249, 4, Speaker, 28, 24, GreyoutColor);
         }
         memorystore = false;
-        unsigned long counterold = millis();
+        unsigned long counterold = millis() - modeHeldMs;
         unsigned long counter = millis();
         while (ReadButton(MODEBUTTON) == LOW && counter - counterold <= 1000) {
           counter = millis();
           if (ReadButton(BWBUTTON) == LOW && SpectrumOpen()) return;                            // MODE + BW: spectrum view
-          if (ReadButton(BANDBUTTON) == LOW) {                                                 // MODE + BAND: key lock (discussion #353)
-            KeyLockToggle();
-            return;
-          }
+          if (ReadButton(BANDBUTTON) == LOW && HandleModeBandShortcut(0)) return;               // The second key may join during a held MODE
         }
 
         if (counter - counterold <= 1000) {
@@ -3834,7 +3797,7 @@ void ButtonPress() {
         }
       } else {
         if (!screenmute) drawIcon(249, 4, Speaker, 28, 24, GreyoutColor);
-        unsigned long counterold = millis() - (speechRotaryTap ? speechRotaryHeldMs : 0);
+        unsigned long counterold = millis();
         unsigned long counter = millis();
         while (ReadButton(ROTARY_BUTTON) == LOW && counter - counterold <= 1000) counter = millis();
 
@@ -4907,7 +4870,8 @@ void AFCursorHome() {
 // Key lock (discussion #353): MODE + BAND for 1.5 s. Local input only flashes the LOCK label and
 // the squelch potmeter is not read; remote control keeps working. Not stored: a restart unlocks.
 void ShowKeyLock(bool flash) {
-  if (screenmute || advancedRDS || afscreen || rdsstatscreen || menu || BWtune || freqkeypadtune || freqBandPicker) return;
+  if (screenmute || advancedRDS || afscreen || rdsstatscreen || menu || BWtune || freqkeypadtune || freqBandPicker ||
+      SpectrumControlsActive() || logoView || screensavertriggered || batteryWarningActive) return;
   int color = flash ? ActiveColor : SecondaryColor;
   tft.fillRect(2, 36, 40, 62, BackgroundColor);                                                 // Where MAN / AUTO / MEM sit
   tft.fillRoundRect(2, 58, 40, 18, 2, color);
@@ -4920,33 +4884,47 @@ void KeyLockFlash() {
   ShowKeyLock(false);
 }
 
-void KeyLockToggle() {
-  unsigned long start = millis();                                                               // Both must stay down for 1.5 s
-  while (ReadButton(MODEBUTTON) == LOW && ReadButton(BANDBUTTON) == LOW && millis() - start < 1500) delay(10);
-  if (millis() - start < 1500) {
-    while (ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW) delay(50);
-#ifdef TEF_SPEECH
-    toggleSpeechShortcut();                                                                     // short MODE + BAND: speech on / off
-    tottimer = screensavertimer = millis();
-    delay(100);
-#endif
-    return;
-  }
-  keylock = !keylock;
-  if (keylock) cueConfirm(); else cueBack();
-  memorystore = false;
-  ShowTuneMode();
-  while (ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW) delay(50);
-#ifdef TEF_SPEECH
+static void ClearLockedInputs() {
   rotary = 0;
+  rotaryclicks = 0;
   rotarycounter = 0;
+  touch_detect = firstTouchHandled = touchrepeat = false;
+  keypad.cancelSample(); // a key held across a lock transition must not be replayed
+}
+
+bool HandleModeBandShortcut(uint32_t grace) {
+  const ModeBand::Gesture gesture = ModeBand::capture(
+    ReadModeBandButtons, [] { return uint32_t(millis()); }, [](uint32_t ms) { delay(ms); }, grace,
+    [] {
+      // The lock changes at 1.5 s, and its cue tells the user to release.
+      keylock = !keylock;
+      memorystore = false;
+      speechKeyHelp = false;
+      ClearLockedInputs();
+      if (!screenmute && !advancedRDS && !afscreen && !rdsstatscreen && !menu && !BWtune &&
+          !freqkeypadtune && !freqBandPicker && !SpectrumControlsActive() && !logoView &&
+          !screensavertriggered && !batteryWarningActive) ShowTuneMode();
+      if (keylock) cueConfirm(); else cueBack();
+    });
+  if (gesture == ModeBand::Gesture::None) return false;
+  ResetModeBandInput();
+  if (gesture == ModeBand::Gesture::Long) {
+    while (ReadButton(BWBUTTON) == LOW || ReadButton(ROTARY_BUTTON) == LOW) delay(5);
+    ClearLockedInputs(); // discard controls operated before the buttons were released
+    speak(speechTr(keylock ? "Keys locked" : "Keys unlocked"));
+  }
+#ifdef TEF_SPEECH
+  else if (gesture == ModeBand::Gesture::Short) {
+    speechKeyHelp = false;
+    toggleSpeechShortcut();
+  }
 #endif
-  speak(speechTr(keylock ? "Keys locked" : "Keys unlocked"));
-  delay(100);
+  tottimer = screensavertimer = millis();
+  return true;
 }
 
 void KeyLockInput() {
-  bool button = ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW || ReadButton(BWBUTTON) == LOW || ReadButton(ROTARY_BUTTON) == LOW;
+  bool button = ReadModeBandButtons() || ReadButton(BWBUTTON) == LOW || ReadButton(ROTARY_BUTTON) == LOW;
   if (!button && rotary == 0) return;
   rotary = 0;
   tottimer = millis();
@@ -4955,18 +4933,15 @@ void KeyLockInput() {
   } else if (screensavertriggered) {
     WakeToSleep(REVERSE);
   } else {
-    unsigned long start = millis();
-    while ((ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW) && millis() - start < 1000) {
-      if (ReadButton(MODEBUTTON) == LOW && ReadButton(BANDBUTTON) == LOW) {
-        KeyLockToggle();
-        return;
-      }
-      delay(10);
-    }
+    // Keep PE5PVB's one-second grace while locked; the same handler can unlock
+    // or toggle speech, with the latter leaving the lock intact.
+    if (HandleModeBandShortcut(1000)) return;
     KeyLockFlash();
   }
-  while (ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW || ReadButton(BWBUTTON) == LOW || ReadButton(ROTARY_BUTTON) == LOW) delay(50);
-  rotary = 0;                                                                                   // Pulses that came in meanwhile
+  while (ReadModeBandButtons() || ReadButton(BWBUTTON) == LOW || ReadButton(ROTARY_BUTTON) == LOW) delay(50);
+  rotary = 0;
+  rotaryclicks = 0;
+  rotarycounter = 0;
 }
 
 void showAutoSquelch(bool mode) {

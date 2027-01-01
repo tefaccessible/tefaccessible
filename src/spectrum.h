@@ -17,6 +17,7 @@ bool SpectrumSWGrid();                                                          
 bool SpectrumLoop();                                                                            // Top of loop(): input and sweep; true when the rest of the loop must be skipped
 bool SpectrumLoopEnd();                                                                         // Before the key handling: housekeeping; true while the plot is visible
 void SpectrumTouch(uint16_t x, uint16_t y);                                                     // Touch on the main screen while the plot is visible
+bool SpectrumControlsActive();  // Spectrum or its blocking short-wave band grid
 bool SpectrumCovers();                                                                          // The plot hides the meters, so their routines must not draw
 void SpectrumDXStart();                                                                         // DX scan started: snapshot sweep, then the scan fills the plot
 void SpectrumDXShow();                                                                          // BW + MODE during a DX scan: bring the plot back on screen

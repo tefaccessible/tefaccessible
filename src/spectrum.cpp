@@ -4,6 +4,7 @@
 #include "pins.h"
 #include "audiocues.h"
 #include "speech.h"
+#include "mode_band_shortcut.h"
 
 // Spectrum view. The band is swept one point per loop pass: tune, wait for the tuner to settle,
 // read the level, draw the column. Audio stays muted while a sweep runs. The plot of 292 x 59
@@ -27,6 +28,8 @@
 // signal over the last 60 s against a sine of 19 kHz deviation (0 dBr).
 
 bool spectrumvisible;
+static bool swGridActive = false;
+bool SpectrumControlsActive() { return spectrumvisible || swGridActive; }
 
 #define PLOT_LEFT      26                                                                       // First column of the plot
 #define PLOT_COLUMNS   292
@@ -820,6 +823,7 @@ static bool TouchDown() {
 static void TouchWhileSweeping() {
   static bool finger;
   uint16_t x, y;
+  if (keylock) { finger = TouchDown(); return; }
   if (!TouchRead(x, y)) {
     finger = false;
     return;
@@ -842,7 +846,25 @@ static SpectrumKey Poll() {
     if (b) return KEY_NONE;
     ignoreKeys = false;
   }
-  if (b == 1) {                                                                                 // MODE acts at once, like leaving every other screen
+  if (keylock) {
+    KeyLockInput();
+    held = 0;
+    touchPlot = touchFreq = false;
+#ifdef TEF_SPEECH
+    spectrumSpeechPending = false;
+#endif
+    return KEY_NONE;
+  }
+  const uint32_t pressStarted = millis();
+  if ((b == 1 || b == 2) && HandleModeBandShortcut(held ? 0 : ModeBand::graceMs)) {
+    held = 0;                                                                                  // no release event from a chord
+    touchPlot = touchFreq = false;
+#ifdef TEF_SPEECH
+    spectrumSpeechPending = false;
+#endif
+    return KEY_NONE;
+  }
+  if (b == 1) {                                                                                 // MODE alone closes the view
     held = 0;
     WaitForRelease();
     return KEY_BACK;
@@ -858,7 +880,7 @@ static SpectrumKey Poll() {
   }
   if (b) {
     held = b;
-    heldSince = millis();
+    heldSince = pressStarted;
     return KEY_NONE;
   }
   if (rotary) {
@@ -886,6 +908,7 @@ static bool ChooseSW();
 // Returns false when the view closes.
 static bool Input() {
   SpectrumKey k = Poll();
+  if (keylock) return true;
   if (k == KEY_BACK) return false;
   if (k != KEY_NONE) touchPlot = touchFreq = false;
 
@@ -993,6 +1016,7 @@ static bool Input() {
 }
 
 void SpectrumTouch(uint16_t x, uint16_t y) {
+  if (keylock) return;
   screensavertimer = tottimer = millis();
   touchrepeat = false;
   if (y < 32) {                                                                                 // Top strip: leave, like MODE
@@ -1054,6 +1078,10 @@ static String SWBandSpeech(int index) {
 }
 #endif
 static bool ChooseSW() {
+  struct GridScope {
+    GridScope() { swGridActive = true; }
+    ~GridScope() { swGridActive = false; }
+  } gridScope;
 #ifdef TEF_SPEECH
   // Only the focused tile is spoken; drawing the complete grid must stay silent.
   SpeechCapture noGridCapture(false);
@@ -1080,6 +1108,14 @@ static bool ChooseSW() {
 #endif
     }
     SpectrumKey k = Poll();
+    if (keylock) {
+      finger = TouchDown();
+#ifdef TEF_SPEECH
+      if (!Buttons() && rotary == 0) speechService();
+#endif
+      delay(5);
+      continue;
+    }
     if (k != KEY_NONE) speechStop();
     if (k == KEY_BACK) return false;
     if (k == KEY_NEXT || k == KEY_BAND || k == KEY_HOLDBAND) index = (index + 1) % SW_BANDS;
@@ -1221,7 +1257,7 @@ void SpectrumDXSample() {
 bool SpectrumLoop() {
   if (!spectrumvisible) return false;
 #ifdef TEF_SPEECH
-  if (Buttons() || rotary) spectrumSpeechPending = true;
+  if (!keylock && (Buttons() || rotary)) spectrumSpeechPending = true;
 #endif
   if (screenmute) {                                                                             // Screen switched off during a sweep
     Hide();

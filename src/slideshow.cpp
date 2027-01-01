@@ -3,6 +3,7 @@
 #include "gui.h"
 #include "constants.h"
 #include "speech.h"
+#include "mode_band_shortcut.h"
 #include "pins.h"
 #include "icons.h"
 #include "rds2.h"
@@ -258,8 +259,11 @@ void LogoClose() {                                                              
 
 bool LogoLoop() {
   if (!logoView) return false;
+  if (keylock) { KeyLockInput(); return true; }
+  const bool modeBand = ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW;
+  if (modeBand && HandleModeBandShortcut(ModeBand::graceMs)) return true;
   const bool bw = ReadButton(BWBUTTON) == LOW;
-  const bool other = rotary || ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW || ReadButton(ROTARY_BUTTON) == LOW;
+  const bool other = rotary || modeBand || ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW || ReadButton(ROTARY_BUTTON) == LOW;
   if (!bw && !other) return true;
   while (ReadButton(BWBUTTON) == LOW || ReadButton(MODEBUTTON) == LOW || ReadButton(BANDBUTTON) == LOW || ReadButton(ROTARY_BUTTON) == LOW) delay(20);
   delay(50);
