@@ -12,8 +12,6 @@ typedef struct sv_ph {
   uint8_t rank, k1, k2, k3, tr;               /* who shapes a transition; share of the neighbour in %; ms */
 } sv_ph;
 int sv_find(const sv_lang *l, char sym);
-#define SV_TRILL 2                          /* flag: the tongue tip beats (r of Lithuanian) */
-#define SV_SOFT(c) ((char)((c) | 0x80))     /* the soft partner of a consonant of Lithuanian */
 void sv_word(const sv_lang *l, const char *w, char *out, size_t max);
 int sv_build(sv_voice *v, char end);
 /* sounds of the Polish pack; bytes above 127 so that they meet no ASCII symbol */

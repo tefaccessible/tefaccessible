@@ -5,7 +5,8 @@
  *   sv_speak(&v, "Hello.");
  *   while ((n = sv_render(&v, buf, 256))) play(buf, n);
  *
- * No heap, no files, no operating system. One sv_voice is all the state there is. */
+ * No heap, no files, no operating system. One sv_voice is all the state there is.
+ * Lithuanian has a synthesizer of its own, see lt_voice.h. */
 #ifndef SMALLVOICE_H
 #define SMALLVOICE_H
 #include <stdint.h>
@@ -43,15 +44,13 @@ typedef struct sv_lang {
   const char *const *asks;                              /* how words that open a question sound: these fall at the end */
   uint8_t stress;                                       /* unstressed words: 0 first full vowel, 1 last but one syllable */
   const sv_pair *fixes;                                 /* words said otherwise than the data has them, may be NULL */
-  /* a pack that reads by itself (Lithuanian, Polish): text to phonemes, in place of sv_text.c */
+  /* a pack that reads by itself (Polish): text to phonemes, in place of sv_text.c */
   char (*front)(const struct sv_lang *l, const char *text, uint16_t *at, char *out, size_t max);
   float (*length)(const struct sv_voice *v, int i, int n, int lastv, char end, float k);      /* length of sound i, may be NULL */
   uint8_t opts;                                         /* SV_OPT_..., 0 = English */
 } sv_lang;
-extern const sv_lang sv_lang_en, sv_lang_lt, sv_lang_pl;      /* one that is not named in the program is not linked */
-#define SV_OPT_LITHUANIAN 1
+extern const sv_lang sv_lang_en, sv_lang_pl;      /* one that is not named in the program is not linked */
 #define SV_OPT_POLISH 2
-#define SV_OPT_QUESTION_PEAK 4                          /* yes/no questions rise on the last stressed word, not at the very end */
 
 typedef struct { uint8_t ph, flags; uint16_t dur; } sv_seg;      /* dur in 1/8 ms */
 typedef struct { float b, c, a, y1, y2, db, dc, da; } sv_res;

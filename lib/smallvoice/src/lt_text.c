@@ -1,65 +1,78 @@
-/* Lithuanian: text to phonemes. Everything is rules; the only lists are the stressed words in sv_lt_data.c
- * (tools/lt_stress.txt) because Lithuanian stress is free and not written. See docs/LITHUANIAN.md.
- *
+/* Lithuanian writing to sounds: numbers, abbreviations, stress and tone, softness, voicing.
  * Inside this file a word is a string of one-byte letters: a-z, and A C E Y I S U W Z for ą č ę ė į š ų ū ž.
- * After a letter may stand a mark: 1 stress, 2 grave (short), 3 acute (falling), 4 tilde (rising); | keeps
- * two letters apart. The sounds are the rows at the end of sv_phonemes.c. */
+ * After a letter may stand a mark: 1 stress, 2 grave (short), 3 acute (falling), 4 tilde (rising); | keeps two letters apart. */
 #include <string.h>
-#include "sv_internal.h"
-#ifndef LT_P
-#define LT_P 1.f
-#define LT_B .92f
-#define LT_G 1.05f
-#define LT_K 1.f
-#define LT_FINAL 1.8f
-#define LT_D1 .8f
-#define LT_D2 .55f
-#endif
-extern const uint8_t sv_lt_words[], sv_lt_respell[];
-
-typedef struct { char *o; size_t n, max; int full; } sink;
-static int room(const sink *k) { return k->n + 44 < k->max; }
-static void put(sink *k, char c) { if (k->n + 1 < k->max) { k->o[k->n++] = c; k->o[k->n] = 0; } else k->full = 1; }
+#include "lt_internal.h"
+extern const uint8_t lt_words[], lt_ends[], lt_cases[];
+typedef struct { const char *text, *say; } sv_pair;
+typedef struct { lt_ph *o; int n, max, full; } sink;
+static int room(const sink *k) { return k->n + 24 < k->max; }
+static void put(sink *k, char c, int f) { if (k->n < k->max) { k->o[k->n].c = c; k->o[k->n++].f = (uint8_t)f; } else k->full = 1; }
 static int mark(char c) { return c >= '1' && c <= '4'; }
 static int vletter(char c) { return c && strchr("aAeEYiIyouUW", c) != 0; }
 static char after(const char *p) { while (mark(*p)) p++; return *p; }            /* the next letter */
 
-/* ---- one word to sounds ---- */
 typedef struct { char c; uint8_t f; } unit;
-enum { SOFT = 1, SEC = 2, LONG = 4, MIX = 8, FRONT = 16, STR = 32, IOT = 64, LEN = 128 };
-/* SEC: second half of ai au ei ui; MIX: the l m n r that closes a syllable; FRONT: a after a soft consonant;
- * IOT: softened by a written i; LEN: held longer */
+enum { FRONT = 16, IOT = 64 };      /* only while a word is read; see lt_internal.h for the rest */
+/* FRONT: a after a soft consonant; IOT: softened by a written i */
 static int isv(char c) { return c && strchr("aeiouYqw", c) != 0; }               /* q = ie, w = uo, Y = ė */
 
-/* endings that tell where the stress is, for words that are not in the list; < = the syllable before */
-static const char suffixes[] =
-  "Y3jim o3jim a4vim i2nim <ym i2m inin4k u3ot u3oj a3uj a3ut a4cij <ij <ik <or Y3j o3j y3b i2Sk i2ng u2m tu2v "
-  "i2kl u2k Y4l e4l y3t Y3t o3t i2nt i2n W3n y3n o4v a4v a4l a4n a4t e4t en4t an4t i2st i2zm o4n a3it au4sk "
-  "e4viC i3en ie4t W4r ";
-static int guess(const char *w, char *m) {                  /* writes w with a mark into m */
-  int len = (int)strlen(w), e = len;
-  if (len > 5 && !memcmp(w, "per", 3) && !vletter(w[3])) { strcpy(m, "pe3r"); strcpy(m + 4, w + 3); return 1; }
-  if (e > 2 && w[e - 1] == 's') { e--; if (e > 3 && w[e - 1] == 'm' && vletter(w[e - 2])) e--; }
-  while (e > 2 && vletter(w[e - 1])) e--;
-  if (e == len) return 0;
-  for (const char *p = suffixes; *p;) {
-    const char *q = strchr(p, ' '); int back = *p == '<', n = 0, at = -1; char l[8];
-    for (const char *s = p + back; s < q; s++) { if (mark(*s)) at = n; else l[n++] = *s; }
-    if (e > n && !memcmp(w + e - n, l, (size_t)n)) {
-      int pos = e - n + at; char t = back ? '1' : p[at + back];       /* the mark goes after w[pos - 1] */
-      if (!back && pos > 1 && (w[pos - 1] == 'i' || w[pos - 1] == 'u') && vletter(w[pos - 2])) { p = q + 1; continue; }   /* lauk-as is not l-a-ùk-as */
-      if (back) { pos = e - n; while (pos > 0 && !vletter(w[pos - 1])) pos--; if (!pos) return 0; }
-      memcpy(m, w, (size_t)pos); m[pos] = t; strcpy(m + pos + 1, w + pos); return 1;
+/* Where the stress is in a word that is not in the list: lt_ends is a tree over the letters from the end of the word
+ * backwards, learned from words with their stress (tools/lt_ends.py); the longest ending that has a mark decides.
+ * First come the 36 letters (^ = the start of the word), the frequent ones first. A node: how many letters of this order lie between
+ * it and the node before it, + 64 when a mark follows, + 128 when longer endings follow, closed by 255.
+ * A mark: 4 * syllables after the stressed one + tone (0 not known, 1 grave, 2 acute, 3 tilde).
+ * Three Huffman codes: the first node under another, the rest, the marks. Each: how many codes have 1..15 bits, the values in the
+ * order of their codes; after the three tables the bits. */
+typedef struct { const uint8_t *p; int bit; } bits;
+static int coded(bits *r, const uint8_t *t) {
+  int code = 0, first = 0; const uint8_t *v = t + 15;
+  for (;; t++) {
+    code |= *r->p >> r->bit & 1; if (!r->bit--) { r->bit = 7; r->p++; }
+    if (code - first < *t) return v[code - first];
+    v += *t; first = (first + *t) << 1; code <<= 1;
+  }
+}
+/* pér- has the stress in every verb and what is made of it: pérskaityti, pérjungimas (56 of 60 words in the corpus); perkù, perkū́nas, pernelýg have another per */
+static int per(const char *w) {
+  static const char other[] = "ka ku kW liu nel pus son spek ";
+  if (strncmp(w, "per", 3) || strlen(w) < 7 || vletter(w[3])) return 0;
+  for (const char *p = other; *p; p = strchr(p, ' ') + 1) if (!strncmp(w + 3, p, (size_t)(strchr(p, ' ') - p))) return 0;
+  return 1;
+}
+static int ending(const char *w) {
+  const uint8_t *t[3], *q = lt_ends + 36; int best = -1;
+  for (int j = 0; j < 3; j++) { t[j] = q; for (int i = 0; i < 15; i++) q += t[j][i]; q += 15; }
+  bits r = {q, 7};
+  for (int i = (int)strlen(w); i >= 0; i--) {
+    const uint8_t *l = memchr(lt_ends, i ? w[i - 1] : '^', 36);
+    for (int at = -1, k = 0;; k = 1) {
+      int b = coded(&r, t[k]), m; if (b == 255 || !l) return best;
+      m = b & 64 ? coded(&r, t[2]) : -1; at += (b & 63) + 1;
+      if (at >= l - lt_ends) { if (at > l - lt_ends) return best; if (m >= 0) best = m; if (!(b & 128)) return best; break; }
+      if (b & 128) for (int deep = 1, f = 0; deep;) { int x = coded(&r, t[f]); f = 1; if (x == 255) deep--; else { if (x & 64) coded(&r, t[2]); if (x & 128) deep++, f = 0; } }
     }
-    p = q + 1;
+  }
+  return best;
+}
+/* o is long in Lithuanian words and short in loans, where it has no stress too: progrãma, dokumeñtas. The pieces of words that
+ * show it, O = that o, ^ $ = the ends of the word (counted in the LIEPA corpus) */
+static const char loans[] = "^kOm ^kOn ^kOle ^kOr ^prO Olo Orm tOr Oz Op ^autO ^Or Ogr Oc pOl ^fO Oku Of ciOn Obi mOd Okr nOv ekOn rOl Oliu Oa olOg pOrt ^mOn Onier fOr pOe Oho dvO ^hO Otek Oman ^Ol dOn pazOn Omat ^bO Ont bOl geO sOl Ond Onal ";
+static int shorto(const char *w, const char *at) {
+  char b[48]; int n = 1, o = 0; b[0] = '^';
+  for (; *w && n < 44; w++) { if (w == at) o = n; if (!mark(*w) && *w != '|') b[n++] = *w; }
+  b[n] = '$'; b[n + 1] = 0;
+  for (const char *p = loans; *p; p = strchr(p, ' ') + 1) {
+    int i = 0; while (p[i] != 'O') i++;
+    if (i > o) continue;
+    const char *q = p, *x = b + o - i; while (*q != ' ' && *x == (*q == 'O' ? 'o' : *q)) q++, x++;
+    if (*q == ' ') return 1;
   }
   return 0;
 }
-
 static void sounds(sink *k, const char *w, int weak) {
-  unit u[44]; int n = 0, si = -1, tone = 0, brk = 0; char pend = 0, m[48];
-  const char *p = w; while (*p && !mark(*p)) p++;
-  if (!*p && !weak && strlen(w) < 40 && guess(w, m)) w = m;
+  unit u[44]; int n = 0, si = -1, tone = 0, brk = 0; char pend = 0;
+  const char *p;
   /* pa-imti, nu-imti, ne-išjungti: the vowel of a prefix does not join the i of the root */
   static const char prefixes[] = "pa nu su ne be te pra ";
   const char *cut = 0;
@@ -91,7 +104,7 @@ static void sounds(sink *k, const char *w, int weak) {
                (((pr->c == 'a' || pr->c == 'e') && !(pr->f & LONG)) || pr->c == 'o' || (pr->c == 'u' && c == 'i' && !(pr->f & LONG)))) f = SEC;
       else {
         if (c == 'A') { c = 'a'; f = LONG; } else if (c == 'E') { c = 'e'; f = LONG; } else if (c == 'Y') f = LONG;
-        else if (c == 'I' || c == 'y') { c = 'i'; f = LONG; } else if (c == 'o') f = LONG;
+        else if (c == 'I' || c == 'y') { c = 'i'; f = LONG; } else if (c == 'o') f = mark(p[1]) || !shorto(w, p) ? LONG : 0;
         else if (c == 'U' || c == 'W') { c = 'u'; f = LONG; }
       }
       if (!(f & SEC) && pv && pr->c == 'i' && !(pr->f & (LONG | SEC))) { u[n].c = 'j'; u[n++].f = 0; pr = &u[n - 1]; }   /* i-a is i-ja */
@@ -117,6 +130,10 @@ static void sounds(sink *k, const char *w, int weak) {
     nuc++; lastn = i;
     if (!(u[i].f & LONG) && i + 1 < n && strchr("lmnr", u[i + 1].c) && (i + 2 == n || !isv(u[i + 2].c))) u[i + 1].f |= MIX;
   }
+  if (si < 0 && !weak) {
+    int e = per(w) ? 4 * (nuc - 1) + 2 : ending(w);
+    if (e >= 0 && e >> 2 < nuc) { tone = (e & 3) + 1; for (si = n - 1, e >>= 2; !isv(u[si].c) || u[si].f & SEC || e--; si--) {} }
+  }
   if (si < 0 && !weak) {                                    /* the last heavy syllable before the final one, else the last but one */
     int seen = 0, pick = -1, pen = -1;
     for (int i = n - 1; i >= 0; i--) {
@@ -131,21 +148,22 @@ static void sounds(sink *k, const char *w, int weak) {
     unit *v = &u[si]; int sec = si + 1 < n && u[si + 1].f & SEC, mix = si + 1 < n && u[si + 1].f & MIX, ae = v->c == 'a' || v->c == 'e';
     v->f |= STR;
     if (tone == 2) { if (v->c == 'o') v->f &= (uint8_t)~LONG; }
+    else if (v->c == 'o' && tone > 2 && !sec && !mix) v->f |= LONG;
     else if (tone == 3) { if (sec) v->f |= LEN; else if (ae) v->f |= LONG; }
     else if (tone == 4) { if (sec) { v->f &= (uint8_t)~STR; u[si + 1].f |= STR | LEN; } else if (mix) u[si + 1].f |= LEN; else if (ae) v->f |= LONG; }
     else if (!sec && !mix && ae && si != lastn &&               /* a stressed a or e is long unless it ends the word */
              !(lastn == n - 1 && n - si >= 4 && u[n - 1].c == 'i' && u[n - 2].c == 't' && !isv(u[n - 3].c) && (si == n - 4 || (si == n - 5 && !isv(u[n - 4].c))))) v->f |= LONG;   /* or stands in nèšti, vèžti, ràsti */
   }
-  /* consonants: voice runs back through a cluster and is lost at the end of the word */
+  /* consonants: voice runs back through a cluster; what happens at the end of the word depends on the next one, see joined() */
   static const char pairs[] = "pbtdkgszSZcDCJ";
   for (int i = n - 1; i >= 0; i--) {
     const char *a = strchr(pairs, u[i].c), *b = i + 1 < n ? strchr(pairs, u[i + 1].c) : 0;
     if (!a || !u[i].c) continue;
-    int voiced = (a - pairs) & 1, want = i + 1 == n ? 0 : b && *b ? (int)((b - pairs) & 1) : (u[i + 1].c == 'f' || u[i + 1].c == 'x') ? 0 : voiced;
+    int voiced = (a - pairs) & 1, want = i + 1 == n ? voiced : b && *b ? (int)((b - pairs) & 1) : (u[i + 1].c == 'f' || u[i + 1].c == 'x') ? 0 : voiced;
     if (voiced != want) u[i].c = pairs[((a - pairs) & ~1) | want];
   }
   /* t+s is c, s+č is šč, š+s is s, doubles are single */
-  int o = 0;
+  int o = 0, at = -1;
   for (int i = 0; i < n; i++) {
     char a = u[i].c, b = i + 1 < n ? u[i + 1].c : 0;
     if (b && !isv(a) && !isv(b)) {
@@ -158,34 +176,60 @@ static void sounds(sink *k, const char *w, int weak) {
       else if ((a == 'S' || a == 'Z') && (b == 's' || b == 'z')) continue;
       if (a == 'n' && (b == 'k' || b == 'g')) a = 'N';
     }
+    if (i == si) at = o;
     u[o] = u[i]; u[o++].c = a;
   }
-  n = o;
+  n = o; si = at;
+  if (tone == 3 && (si < 0 || !(u[si].f & LONG || (si + 1 < n && u[si + 1].f & (SEC | MIX))))) tone = 0;    /* a short vowel has no tone */
   for (int i = n - 1; i >= 0; i--) {                         /* soft before e ė i ie and before a soft consonant */
     if (isv(u[i].c) || i + 1 == n) continue;
     unit *x = &u[i + 1];
     if (isv(x->c) ? (x->c == 'e' || x->c == 'i' || x->c == 'Y' || x->c == 'q' || x->f & FRONT) && !(x->f & SEC)
                   : ((x->f & SOFT || x->c == 'j') && !strchr("kgxN", u[i].c))) u[i].f |= SOFT;
   }
-  if (k->n) put(k, ' ');
   for (int i = 0; i < n; i++) {
-    char c = u[i].c; int f = u[i].f, lg = f & LONG, len = f & LEN, two = i + 1 < n && u[i + 1].f & SEC;
-    if (isv(c)) {
-      if (f & STR) put(k, '!');
-      if (f & SEC) { put(k, ','); c = c == 'u' ? '[' : '7'; }                      /* the end of ai au ei ui: a full u or i */
-      else if (two && c != 'u' && c != 'o') { c = len ? (c == 'a' ? 'F' : '9') : u[i + 1].c == 'u' ? 'X' : c == 'e' ? '8' : f & FRONT || (i && u[i - 1].f & SOFT) ? '`' : 'W'; len = 0; }   /* its start: open and long with the acute, else close */
-      else c = c == 'a' ? (lg ? 'F' : 'W') : c == 'e' ? (lg ? '9' : '0') : c == 'i' ? (lg ? 'Y' : '7') :
-             c == 'o' ? (lg ? 'M' : 'X') : c == 'u' ? (lg ? '[' : ']') : c == 'Y' ? '8' : c == 'q' ? '{' : '}';
-      put(k, c);
-    } else {
-      static const char from[] = "rDlmnNtdszSZvj", to[] = "#<_()+-/;%~?>\xea";
-      int lip = strchr("pbmf", c) != 0;
-      c = f & SOFT && !lip && !strchr("hN", c) ? SV_SOFT(c == 'r' ? '#' : c == 'D' ? '<' : c) : strchr(from, c) ? to[strchr(from, c) - from] : c;
-      put(k, c);
-      if (f & SOFT && lip && i + 1 < n && isv(u[i + 1].c) && !strchr("eiYq", u[i + 1].c)) put(k, SV_SOFT('^'));     /* lips have no soft partner: before a back vowel a short glide does it */
-    }
-    if (len) put(k, ':');
+    char c = u[i].c; int f = u[i].f;
+    if (c == 'a' && (f & FRONT || (i && u[i - 1].f & SOFT && u[i - 1].c != 'j'))) c = 'e';      /* a after a soft sound is e: galia = gale. After a consonant j (radijas, naujas, diagrama) it stays a */
+    f &= ~(FRONT | IOT);
+    if (!i) f |= WORD;
+    if (tone == 3 && (i == si || i == si + 1)) f |= ACUTE;
+    put(k, c, f);
   }
+}
+
+/* A word without stress runs together with the next one: its last consonants take voice and softness from the first sound of the next word
+ * (už balso ž, už tai š), keep their own voice before a vowel or l m n r v j, and lose it before silence.
+ * Stressed words keep their ends, only voiceless. */
+static const char obst[] = "pbtdkgszSZcDCJ";                   /* voiceless and voiced in turn */
+static const char *ob(char c) { return c ? strchr(obst, c) : 0; }
+static void unvoice(lt_ph *o, int e) {                     /* the last consonants before silence */
+  for (const char *l; e >= 0 && (l = ob(o[e].c)) != 0; e--) { o[e].c = obst[(l - obst) & ~1]; if (o[e].f & WORD) break; }
+}
+static void joined(lt_ph *o, int *np) {
+  int n = *np, full = 0, w = 0;
+  for (int r = 0; r < n; r++) {
+    if (r && o[r].f & WORD && w) {
+      int e = w - 1; char x = o[r].c;
+      if (full) unvoice(o, e);
+      else if (!isv(o[e].c)) {
+        const char *q = ob(x), *l = ob(o[e].c); int soft = o[r].f & SOFT, fl = o[e].f;
+        if (q && (o[e].c == 't' || o[e].c == 'd') && (strchr("tdcDCJ", x))) { if (!(fl & WORD)) { w--; e--; } l = 0; }
+        for (; l && e >= 0; e--) {
+          char c = o[e].c;
+          if (q || strchr("fx", x)) c = obst[((l - obst) & ~1) | (q ? (q - obst) & 1 : 0)];
+          if ((c == 's' || c == 'z') && strchr("SZCJ", x)) c = c == 's' ? 'S' : 'Z';
+          o[e].c = c; if (soft && !strchr("kg", c)) o[e].f |= SOFT;
+          if (o[e].f & WORD || !e) break;
+          l = ob(o[e - 1].c);
+        }
+        if (w && o[w - 1].c == x && !isv(x) && !(o[w - 1].f & WORD)) w--;            /* iš šimto: one š */
+      }
+      full = 0;
+    }
+    if (o[r].f & STR) full = 1;
+    o[w++] = o[r];
+  }
+  *np = w; unvoice(o, w - 1);
 }
 
 /* ---- the list of stressed words ---- */
@@ -193,26 +237,72 @@ static int same(const char *marked, const char *w) {       /* marked without its
   for (; *marked; marked++) { if (mark(*marked) || *marked == '|') continue; if (*marked != *w++) return 0; }
   return !*w;
 }
-static int listed(const char *w, char *out) {              /* 0 = not there */
-  for (const uint8_t *p = sv_lt_respell; *p;) {
-    const char *key = (const char *)p, *val = key + strlen(key) + 1;
-    if (!strcmp(key, w)) { strcpy(out, val); return 1; }
-    p = (const uint8_t *)val + strlen(val) + 1;
+/* A noun: its stem is in the list with the accentuation class (kirčiuotė) and stands for all its forms. lt_cases has the
+ * endings, each closed by a byte 128 + the classes that move the stress from the stem to the end: bit 0-2 classes 2-4 of the masculine nouns, 3-5 of the feminine. */
+static int noun_form(char *m, const char *w, int class) {
+  char b[48]; int n = 0, d = 0; const char *r = w;
+  for (const char *q = m; *q; q++) {
+    if (mark(*q) || *q == '|') { b[n++] = *q; continue; }
+    if (*q != *r && !(*q == 't' && !q[1 + mark(q[1])] && *r == 'C')) return 0;      /* lãpkritis, lãpkričio */
+    b[n++] = *r++; d = *q == 'd';
   }
-  for (const uint8_t *p = sv_lt_words; *p != 0xff;) {       /* an entry: how many characters it shares with the one before, then bytes from 40 up: letter * 4 + mark */
-    int n = *p++;
-    for (; *p >= 40 && *p != 0xff; p++) {
-      int c = *p - 40;
-      if (n < 36) { out[n++] = c >= 140 ? '|' : c < 104 ? (char)('a' + (c >> 2)) : "ACEYISUWZ"[(c >> 2) - 26]; if (c < 140 && c & 3) out[n++] = (char)('1' + (c & 3)); }
+  if (d && *r == 'Z') b[n++] = *r++;                        /* grúodis, grúodžio */
+  strcpy(b + n, r);
+  for (const uint8_t *p = lt_cases; *p;) {
+    int i = 0; while (p[i] < 128 && p[i] == (uint8_t)r[i]) i++;
+    if (p[i] < 128 || r[i]) { while (*p++ < 128) {} continue; }
+    if (class && p[i] >> (class - 1) & 1) {                 /* the last vowel has it */
+      int l = (int)strlen(w), e = l; while (!vletter(w[e - 1])) e--;
+      memcpy(b, w, (size_t)e); b[e] = strchr("aeiu", w[e - 1]) && !(strchr("iu", w[e - 1]) && strchr("ae", w[e - 2])) && !(w[e - 1] == 'e' && w[e - 2] == 'i') ? '2' : '4'; strcpy(b + e + 1, w + e);
     }
-    out[n] = 0;
-    if (out[0] == w[0] && same(out, w)) return 1;
+    strcpy(m, b); return 1;
+  }
+  return 0;
+}
+/* words of a radio that the tables get wrong. -: anything may stand there, =: read as if written so */
+static const char extra[] =
+  "-deri2nim- -deri2nt- -deri2nk- -deri2na- -maiti2n- -ju2ngto- programi2n- linijini2- skaitmeni2n- klasiki2n- viduri2n- garsia4kalb- ra4sta ne2rastas su2rasto- "
+  "baigta2 -ba4igt- lYCia4u I3rang- Ikra3ut- kairYje2 deSinYje2 de4SinI mo3teriSk- kontra4st- tamsi2 savai4t- dvi2gub- aukSCia4u sYkmY4s ava4rin- "
+  "kla3ipYda kla3ipYdos kla3ipYdA kla3ipYdoj- mari2ja mari2jos mari2jA lalu2n- e2kstra pa2siekta- aukSty4n Zemy4n iSgY3riau uZgesi2nk- -valgei4 puode4l- palei4 anU4k- va3lgYm- "
+  "pa2tarY Suni2s pali2s dainU4 ka3lnas ka3lno ka3lnA roki2Sk- -telY3kit- kairY4 deSinY4 rankiniu2 sve4ikiname extra=e2kstra bluetooth=bliW3tus ";
+static int special(const char *w, char *out) {
+  int n = (int)strlen(w);
+  for (const char *p = extra; *p; p = strchr(p, ' ') + 1) {
+    int any = *p == '-', i = 0, l = 0; const char *q = p + any;
+    for (const char *t = q; *t != ' ' && *t != '-' && *t != '='; t++) l += !mark(*t);
+    for (; i + l <= n && (any || !i); i++) {
+      const char *t = q, *x = w + i; while (*t != ' ' && *t != '-' && *t != '=' && (mark(*t) || *t == *x)) { if (!mark(*t)) x++; t++; }
+      if ((*t != '-' && *x) || (*t != '-' && *t != ' ' && *t != '=')) continue;
+      if (*t == '=') { t++; i = 0; q = t; while (*t != ' ') t++; }
+      memcpy(out, w, (size_t)i); memcpy(out + i, q, (size_t)(t - q)); strcpy(out + i + (t - q), x);
+      return 1;
+    }
+  }
+  return 0;
+}
+static int listed(const char *w, char *out) {              /* 0 = not there */
+  /* an entry: how many characters it shares with the one before, then bytes from 40 up: letter * 4 + mark, 180 for |, 181.. for a noun;
+   * 188 and another spelling: that is the one read so (jazz). All in one Huffman code */
+  bits r = {lt_words + 15, 7}; for (int i = 0; i < 15; i++) r.p += lt_words[i];
+  for (int c = coded(&r, lt_words); c != 255;) {
+    int n = c, class = 0; char key[48], *o = out;
+    while ((c = coded(&r, lt_words)) >= 40 && c != 255) {
+      int l = c - 40;
+      if (l == 148) { o[n] = 0; o = key; n = 0; }
+      else if (l > 140) class = l - 140;
+      else if (n < 36) { o[n++] = l == 140 ? '|' : l < 104 ? (char)('a' + (l >> 2)) : "ACEYISUWZ"[(l >> 2) - 26]; if (l < 140 && l & 3) o[n++] = (char)('1' + (l & 3)); }
+    }
+    o[n] = 0;
+    if (o != out) { if (!strcmp(key, w)) return 1; continue; }
+    if (out[0] != w[0]) continue;
+    if (class) { char b[48]; strcpy(b, out); if (noun_form(b, w, class - 1)) { strcpy(out, b); return 1; } }
+    else if (same(out, w)) return 1;
   }
   return 0;
 }
 static void word(sink *k, const char *w) {                 /* letters, with or without marks */
   char b[40]; const char *p = w; while (*p && !mark(*p) && *p != '|') p++;
-  if (!*p && strlen(w) < 36 && listed(w, b)) { for (p = b; *p && !mark(*p); p++) {} sounds(k, b, !*p); }
+  if (!*p && strlen(w) < 36 && (special(w, b) || listed(w, b))) { for (p = b; *p && !mark(*p); p++) {} sounds(k, b, !*p); }
   else sounds(k, w, 0);
 }
 static void say(sink *k, const char *s) {                  /* words with spaces */
@@ -261,29 +351,32 @@ static void number(sink *k, uint32_t n, int fem) {
   }
   below1000(k, n, fem);
 }
-static void ordinal(sink *k, uint32_t n, int many) {       /* 1..99: "penkta" (diena), "penkti" (metai) */
-  char w[28]; const char *end = many ? "i2" : "a2", *p;
+static void ordinal(sink *k, uint32_t n, int many) {       /* 1..99: "penkta" (diena), 1 "penkti" (metai), 2 "penktų" (metų), 3 "penktą" (dieną) */
+  char w[28]; const char *end = many > 2 ? "A" : many > 1 ? "U4" : many ? "i2" : "a2", *p;
   if (n > 20 && n % 10) { nth(k, tens, (int)(n / 10 - 2)); n %= 10; }
   if (n <= 10) {
     p = ords; for (uint32_t i = 1; i < n; i++) p = strchr(p, ' ') + 1;
     int m = 0; while (*p && *p != ' ') w[m++] = *p++;
-    w[m] = 0; if (n == 3) strcpy(w, many ? "tret" : "treCi");
+    w[m] = 0; if (n == 3) strcpy(w, many == 1 ? "tret" : "treCi");
   } else {
     p = n < 20 ? teens : tens; for (uint32_t i = n < 20 ? 10 : 2; i < (n < 20 ? n : n / 10); i++) p = strchr(p, ' ') + 1;
     int m = 0; while (*p && *p != ' ') w[m++] = *p++;
-    if (n < 20) { w[m - 1] = 't'; end = many ? "i" : "a"; }             /* vienuolika -> vienuolikta */
+    if (n < 20) { w[m - 1] = 't'; end = many > 2 ? "A" : many > 1 ? "U" : many ? "i" : "a"; }             /* vienuolika -> vienuolikta */
     w[m] = 0;
   }
   strcat(w, end); sounds(k, w, 0);
 }
 
+static void year(sink *k, uint32_t v, int gen) { number(k, v / 100 * 100, 0); ordinal(k, v % 100, 1 + gen); say(k, gen ? "me4tU" : "me4tai"); }
+
 /* ---- words that follow a number and agree with it ---- */
 typedef struct { const char *stem; char kind; } noun;
 static const noun nouns[] = {       /* a: -as -ai -ų -o; e: -ė -ės -ių -ės; i: -is -iai -ių -io; X: the four forms */
-  {"he2rc", 'a'}, {"be2l", 'a'}, {"vo2lt", 'a'}, {"me2tr", 'a'}, {"procen4t", 'a'}, {"va4t", 'a'}, {"eu4r", 'a'},
+  {"he2rc", 'a'}, {"be2l", 'a'}, {"vo2lt", 'a'}, {"me2tr", 'a'}, {"pro2cent", 'a'}, {"va4t", 'a'}, {"eu4r", 'a'}, {"ba3it", 'a'},
   {"minu2t", 'e'}, {"seku2nd", 'e'}, {"Zo4d", 'i'}, {"la3ipsn", 'i'},
   {"valanda2 va4landos valandU4 valando4s", 'X'}, {"diena2 die4nos dienU4 dieno4s", 'X'},
-  {"stoti2s sto4tys stoCiU4 stotie4s", 'X'}, {0, 0}};
+  {"stoti2s sto4tys stoCiU4 stotie4s", 'X'},
+  {"do2ler", 'i'}, {"milijo4n", 'a'}, {"milija4rd", 'a'}, {0, 0}};       /* doleris (for $), milijonas/milijardas (for mln./mlrd.) */
 static const char *const endings[] = {"as ai U o", "Y Ys iU Ys", "is iai iU io"};
 static void build(char *o, const noun *u, int f) {         /* the form f of a noun, with its mark */
   const char *p = u->stem;
@@ -301,7 +394,7 @@ static const noun *agrees(const char *w, int *lead) {      /* is w a form of one
     build(b, u, f); int m = 0; for (char *p = b; *p; p++) if (!mark(*p)) c[m++] = *p;
     if (m <= n && !memcmp(w + n - m, c, (size_t)m) && (u->kind != 'X' || m == n)) { *lead = n - m; return u; }
   }
-  for (const noun *u = nouns + 7; u->stem; u++) {            /* the feminine ones in another case: dvi valandas, penkiomis minutėmis */
+  for (const noun *u = nouns + 8; u->stem; u++) {            /* the feminine ones in another case: dvi valandas, penkiomis minutėmis */
     build(b, u, 0); int m = 0; for (char *p = b; *p; p++) if (!mark(*p)) c[m++] = *p;
     m--;                                                     /* without the ending */
     if (u->kind != 'i' && n > m && n <= m + 5 && !memcmp(w, c, (size_t)m)) { *lead = -1; return u; }
@@ -309,6 +402,8 @@ static const noun *agrees(const char *w, int *lead) {      /* is w a form of one
   return 0;
 }
 static const char months[] = "sausio vasario kovo balandZio geguZYs birZelio liepos rugpjWCio rugsYjo spalio lapkriCio gruodZio ";
+
+static int month(const char *w) { size_t n = strlen(w); const char *m = strstr(months, w); return n > 3 && m && m[n] == ' ' && (m == months || m[-1] == ' '); }
 
 /* ---- reading text ---- */
 /* one letter at s: its length in bytes (0 = not a letter), the letter, a mark it carries, whether it is a capital */
@@ -369,10 +464,10 @@ static const char *take(const char *s, char *w, int *ups, int *lows) {
   w[n] = 0; return s;
 }
 static int digit(char c) { return c >= '0' && c <= '9'; }
-static const sv_pair shorts[] = {{"MHz", "megahercU"}, {"kHz", "kilohercU"}, {"GHz", "gigahercU"}, {"Hz", "hercU"}, {"dB", "decibelU"}, {"%", "procentU"},
-  {"\xc2\xb0", "laipsniU"}, {"min", "minuCiU"}, {"sek", "sekundZiU"}, {"km", "kilometrU"}, {"ms", "milisekundZiU"}, {"mV", "milivoltU"}, {"V", "voltU"},
+static const sv_pair shorts[] = {{"mlrd", "milijardU"}, {"mln", "milijonU"}, {"MHz", "megahercU"}, {"kHz", "kilohercU"}, {"GHz", "gigahercU"}, {"Hz", "hercU"}, {"dB\xc2\xb5V", "decibelU"}, {"dB\xce\xbcV", "decibelU"}, {"dB", "decibelU"}, {"dBm", "decibelU"}, {"%", "procentU"},
+  {"\xc2\xb0", "laipsniU"}, {"\xc2\xb0" "C", "laipsniU"}, {"kW", "kilovatU"}, {"W", "vatU"}, {"MB", "megabaitU"}, {"GB", "gigabaitU"}, {"val", "valandU"}, {"min", "minuCiU"}, {"sek", "sekundZiU"}, {"km", "kilometrU"}, {"ms", "milisekundZiU"}, {"mV", "milivoltU"}, {"V", "voltU"},
   {"m", "metrU"}, {"s", "sekundZiU"}, {"\xe2\x82\xac", "eurU"}, {0, 0}};
-static const sv_pair signs[] = {{"&", "ir"}, {"+", "pliu2s"}, {"=", "ly3gu"}, {"@", "eta2"}, {"#", "nu2meris"}, {"%", "procen4tU"}, {"\xc2\xb0", "la3ipsniU"},
+static const sv_pair signs[] = {{"&", "ir"}, {"+", "pliu2s"}, {"=", "ly3gu"}, {"@", "eta2"}, {"#", "nu2meris"}, {"%", "pro2centU"}, {"\xc2\xb0", "la3ipsniU"},
   {"\xe2\x82\xac", "eu4rU"}, {"$", "do2leriU"}, {"*", "Zvaigzdu2tY"},
   {"MHz", "megahe2rcU"}, {"kHz", "kilohe2rcU"}, {"Hz", "he2rcU"}, {"dB", "decibe2lU"}, {0, 0}};       /* units without a number before them */
 
@@ -392,29 +487,54 @@ static const char *next_word(const char *s, char *w) {     /* returns the end of
 static void counted(sink *k, const char *w, const noun *u, int lead, int f) {
   char b[48]; memcpy(b, w, (size_t)lead); build(b + lead, u, f); sounds(k, b, 0);
 }
-
-static char front(const sv_lang *l, const char *text, uint16_t *at, char *out, size_t max) {
-  sink k = {out, 0, max, 0}; const char *s = text + *at, *s0 = s; char end = 0, w[40], w2[40]; int ups, lows, lead, prep = 0, was;
-  size_t n0 = 0;
-  (void)l; out[0] = 0;
+/* Is what follows a number the thing that it counts: a word of three letters or more that begins small, km or €?
+ * Else "599 599 BK", "599 100 W" and the groups of a telephone number would be joined to one number. */
+static int counts(const char *s) {
+  while (*s == ' ') s++;
+  if (!strncmp(s, "\xe2\x82\xac", 3) || (!strncmp(s, "km", 2) && (!s[2] || strchr(" .,;!?", s[2])))) return 1;
+  int n = 0; if (*s >= 'A' && *s <= 'Z') return 0;
+  while (((*s | 32) >= 'a' && (*s | 32) <= 'z') || (unsigned char)*s >= 0xc3) { n++; s += (unsigned char)*s >= 0xc3 && s[1] ? 2 : 1; }
+  return n >= 3;
+}
+char lt_read(const char **at, lt_ph *out, int *np, int max) {
+  sink k = {out, 0, max, 0}; const char *text = *at, *s = text, *s0 = s; char end = 0, w[40], w2[40]; int ups, lows, lead, prep = 0, was;
+  int n0 = 0; const noun *force_u = 0;       /* a currency sign before the number (€100) names the noun, said after it */
   for (;;) {
-    if (k.full) { if (n0) { k.n = n0; out[n0] = 0; s = s0; } end = ' '; break; }     /* what was read last did not fit: it opens the next phrase */
+    if (k.full) { if (n0) { k.n = n0; s = s0; } end = ' '; break; }     /* what was read last did not fit: it opens the next phrase */
     if (!*s) break;
     if (!room(&k)) { end = ' '; break; }
     n0 = k.n; s0 = s;
     char c = *s;
     if (c == ' ' || c == '\t') { s++; continue; }
-    was = prep; prep = 0;                                    /* 2: the word before wants the genitive, 1: another case */
-    if (digit(c) || (c == '-' && digit(s[1]) && (s == text + *at || s[-1] == ' '))) {
+    was = prep; prep = 0;                                    /* 2: the word before wants the genitive, 1: another case, 3: it is a month */
+    if (digit(c) || (c == '-' && digit(s[1]) && (s == text || s[-1] == ' '))) {
       if (c == '-') { say(&k, "mi2nus"); s++; }
       const char *e = s; uint32_t v = 0; int len = 0, lone;
       while (digit(*e)) { if (len < 9) v = v * 10 + (uint32_t)(*e - '0'); len++; e++; }
+      /* thousands grouped by spaces: "1 500 000 žmonių" -> one number */
+      if (!force_u && len >= 1 && len <= 3 && *e == ' ' && digit(e[1]) && digit(e[2]) && digit(e[3]) && !digit(e[4])
+          && *s != '0' && !(s > text && (digit(s[-1]) || s[-1] == '.' || s[-1] == ',' || (s[-1] == ' ' && s - 1 > text && digit(s[-2]))))) {
+        const char *g = e; uint64_t gv = v; int grp = 0;
+        while (g[0] == ' ' && digit(g[1]) && digit(g[2]) && digit(g[3]) && !digit(g[4]) && g[4] != ':') {
+          gv = gv * 1000 + (uint64_t)((g[1] - '0') * 100 + (g[2] - '0') * 10 + (g[3] - '0')); g += 4; grp++;
+        }
+        if (grp >= 1 && gv < 1000000000ULL && counts(g) && !((*g == '.' || *g == ',') && digit(g[1]))) {
+          const char *ne2 = next_word(g, w); const noun *u2 = ne2 ? agrees(w, &lead) : 0;
+          int fem2 = u2 && (u2->kind == 'e' || u2->kind == 'X');
+          if (was == 2) fem2 |= 2;
+          if (u2 && (lead < 0 || was == 1)) u2 = 0;
+          number(&k, (uint32_t)gv, fem2);
+          if (u2) { counted(&k, w, u2, lead, !(fem2 & 2) ? form((uint32_t)gv) : form((uint32_t)gv) ? 2 : 3); s = ne2; }
+          else s = g;
+          continue;
+        }
+      }
       int joined = (s > text && letter(s - 1, w, w2, &ups)) || (letter(e, w, w2, &ups) && !(next_word(e, w) && agrees(w, &lead)));
       lone = (!joined || len < 3) && !(s > text && digit(s[-1]));
       if (*e == ':' && digit(e[1]) && digit(e[2]) && !digit(e[3]) && len <= 2) {          /* the time */
         uint32_t mi = (uint32_t)((e[1] - '0') * 10 + e[2] - '0');
-        number(&k, v, 1); counted(&k, "", &nouns[11], 0, form(v));
-        if (mi) { number(&k, mi, 1); counted(&k, "", &nouns[7], 0, form(mi)); }
+        number(&k, v, 1); counted(&k, "", &nouns[12], 0, form(v));
+        if (mi) { number(&k, mi, 1); counted(&k, "", &nouns[8], 0, form(mi)); }
         s = e + 3; continue;
       }
       if (len > 9 || (len > 1 && *s == '0') || !lone) { for (; s < e && room(&k); s++) nth(&k, ones, *s - '0'); continue; }
@@ -429,20 +549,36 @@ static char front(const sv_lang *l, const char *text, uint16_t *at, char *out, s
       const char *fs = s + 1, *fe = fs; if (frac) while (digit(*fe)) fe++;
       const char *after_n = frac ? fe : s, *ne = next_word(after_n, w);
       const noun *u = ne ? agrees(w, &lead) : 0; int fem = u && (u->kind == 'e' || u->kind == 'X');
+      if (force_u) {                                          /* €100 -> "šimtas eurų", $5 -> "penki doleriai" */
+        int ff = force_u->kind == 'e' || force_u->kind == 'X';
+        number(&k, v, ff);
+        if (frac) { say(&k, "kable4lis"); const char *q = fs;
+          while (q < fe && *q == '0') { nth(&k, ones, 0); q++; }
+          if (fe - q > 3) for (; q < fe; q++) nth(&k, ones, *q - '0');
+          else if (q < fe) { uint32_t fv = 0; for (; q < fe; q++) fv = fv * 10 + (uint32_t)(*q - '0'); number(&k, fv, ff); } }
+        counted(&k, "", force_u, 0, frac ? 3 : form(v));
+        s = after_n; force_u = 0; continue;
+      }
       if (was == 2 && !frac) fem |= 2;
       if (u && (lead < 0 || was == 1)) u = 0;                 /* prieš 2 valandas, per 5 minutes: the word stays as it is written */
+      if (was == 3 && !frac && !u && v >= 1 && v <= 31) {    /* sausio 5 d. */
+        if (ne && !strcmp(w, "dienA")) { ordinal(&k, v, 3); continue; }       /* spalio 3 dieną */
+        ordinal(&k, v, 0); say(&k, "diena2");
+        if (ne && !strcmp(w, "d")) { s = ne; if (*s == '.') s++; }
+        continue;
+      }
       if (ne && !u && !frac && v >= 1 && v <= 31) {         /* 5 rugsėjo 2024: rugsėjo penkta diena, ... metai */
-        size_t n = strlen(w); const char *mo = strstr(months, w);
-        if (n > 3 && mo && mo[n] == ' ' && (mo == months || mo[-1] == ' ')) {
+        if (month(w)) {
           word(&k, w); ordinal(&k, v, 0); say(&k, "diena2"); s = ne;
           const char *y = s; while (*y == ' ') y++;
           if (digit(y[0]) && y[0] != '0' && digit(y[1]) && digit(y[2]) && digit(y[3]) && !digit(y[4]) && (y[2] != '0' || y[3] != '0')) {
-            v = (uint32_t)((y[0] - '0') * 1000 + (y[1] - '0') * 100); uint32_t r = (uint32_t)((y[2] - '0') * 10 + y[3] - '0');
-            number(&k, v, 0); ordinal(&k, r, 1); say(&k, "me4tai"); s = y + 4;
+            for (v = 0, s = y; s < y + 4; s++) v = v * 10 + (uint32_t)(*s - '0');
+            year(&k, v, 0);
           }
           continue;
         }
       }
+      if (ne && !frac && v > 1900 && v < 2100 && v != 2000 && ne[-1] == 'm' && *ne == '.') { year(&k, v, next_word(ne + 1, w) && month(w)); s = ne + 1; continue; }   /* 2026 m. */
       number(&k, v, fem);
       if (frac) {
         say(&k, "kable4lis");
@@ -451,9 +587,11 @@ static char front(const sv_lang *l, const char *text, uint16_t *at, char *out, s
         else if (q < fe) { for (v = 0; q < fe; q++) v = v * 10 + (uint32_t)(*q - '0'); number(&k, v, fem & 1); }
         s = fe;
       }
-      if (u) { counted(&k, w, u, lead, frac ? 3 : !(fem & 2) ? form(v) : form(v) ? 2 : 3); s = ne; }     /* po 5 minučių, po 21 minutės */
+      if (u) { counted(&k, w, u, lead, frac ? 3 : !(fem & 2) ? form(v) : form(v) ? 2 : 3); s = ne; if (*s == '.' && s[-1] == 'l' && s[1] == ' ' && digit(s[2])) s++; }     /* po 5 minučių, po 21 minutės */
       continue;
     }
+    if (!strncmp(s, "\xe2\x82\xac", 3) && digit(s[3])) { force_u = &nouns[6]; s += 3; continue; }       /* €100 */
+    if (*s == '$' && digit(s[1])) { force_u = &nouns[15]; s += 1; continue; }                           /* $50 */
     const sv_pair *g = signs; size_t gn = 0;
     for (; g->text; g++) { gn = strlen(g->text); if (!strncmp(s, g->text, gn)) break; }
     if (g->text) { say(&k, g->say); s += gn; continue; }
@@ -463,6 +601,7 @@ static char front(const sv_lang *l, const char *text, uint16_t *at, char *out, s
       for (char *p = w; *p; p++) { if (mark(*p)) marks++; else { w2[n++] = *p; if (vletter(*p)) vow = 1; } }
       w2[n] = 0;
       if (n == 1 && !marks) { if (w2[0] == 'I' && !ups) word(&k, w2); else if (ups || mixed || !vow) spell(&k, w2[0]); else word(&k, w2); }
+      else if (!strcmp(w2, "nr")) { say(&k, "nu2meris"); if (*s == '.') s++; }
       else if (!vow || (ups > 1 && !lows && !marks && n <= 4 && (!listed(w2, w) || !strcmp(w2, "ta")))) {       /* RDS, SSID, JAV, TA */
         for (int i = 0; i < n; i++) spell(&k, w2[i]);
       }
@@ -470,6 +609,7 @@ static char front(const sv_lang *l, const char *text, uint16_t *at, char *out, s
       if (*s == '.' && !strcmp(w2, "el")) s++;               /* el. paštas */
       { static const char preps[] = " po iki nuo be iS  prieS per apie uZ I kas "; const char *q = strstr(preps, w2);
         if (n > 1 - (w2[0] == 'I') && q && q[-1] == ' ' && q[n] == ' ') prep = q < preps + 17 ? 2 : 1; }
+      if (month(w2)) prep = 3;
       continue;
     }
     s++;
@@ -483,39 +623,16 @@ static char front(const sv_lang *l, const char *text, uint16_t *at, char *out, s
     }
     if (((uint8_t)c & 0xc0) == 0xc0) while (((uint8_t)*s & 0xc0) == 0x80) s++;
   }
-  *at = (uint16_t)(s - text);
-  if (k.n && !strchr(out, '!') && k.n + 2 < max) {           /* "Ne." alone: a phrase of unstressed words stresses its last vowel */
-    char *v = 0; for (char *q = out; *q; q++) if (strchr("Y7890FWMX[]{}`", *q)) v = q;
-    if (v) { memmove(v + 1, v, strlen(v) + 1); *v = '!'; }
-  }
+  *at = s;
+  joined(out, &k.n); *np = k.n;
+  int v = -1; for (int i = 0; i < k.n; i++) { if (out[i].f & STR) { v = -2; break; } if (isv(out[i].c) && !(out[i].f & SEC)) v = i; }
+  if (v >= 0) out[v].f |= STR;                             /* "Ne." alone: a phrase of unstressed words stresses its last vowel */
   if (end == '?') {                                         /* kas, kur, kada, kaip, kodėl, kiek, koks, kuris: these questions fall */
-    static const char asks[] = "kW; k]# kW/ k`7p kM/ \xeb{k kMk ";
+    static const char asks[] = "kas kur kad kaip kod kqk koks kok kW ";
     for (const char *p = asks; *p; p = strchr(p, ' ') + 1) {
-      const char *q = out, *a = p; while (*a != ' ') { while (*q == '!' || *q == ':' || *q == ',') q++; if (*q != *a) break; q++; a++; }
-      if (*a == ' ') end = '.';
+      int i = 0; while (p[i] != ' ' && i < k.n && out[i].c == p[i]) i++;
+      if (p[i] == ' ') end = 'w';
     }
   }
   return end ? end : (k.n ? '.' : 0);
 }
-
-/* ---- how long a sound lasts: Lithuanian keeps long and short vowels apart wherever they stand ---- */
-static float length(const sv_voice *v, int i, int n, int lastv, char end, float k) {
-  const sv_ph *q = &v->lang->sounds[v->seg[i].ph]; int fl = v->seg[i].flags;
-  int pv = i > 0 && v->lang->sounds[v->seg[i - 1].ph].flags & VOW, nv = i + 1 < n && v->lang->sounds[v->seg[i + 1].ph].flags & VOW;
-  if (!(q->flags & VOW)) {
-    if (q->flags & SV_TRILL) return (pv && nv ? 1.f : 1.5f) * (v->rate > 1 ? .4f + .6f * v->rate : 1);   /* r is a tap; beside a consonant a short vowel-like opening goes with it. Fast speech shortens it less than other sounds, or the tap is lost */
-    for (int j = i - 1; j <= i + 1; j += 2)                 /* the same sound on both sides of a word border is one sound, a quarter longer */
-      if (j >= 0 && j < n && (v->seg[j].ph == v->seg[i].ph || (q->n1 && v->lang->sounds[v->seg[j].ph].n1 == q->n1 && v->lang->sounds[v->seg[j].ph].av == q->av))) k *= .62f;
-    if (q->flags & NAS && i == 0) k *= 1.45f;               /* a hum that opens a phrase needs time to be heard as one */
-    if (q->flags & STOP) k *= q->sym == 'p' ? LT_P : q->sym == 'b' ? LT_B : q->sym == 'g' ? LT_G : q->sym == 'k' ? LT_K : 1;   /* closures as measured */
-    return fl & 32 ? k * 1.1f : k;
-  }
-  float r = 1;
-  if (i >= lastv) r = end == ' ' ? 1.08f : end == ',' ? 1.3f : LT_FINAL;         /* the end of a phrase slows down */
-  else if (i + 1 < n && !(v->lang->sounds[v->seg[i + 1].ph].flags & (VOICED | VOW))) r = .93f;
-  if (pv) r *= LT_D2; else if (nv) r *= LT_D1;             /* the two halves of ai au ei ui */
-  if (fl & 32) r *= 1.2f;
-  return r;
-}
-extern const sv_ph sv_lt_sounds[115];
-const sv_lang sv_lang_lt = {.code = "lt", .sounds = sv_lt_sounds, .nsounds = 115, .front = front, .length = length, .opts = SV_OPT_LITHUANIAN | SV_OPT_QUESTION_PEAK};
